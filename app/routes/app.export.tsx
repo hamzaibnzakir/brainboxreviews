@@ -2,11 +2,23 @@ import type { LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { toCsv } from "../lib/csv";
+import { buildSampleCsv } from "../lib/importers/csv-sample";
+import { recentProductHandles } from "../lib/products.server";
 
-// GET /app/export?type=reviews|questions  -> CSV download (fetched by the admin page).
+// GET /app/export?type=reviews|questions|sample  -> CSV download (fetched by the admin page).
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { session } = await authenticate.admin(request);
+  const { session, admin } = await authenticate.admin(request);
   const type = new URL(request.url).searchParams.get("type");
+
+  if (type === "sample") {
+    const handles = await recentProductHandles(admin, 3);
+    return new Response(buildSampleCsv(handles), {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": 'attachment; filename="brainbox-reviews-sample.csv"',
+      },
+    });
+  }
   const headers = {
     "Content-Type": "text/csv; charset=utf-8",
     "Content-Disposition": `attachment; filename="brainbox-${type === "questions" ? "questions" : "reviews"}.csv"`,

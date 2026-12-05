@@ -85,6 +85,12 @@ const ICONS: Record<string, ReactNode> = {
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   chat: <path d="M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />,
+  download: (
+    <>
+      <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5" />
+      <path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
+    </>
+  ),
   upload: (
     <>
       <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5" />
@@ -225,12 +231,12 @@ export function Kpi({
 }) {
   return (
     <div className="bb-kpi">
-      <div className="bb-kpi__top">
+      <Emblem name={icon} tone={tone} />
+      <div className="bb-kpi__body">
         <span className="bb-kpi__label">{label}</span>
-        <Emblem name={icon} tone={tone} />
+        <span className="bb-kpi__value">{value}</span>
+        {hint && <span className="bb-kpi__hint">{hint}</span>}
       </div>
-      <div className="bb-kpi__value">{value}</div>
-      {hint && <div className="bb-kpi__hint">{hint}</div>}
     </div>
   );
 }

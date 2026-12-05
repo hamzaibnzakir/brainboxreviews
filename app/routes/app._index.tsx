@@ -8,6 +8,7 @@ import { getSettings, monthKey } from "../models/shop.server";
 import { syncPlan } from "../lib/billing.server";
 import { FREE_MONTHLY_EMAILS, PRO_PRICE, PRO_TRIAL_DAYS, isPro } from "../lib/plans";
 import { emailConfigured } from "../lib/email.server";
+import { recentProductHandles } from "../lib/products.server";
 import { formatDate } from "../components/Stars";
 import {
   Avatar,
@@ -25,28 +26,13 @@ import {
   useMounted,
 } from "../components/brand";
 
-async function firstProductHandle(admin: Awaited<ReturnType<typeof authenticate.admin>>["admin"]) {
-  try {
-    const res = await admin.graphql(
-      `#graphql
-      query BrainBoxFirstProduct {
-        products(first: 1, query: "status:active", sortKey: UPDATED_AT, reverse: true) { nodes { handle } }
-      }`,
-    );
-    const json = await res.json();
-    return (json.data?.products?.nodes?.[0]?.handle as string | undefined) ?? null;
-  } catch {
-    return null;
-  }
-}
-
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session, billing, admin } = await authenticate.admin(request);
   const shop = session.shop;
-  const [{ plan }, settings, productHandle] = await Promise.all([
+  const [{ plan }, settings, [productHandle]] = await Promise.all([
     syncPlan(shop, billing),
     getSettings(shop),
-    firstProductHandle(admin),
+    recentProductHandles(admin, 1),
   ]);
 
   const monthStart = new Date();
@@ -202,37 +188,37 @@ export default function Dashboard() {
           <Kpi icon="trend" label="Email to review rate" value={`${d.conversion}%`} hint="Emails that got a review" />
         </div>
 
+        <section className="bb-card bb-fade bb-setup">
+          <div className="bb-card__head">
+            <div>
+              <h2 className="bb-card__title">Set up your storefront</h2>
+              <p className="bb-card__sub">
+                {d.hasProducts
+                  ? "Each step opens your theme editor in a new tab with the block in place. Click Save there."
+                  : "Start by adding a product. The other steps appear once it exists."}
+              </p>
+            </div>
+          </div>
+          <div className="bb-steps">
+            {steps.map((s, i) => (
+              <ExternalLink key={s.title} href={s.href} className="bb-step">
+                <div className="bb-step__shot">{s.mock}</div>
+                <div className="bb-step__body">
+                  <div className="bb-step__row">
+                    <span className="bb-step__num">{i + 1}</span>
+                    <span className="bb-step__title">{s.title}</span>
+                  </div>
+                  <div className="bb-step__desc">{s.desc}</div>
+                  <span className="bb-step__cta">
+                    {s.href === d.links.addProduct ? "Open products" : "Open theme editor"} <Icon name="external" />
+                  </span>
+                </div>
+              </ExternalLink>
+            ))}
+          </div>
+        </section>
         <div className="bb-two">
           <div className="bb-stack">
-            <section className="bb-card bb-fade">
-              <div className="bb-card__head">
-                <div>
-                  <h2 className="bb-card__title">Set up your storefront</h2>
-                  <p className="bb-card__sub">
-                    {d.hasProducts
-                      ? "Each step opens your theme editor in a new tab with the block in place. Click Save there."
-                      : "Start by adding a product. The other steps appear once it exists."}
-                  </p>
-                </div>
-              </div>
-              <div className="bb-steps">
-                {steps.map((s, i) => (
-                  <ExternalLink key={s.title} href={s.href} className="bb-step">
-                    <div className="bb-step__shot">{s.mock}</div>
-                    <div className="bb-step__body">
-                      <div className="bb-step__row">
-                        <span className="bb-step__num">{i + 1}</span>
-                        <span className="bb-step__title">{s.title}</span>
-                      </div>
-                      <div className="bb-step__desc">{s.desc}</div>
-                      <span className="bb-step__cta">
-                        {s.href === d.links.addProduct ? "Open products" : "Open theme editor"} <Icon name="external" />
-                      </span>
-                    </div>
-                  </ExternalLink>
-                ))}
-              </div>
-            </section>
 
             <section className="bb-card bb-fade">
               <div className="bb-card__head">

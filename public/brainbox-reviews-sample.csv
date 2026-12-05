@@ -1,0 +1,4 @@
+﻿product_handle,product_id,rating,title,body,reviewer_name,reviewer_email,review_date,country,picture_urls,reply
+your-product-handle,,5,Exactly as described,Great quality and it arrived two days early. I would order again.,Jane S.,jane@example.com,2026-01-15,US,,"Thank you Jane, happy you like it!"
+your-product-handle,,4,Good value,"Fits well. Shipping took a week, but the quality is worth it.",Marco R.,,2026-02-03,IT,,
+your-product-handle,,5,,"Second time buying, still perfect.",Aisha K.,,2026-02-20,GB,,

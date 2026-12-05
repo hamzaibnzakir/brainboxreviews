@@ -13,10 +13,10 @@ import {
 } from "../models/imports.server";
 import { getSettings } from "../models/shop.server";
 import { detectSource, type ImportFilters } from "../lib/importers/types";
-import { CSV_TEMPLATE_HEADERS } from "../lib/importers/csv-formats";
 import { numericId } from "../models/reviews.server";
 import { formatDate } from "../components/ui";
-import { PageHero } from "../components/brand";
+import { Emblem, Icon, PageHero, type IconName } from "../components/brand";
+import { CSV_COLUMN_GUIDE } from "../lib/importers/csv-sample";
 
 const MAX_CSV_BYTES = 25 * 1024 * 1024;
 
@@ -179,6 +179,7 @@ export default function ImportPage() {
   const revalidator = useRevalidator();
   const [product, setProduct] = useState<PickedProduct | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [csvName, setCsvName] = useState("");
   const busy = nav.state !== "idle";
   const running = d.jobs.some((j) => j.status === "queued" || j.status === "running");
 
@@ -218,13 +219,26 @@ export default function ImportPage() {
     }
   };
 
-  const template = `data:text/csv;charset=utf-8,${encodeURIComponent(
-    `${CSV_TEMPLATE_HEADERS.join(",")}\nmy-product-handle,,5,Love it,"Great quality, fast shipping",Jane Smith,jane@example.com,2026-01-15,US,https://example.com/photo.jpg,Thank you Jane!\n`,
-  )}`;
 
   return (
     <s-page heading="Import & export">
       <PageHero icon="upload" eyebrow={"Import & export"} title={"Bring your reviews"} accent={"in seconds."} sub={"AliExpress, Amazon, Temu, other review apps or a CSV file. Imported reviews stay labelled with their source."} />
+      <div className="bb-methods bb-fade">
+        {[
+          { href: "#link", icon: "external", title: "Marketplace link", desc: "AliExpress, Amazon, Temu or any store" },
+          { href: "#bulk", icon: "layout", title: "Many links at once", desc: "Up to 200 products in one go" },
+          { href: "#csv", icon: "upload", title: "CSV file", desc: "Other review apps or our sample file" },
+          { href: "#extension", icon: "box", title: "Chrome extension", desc: "Most reliable for marketplaces" },
+        ].map((m) => (
+          <a key={m.href} href={m.href} className="bb-method">
+            <Emblem name={m.icon as IconName} />
+            <span>
+              <b>{m.title}</b>
+              <span>{m.desc}</span>
+            </span>
+          </a>
+        ))}
+      </div>
       {result && "problems" in result && result.problems && result.problems.length > 0 && (
         <s-banner tone="warning" heading="Some rows or links were skipped">
           <s-unordered-list>
@@ -235,6 +249,7 @@ export default function ImportPage() {
         </s-banner>
       )}
 
+      <div id="link" />
       <s-section heading="Import from AliExpress, Amazon, Temu or any store">
         <Form method="post">
           <input type="hidden" name="intent" value="link" />
@@ -268,6 +283,7 @@ export default function ImportPage() {
         </Form>
       </s-section>
 
+      <div id="bulk" />
       <s-section heading="Bulk import from many links">
         <Form method="post">
           <input type="hidden" name="intent" value="bulk" />
@@ -289,26 +305,95 @@ export default function ImportPage() {
         </Form>
       </s-section>
 
-      <s-section heading="Import a CSV file (unlimited, free)">
+      <div id="csv" className="bb-card bb-fade" style={{ marginBottom: 16 }}>
+        <div className="bb-card__head">
+          <div>
+            <h2 className="bb-card__title">Import a CSV file</h2>
+            <p className="bb-card__sub">Unlimited and free. Works with exports from other review apps, or with our sample file.</p>
+          </div>
+          <button type="button" className="bb-btn" disabled={exporting} onClick={() => download("/app/export?type=sample", "brainbox-reviews-sample.csv")}>
+            <Icon name="download" /> Download sample CSV
+          </button>
+        </div>
+
+        <ol className="bb-flow">
+          <li>
+            <span className="bb-flow__num">1</span>
+            <div>
+              <b>Download the sample</b>
+              <span>It already uses your product handles, with three example reviews.</span>
+            </div>
+          </li>
+          <li>
+            <span className="bb-flow__num">2</span>
+            <div>
+              <b>Fill it in</b>
+              <span>Open it in Excel, Numbers or Google Sheets. One review per row, then save as CSV.</span>
+            </div>
+          </li>
+          <li>
+            <span className="bb-flow__num">3</span>
+            <div>
+              <b>Upload it below</b>
+              <span>Reviews are matched to products by handle or product ID.</span>
+            </div>
+          </li>
+        </ol>
+
+        <details className="bb-guide">
+          <summary>
+            <Icon name="layout" /> Column guide
+          </summary>
+          <div className="bb-table-wrap">
+            <table className="bb-table">
+              <thead>
+                <tr>
+                  <th>Column</th>
+                  <th>Required</th>
+                  <th>Example</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {CSV_COLUMN_GUIDE.map((c) => (
+                  <tr key={c.column}>
+                    <td>
+                      <code>{c.column}</code>
+                    </td>
+                    <td>
+                      <span className={`bb-chip ${c.required.startsWith("Yes") ? "bb-chip--published" : "bb-chip--neutral"}`}>{c.required}</span>
+                    </td>
+                    <td className="bb-table__ex">{c.example}</td>
+                    <td>{c.notes}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="bb-card__sub" style={{ marginTop: 10 }}>
+            Coming from Judge.me, Loox, Yotpo, Stamped, Ali Reviews, Opinew or Shopify Product Reviews? Upload their export as-is;
+            the columns are recognised automatically.
+          </p>
+        </details>
+
         <Form method="post" encType="multipart/form-data">
           <input type="hidden" name="intent" value="csv" />
-          <s-stack direction="block" gap="base">
-            <s-paragraph>
-              Upload an export from Judge.me, Loox, Yotpo, Stamped, Ali Reviews, Opinew or Shopify Product
-              Reviews as-is, or use our <s-link href={template} download="brainbox-reviews-template.csv">CSV template</s-link>.
-              Reviews are matched to your products by product handle or product ID.
-            </s-paragraph>
-            <input type="file" name="file" accept=".csv,text/csv" required />
+          <label className="bb-drop">
+            <Icon name="upload" size={22} />
+            <span className="bb-drop__title">{csvName || "Choose a CSV file"}</span>
+            <span className="bb-drop__hint">{csvName ? "Ready to import" : ".csv up to 25 MB"}</span>
+            <input type="file" name="file" accept=".csv,text/csv" required onChange={(e) => setCsvName(e.currentTarget.files?.[0]?.name ?? "")} />
+          </label>
+          <div style={{ margin: "16px 0" }}>
             <FilterFields csv />
-            <s-stack direction="inline" gap="base">
-              <s-button type="submit" variant="primary" disabled={busy}>
-                {busy && nav.formData?.get("intent") === "csv" ? "Importing…" : "Upload and import"}
-              </s-button>
-            </s-stack>
-          </s-stack>
+          </div>
+          <button type="submit" className="bb-btn bb-btn--primary" disabled={busy}>
+            {busy && nav.formData?.get("intent") === "csv" ? "Importing…" : "Upload and import"}
+          </button>
         </Form>
-      </s-section>
+      </div>
 
+      <div id="extension" />
       <s-section heading="BrainBox Chrome extension">
         <s-stack direction="block" gap="base">
           <s-paragraph>
