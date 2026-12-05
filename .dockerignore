@@ -1,0 +1,10 @@
+.cache
+.git
+.env
+.env.*
+build
+node_modules
+landing
+deploy/backups
+extensions/*/node_modules
+public/brainbox-extension.zip

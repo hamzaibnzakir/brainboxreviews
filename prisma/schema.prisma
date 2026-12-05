@@ -1,0 +1,234 @@
+// BrainBox Reviews database schema
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// PostgreSQL in every environment. Set DATABASE_URL in .env (see .env.example).
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+
+  @@index([shop])
+}
+
+/// One row per installed shop: preferences, plan and usage counters.
+model ShopSettings {
+  shop                 String    @id
+  plan                 String    @default("free") // "free" | "pro"
+  installedAt          DateTime  @default(now())
+  uninstalledAt        DateTime?
+  shopName             String?
+  shopEmail            String?
+  currencyCode         String    @default("USD")
+
+  // Moderation
+  autoPublish          Boolean   @default(true)
+  autoPublishMinRating Int       @default(4) // lower ratings wait for approval
+  profanityFilter      Boolean   @default(true)
+  showImportedLabel    Boolean   @default(true) // "Imported from AliExpress" etc.
+
+  // Review request emails
+  requestsEnabled      Boolean   @default(true)
+  requestDelayDays     Int       @default(7) // days after fulfillment
+  reminderEnabled      Boolean   @default(true)
+  reminderDelayDays    Int       @default(7) // days after the first email
+  emailSenderName      String?
+  emailReplyTo         String?
+  emailSubject         String    @default("How did you like your order from {shop_name}?")
+  emailHeading         String    @default("We'd love your feedback")
+  emailBody            String    @default("Hi {customer_name}, thanks for shopping with {shop_name}! Could you take a moment to review what you bought? It really helps us and other shoppers.")
+  emailsSentThisMonth  Int       @default(0)
+  emailMonthKey        String    @default("") // "YYYY-MM" the counter belongs to
+
+  // Rewards: a discount code for customers who leave a review
+  rewardEnabled        Boolean   @default(false)
+  rewardTrigger        String    @default("media") // "any" | "media" (photo or video) | "video"
+  rewardType           String    @default("percentage") // "percentage" | "fixed"
+  rewardValue          Float     @default(10)
+  rewardExpiryDays     Int       @default(30)
+
+  // Merchant alerts
+  alertsEnabled        Boolean   @default(true)
+  alertEmail           String?
+  alertMaxRating       Int       @default(3) // alert for reviews at or below this rating
+  alertOnQuestion      Boolean   @default(true)
+
+  // Questions & answers
+  qaEnabled            Boolean   @default(true)
+  qaAutoPublish        Boolean   @default(false) // questions without answers stay hidden unless true
+
+  // Widget look (defaults; each theme block can override)
+  starColor            String    @default("#FFB400")
+  accentColor          String    @default("#111111")
+  widgetHeading        String    @default("Customer Reviews")
+  reviewsPerPage       Int       @default(5)
+
+  // Chrome extension connection (sha256 of the key; the key is shown once)
+  extensionKeyHash     String?   @unique
+  extensionKeyHint     String? // last 4 characters, to recognise it
+
+  updatedAt            DateTime  @updatedAt
+}
+
+model Review {
+  id            String    @id @default(cuid())
+  shop          String
+  productId     String // numeric Shopify product id, e.g. "8123456789"
+  productTitle  String    @default("")
+  productHandle String    @default("")
+  rating        Int
+  title         String    @default("")
+  body          String
+  authorName    String
+  authorEmail   String?
+  authorCountry String? // ISO country code, mostly for imported reviews
+  customerId    String?
+  orderId       String?
+  verified      Boolean   @default(false)
+  status        String    @default("pending") // "pending" | "published" | "rejected"
+  featured      Boolean   @default(false)
+  // web | email | manual | csv | aliexpress | amazon | temu | other
+  source        String    @default("web")
+  externalId    String? // id at the source, prevents importing the same review twice
+  reply         String?
+  repliedAt     DateTime?
+  helpfulCount  Int       @default(0)
+  locale        String?
+  ip            String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  media         ReviewMedia[]
+  reward        RewardCode?
+
+  @@unique([shop, source, externalId])
+  @@index([shop, productId, status])
+  @@index([shop, status, createdAt])
+  @@index([shop, authorEmail])
+}
+
+model ReviewMedia {
+  id           String   @id @default(cuid())
+  reviewId     String
+  review       Review   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  type         String   @default("image") // "image" | "video"
+  url          String   @default("") // CDN url once Shopify has processed the file
+  thumbnailUrl String?
+  fileId       String? // Shopify File GID
+  sourceUrl    String? // original url for imported media, re-uploaded in the background
+  position     Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@index([reviewId])
+  @@index([fileId])
+}
+
+model Question {
+  id            String    @id @default(cuid())
+  shop          String
+  productId     String
+  productTitle  String    @default("")
+  productHandle String    @default("")
+  body          String
+  askerName     String
+  askerEmail    String?
+  answer        String?
+  answeredAt    DateTime?
+  status        String    @default("pending") // "pending" | "published" | "rejected"
+  helpfulCount  Int       @default(0)
+  ip            String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([shop, productId, status])
+  @@index([shop, status, createdAt])
+  @@index([shop, askerEmail])
+}
+
+/// Discount codes given to reviewers as a thank-you.
+model RewardCode {
+  id         String   @id @default(cuid())
+  shop       String
+  reviewId   String   @unique
+  review     Review   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  code       String
+  discountId String?
+  email      String
+  emailedAt  DateTime?
+  createdAt  DateTime @default(now())
+
+  @@index([shop])
+}
+
+/// A scheduled "please review your purchase" email for one order.
+model ReviewRequest {
+  id            String    @id @default(cuid())
+  shop          String
+  orderId       String
+  orderName     String    @default("")
+  customerId    String?
+  customerEmail String
+  customerName  String    @default("")
+  productIds    String // JSON array of { id, title, handle }
+  // scheduled | sending | sent | reminded | completed | cancelled | failed | skipped
+  status        String    @default("scheduled")
+  sendAt        DateTime
+  sentAt        DateTime?
+  remindAt      DateTime?
+  remindedAt    DateTime?
+  lastError     String?
+  createdAt     DateTime  @default(now())
+
+  @@unique([shop, orderId])
+  @@index([status, sendAt])
+  @@index([status, remindAt])
+  @@index([shop, customerEmail])
+}
+
+/// Imports from CSV files, marketplace links and the Chrome extension.
+model ImportJob {
+  id           String    @id @default(cuid())
+  shop         String
+  type         String // csv | aliexpress | amazon | temu | extension
+  status       String    @default("queued") // queued | running | done | failed
+  sourceUrl    String?
+  productId    String?
+  productTitle String?
+  options      String    @default("{}") // JSON filters
+  total        Int       @default(0)
+  imported     Int       @default(0)
+  skipped      Int       @default(0)
+  error        String?
+  createdAt    DateTime  @default(now())
+  finishedAt   DateTime?
+
+  @@index([shop, createdAt])
+  @@index([status, createdAt])
+}
+
+/// App-wide email counter per UTC day, to stay inside the provider's daily limit.
+model EmailDay {
+  day   String @id // "YYYY-MM-DD"
+  count Int    @default(0)
+}

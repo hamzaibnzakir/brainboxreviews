@@ -1,0 +1,237 @@
+import { useEffect } from "react";
+import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
+import { useFetcher, useLoaderData, useLocation, useNavigate } from "react-router";
+import { useAppBridge } from "@shopify/app-bridge-react";
+import { boundary } from "@shopify/shopify-app-react-router/server";
+import { authenticate } from "../shopify.server";
+import db from "../db.server";
+import { sendRequestNow, type RequestProduct } from "../models/requests.server";
+import { getSettings, monthKey } from "../models/shop.server";
+import { FREE_MONTHLY_EMAILS, isPro } from "../lib/plans";
+import { emailConfigured } from "../lib/email.server";
+import { RequestBadge, formatDate, withParams } from "../components/ui";
+
+const PER_PAGE = 25;
+
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  const { session } = await authenticate.admin(request);
+  const shop = session.shop;
+  const url = new URL(request.url);
+  const status = url.searchParams.get("status") ?? "";
+  const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
+  const where = { shop, ...(status ? { status } : {}) };
+
+  const [total, rows, grouped, settings] = await Promise.all([
+    db.reviewRequest.count({ where }),
+    db.reviewRequest.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * PER_PAGE,
+      take: PER_PAGE,
+    }),
+    db.reviewRequest.groupBy({ by: ["status"], where: { shop }, _count: { _all: true } }),
+    getSettings(shop),
+  ]);
+  const counts = Object.fromEntries(grouped.map((g) => [g.status, g._count._all])) as Record<string, number>;
+  const sent = (counts.sent ?? 0) + (counts.reminded ?? 0) + (counts.completed ?? 0);
+
+  return {
+    status,
+    page,
+    pages: Math.max(1, Math.ceil(total / PER_PAGE)),
+    counts,
+    stats: {
+      scheduled: counts.scheduled ?? 0,
+      sent,
+      reviewed: counts.completed ?? 0,
+      rate: sent ? Math.round(((counts.completed ?? 0) / sent) * 100) : 0,
+    },
+    usage: {
+      used: settings.emailMonthKey === monthKey() ? settings.emailsSentThisMonth : 0,
+      limit: isPro(settings.plan) ? null : FREE_MONTHLY_EMAILS,
+    },
+    enabled: settings.requestsEnabled,
+    emailReady: emailConfigured(),
+    requests: rows.map((r) => ({
+      id: r.id,
+      order: r.orderName || r.orderId,
+      customer: r.customerName || r.customerEmail,
+      email: r.customerEmail,
+      products: (JSON.parse(r.productIds) as RequestProduct[]).map((p) => p.title).join(", "),
+      status: r.status,
+      sendAt: r.sendAt.toISOString(),
+      sentAt: r.sentAt?.toISOString() ?? null,
+      error: r.lastError,
+    })),
+  };
+};
+
+export const action = async ({ request }: ActionFunctionArgs) => {
+  const { session } = await authenticate.admin(request);
+  const form = await request.formData();
+  const id = String(form.get("id"));
+  const intent = String(form.get("intent"));
+  if (intent === "cancel") {
+    await db.reviewRequest.updateMany({
+      where: { shop: session.shop, id, status: { in: ["scheduled", "sent", "failed", "skipped"] } },
+      data: { status: "cancelled", remindAt: null },
+    });
+    return { ok: true, message: "Request cancelled" };
+  }
+  if (intent === "send") {
+    const outcome = await sendRequestNow(session.shop, id);
+    const messages: Record<string, string> = {
+      sent: "Email sent",
+      deferred: "Today's sending limit is reached; it will go out tomorrow",
+      skipped: `Monthly limit of ${FREE_MONTHLY_EMAILS} emails reached on the Free plan`,
+      completed: "The customer already reviewed everything in this order",
+      failed: "Sending failed; see the error on the row",
+      cancelled: "Cancelled: the products no longer exist or emails are off",
+      busy: "This email is already being sent",
+    };
+    return { ok: outcome === "sent", message: messages[outcome] ?? outcome };
+  }
+  return { ok: false, message: "Unknown action" };
+};
+
+export default function RequestsPage() {
+  const d = useLoaderData<typeof loader>();
+  const fetcher = useFetcher<typeof action>();
+  const shopify = useAppBridge();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const go = (changes: Record<string, string | number | null>) =>
+    navigate(`/app/requests${withParams(location.search, changes)}`);
+
+  useEffect(() => {
+    if (fetcher.data?.message) shopify.toast.show(fetcher.data.message, { isError: !fetcher.data.ok });
+  }, [fetcher.data, shopify]);
+
+  return (
+    <s-page heading="Review requests">
+      <s-button slot="primary-action" href="/app/settings#emails">
+        Email settings
+      </s-button>
+      {!d.enabled && (
+        <s-banner tone="warning" heading="Review request emails are turned off">
+          New orders won’t get emails. <s-link href="/app/settings#emails">Turn them on</s-link>.
+        </s-banner>
+      )}
+      {!d.emailReady && (
+        <s-banner tone="info" heading="Email sending isn't configured on the server yet">
+          Emails are logged, not delivered, until BREVO_API_KEY and EMAIL_FROM_ADDRESS are set.
+        </s-banner>
+      )}
+      {d.usage.limit !== null && d.usage.used >= d.usage.limit && (
+        <s-banner tone="warning" heading={`You've used all ${d.usage.limit} free emails this month`}>
+          Remaining requests are skipped until next month. <s-link href="/app/plans">Upgrade to Pro</s-link> for
+          unlimited emails.
+        </s-banner>
+      )}
+
+      <s-section>
+        <s-grid gridTemplateColumns="repeat(auto-fit, minmax(150px, 1fr))" gap="base">
+          {[
+            ["Scheduled", d.stats.scheduled],
+            ["Sent", d.stats.sent],
+            ["Turned into reviews", d.stats.reviewed],
+            ["Conversion", `${d.stats.rate}%`],
+            ["Emails this month", d.usage.limit === null ? `${d.usage.used} (unlimited)` : `${d.usage.used} of ${d.usage.limit}`],
+          ].map(([label, value]) => (
+            <s-box key={String(label)} padding="base" borderWidth="base" borderRadius="base">
+              <s-text color="subdued">{label}</s-text>
+              <s-heading>{String(value)}</s-heading>
+            </s-box>
+          ))}
+        </s-grid>
+      </s-section>
+
+      <s-section padding="none">
+        <s-box padding="base">
+          <s-stack direction="inline" gap="small-200">
+            {[
+              ["", "All"],
+              ["scheduled", "Scheduled"],
+              ["sent", "Sent"],
+              ["completed", "Reviewed"],
+              ["skipped", "Skipped"],
+              ["failed", "Failed"],
+            ].map(([key, label]) => (
+              <s-button key={key} variant={d.status === key ? "primary" : "secondary"} onClick={() => go({ status: key, page: null })}>
+                {label}
+                {key && d.counts[key] ? ` (${d.counts[key]})` : ""}
+              </s-button>
+            ))}
+          </s-stack>
+        </s-box>
+        {d.requests.length === 0 ? (
+          <s-box padding="base">
+            <s-paragraph>
+              No review requests yet. One is scheduled automatically each time an order is fulfilled.
+            </s-paragraph>
+          </s-box>
+        ) : (
+          <s-table
+            paginate
+            hasPreviousPage={d.page > 1}
+            hasNextPage={d.page < d.pages}
+            onPreviousPage={() => go({ page: d.page - 1 })}
+            onNextPage={() => go({ page: d.page + 1 })}
+          >
+            <s-table-header-row>
+              <s-table-header listSlot="primary">Order</s-table-header>
+              <s-table-header>Customer</s-table-header>
+              <s-table-header>Products</s-table-header>
+              <s-table-header>Status</s-table-header>
+              <s-table-header>Send date</s-table-header>
+              <s-table-header>Actions</s-table-header>
+            </s-table-header-row>
+            <s-table-body>
+              {d.requests.map((r) => (
+                <s-table-row key={r.id}>
+                  <s-table-cell>{r.order}</s-table-cell>
+                  <s-table-cell>
+                    <s-stack direction="block" gap="small-100">
+                      <s-text>{r.customer}</s-text>
+                      {r.error && <s-text tone="critical">{r.error}</s-text>}
+                    </s-stack>
+                  </s-table-cell>
+                  <s-table-cell>{r.products}</s-table-cell>
+                  <s-table-cell>
+                    <RequestBadge status={r.status} />
+                  </s-table-cell>
+                  <s-table-cell>{formatDate(r.sentAt ?? r.sendAt)}</s-table-cell>
+                  <s-table-cell>
+                    <s-stack direction="inline" gap="small-100">
+                      {["scheduled", "failed", "skipped"].includes(r.status) && (
+                        <s-button
+                          variant="tertiary"
+                          disabled={fetcher.state !== "idle"}
+                          onClick={() => fetcher.submit({ intent: "send", id: r.id }, { method: "post" })}
+                        >
+                          Send now
+                        </s-button>
+                      )}
+                      {["scheduled", "sent", "failed", "skipped"].includes(r.status) && (
+                        <s-button
+                          variant="tertiary"
+                          tone="critical"
+                          disabled={fetcher.state !== "idle"}
+                          onClick={() => fetcher.submit({ intent: "cancel", id: r.id }, { method: "post" })}
+                        >
+                          Cancel
+                        </s-button>
+                      )}
+                    </s-stack>
+                  </s-table-cell>
+                </s-table-row>
+              ))}
+            </s-table-body>
+          </s-table>
+        )}
+      </s-section>
+    </s-page>
+  );
+}
+
+export const headers: HeadersFunction = (headersArgs) => boundary.headers(headersArgs);

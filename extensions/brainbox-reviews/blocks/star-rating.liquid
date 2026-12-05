@@ -1,0 +1,55 @@
+{%- comment -%}
+  Star rating badge for product pages. Pure Liquid (no JavaScript): reads the
+  standard reviews.rating and reviews.rating_count metafields that BrainBox keeps in sync.
+{%- endcomment -%}
+{%- assign bb_product = block.settings.product | default: product -%}
+{%- assign bb_rating = bb_product.metafields.reviews.rating.value.rating | default: 0 -%}
+{%- assign bb_count = bb_product.metafields.reviews.rating_count.value | default: 0 -%}
+{%- if bb_count > 0 or block.settings.show_empty -%}
+  <a
+    href="#bb-reviews"
+    class="bb-badge bb-badge--{{ block.settings.alignment }}"
+    style="--bb-star: {{ block.settings.star_color }}; --bb-badge-size: {{ block.settings.size }}px;"
+    {{ block.shopify_attributes }}
+  >
+    {%- capture bb_label -%}{{ 'brainbox.stars_label' | t | replace: '[rating]', bb_rating }}{%- endcapture -%}
+    {% render 'bb-stars', rating: bb_rating, label: bb_label %}
+    {%- if block.settings.show_average and bb_count > 0 -%}
+      <span class="bb-badge__avg">{{ bb_rating | round: 1 }}</span>
+    {%- endif -%}
+    {%- if block.settings.show_count -%}
+      <span class="bb-badge__count">
+        {%- if bb_count == 1 -%}
+          {{ 'brainbox.reviews_one' | t | replace: '[count]', bb_count }}
+        {%- else -%}
+          {{ 'brainbox.reviews_other' | t | replace: '[count]', bb_count }}
+        {%- endif -%}
+      </span>
+    {%- endif -%}
+  </a>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Star rating",
+  "target": "content",
+  "stylesheet": "brainbox.css",
+  "enabled_on": { "templates": ["product"] },
+  "settings": [
+    { "type": "product", "id": "product", "label": "Product", "autofill": true },
+    { "type": "color", "id": "star_color", "label": "Star color", "default": "#FFB400" },
+    { "type": "range", "id": "size", "label": "Size", "min": 12, "max": 28, "step": 1, "unit": "px", "default": 16 },
+    { "type": "checkbox", "id": "show_average", "label": "Show average (e.g. 4.8)", "default": false },
+    { "type": "checkbox", "id": "show_count", "label": "Show review count", "default": true },
+    { "type": "checkbox", "id": "show_empty", "label": "Show when there are no reviews", "default": false },
+    {
+      "type": "select", "id": "alignment", "label": "Alignment", "default": "left",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ]
+    }
+  ]
+}
+{% endschema %}

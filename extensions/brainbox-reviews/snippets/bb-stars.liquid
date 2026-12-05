@@ -1,0 +1,8 @@
+{%- comment -%}
+  Star rating with partial fill. Params: rating (number 0-5), label (string, optional)
+{%- endcomment -%}
+{%- assign bb_pct = rating | times: 20 -%}
+<span class="bb-stars" role="img" aria-label="{{ label | default: rating | escape }}">
+  <span class="bb-stars__base" aria-hidden="true">★★★★★</span>
+  <span class="bb-stars__fill" aria-hidden="true" style="width: {{ bb_pct }}%">★★★★★</span>
+</span>

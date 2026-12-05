@@ -1,0 +1,353 @@
+import type { ReviewRequest, ShopSettings } from "@prisma/client";
+import db from "../db.server";
+import { unauthenticated } from "../shopify.server";
+import { FREE_MONTHLY_EMAILS, isPro, showWatermark } from "../lib/plans";
+import {
+  emailLayout,
+  escapeHtml,
+  fillTemplate,
+  releaseDailySend,
+  reserveDailySend,
+  sendEmail,
+} from "../lib/email.server";
+import { signToken } from "../lib/token.server";
+import { getSettings, monthKey } from "./shop.server";
+
+const DAY = 24 * 60 * 60 * 1000;
+
+export interface RequestProduct {
+  id: string;
+  title: string;
+  handle?: string;
+  image?: string | null;
+}
+
+interface OrderPayload {
+  id: number | string;
+  name?: string;
+  email?: string | null;
+  contact_email?: string | null;
+  customer?: { id?: number | string; first_name?: string | null; email?: string | null } | null;
+  line_items?: Array<{ product_id?: number | string | null; title?: string; name?: string }>;
+  cancelled_at?: string | null;
+}
+
+/** Called from the orders/fulfilled webhook. */
+export async function scheduleFromOrder(shop: string, order: OrderPayload) {
+  const settings = await getSettings(shop);
+  if (!settings.requestsEnabled || settings.uninstalledAt) return null;
+  if (order.cancelled_at) return null;
+
+  const email = (order.customer?.email || order.email || order.contact_email || "")
+    .trim()
+    .toLowerCase();
+  if (!email) return null;
+
+  const seen = new Set<string>();
+  const products: RequestProduct[] = [];
+  for (const item of order.line_items ?? []) {
+    if (!item.product_id) continue;
+    const id = String(item.product_id);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    products.push({ id, title: item.title || item.name || "Your item" });
+  }
+  if (!products.length) return null;
+
+  const orderId = String(order.id);
+  return db.reviewRequest.upsert({
+    where: { shop_orderId: { shop, orderId } },
+    create: {
+      shop,
+      orderId,
+      orderName: order.name ?? "",
+      customerId: order.customer?.id ? String(order.customer.id) : null,
+      customerEmail: email,
+      customerName: order.customer?.first_name ?? "",
+      productIds: JSON.stringify(products),
+      sendAt: new Date(Date.now() + settings.requestDelayDays * DAY),
+    },
+    // A second fulfillment for the same order doesn't reschedule the email.
+    update: {},
+  });
+}
+
+/** Mark the request as done once the customer has left a review. */
+export async function completeRequest(id: string) {
+  await db.reviewRequest.updateMany({
+    where: { id, status: { in: ["scheduled", "sent", "reminded"] } },
+    data: { status: "completed" },
+  });
+}
+
+async function loadProductDetails(shop: string, products: RequestProduct[]) {
+  try {
+    const { admin } = await unauthenticated.admin(shop);
+    const res = await admin.graphql(
+      `#graphql
+      query BrainBoxRequestProducts($ids: [ID!]!) {
+        nodes(ids: $ids) {
+          ... on Product {
+            id title handle status
+            featuredMedia { preview { image { url(transform: { maxWidth: 240 }) } } }
+          }
+        }
+      }`,
+      { variables: { ids: products.map((p) => `gid://shopify/Product/${p.id}`) } },
+    );
+    const nodes = ((await res.json()).data?.nodes ?? []) as Array<{
+      id?: string;
+      title?: string;
+      handle?: string;
+      status?: string;
+      featuredMedia?: { preview?: { image?: { url?: string } | null } | null } | null;
+    } | null>;
+    const byId = new Map(
+      nodes.filter((n) => n?.id).map((n) => [n!.id!.split("/").pop()!, n!]),
+    );
+    return products
+      .map((p) => {
+        const n = byId.get(p.id);
+        if (!n) return null; // product was deleted
+        return {
+          id: p.id,
+          title: n.title ?? p.title,
+          handle: n.handle ?? "",
+          image: n.featuredMedia?.preview?.image?.url ?? null,
+        };
+      })
+      .filter(Boolean) as RequestProduct[];
+  } catch (error) {
+    console.error(`[requests] could not load products for ${shop}`, error);
+    return products;
+  }
+}
+
+export function writeReviewUrl(shop: string, requestId: string, productId: string) {
+  const token = signToken({ r: requestId, p: productId });
+  return `https://${shop}/apps/brainbox/write?token=${encodeURIComponent(token)}`;
+}
+
+function buildEmail(
+  request: ReviewRequest,
+  settings: ShopSettings,
+  products: RequestProduct[],
+  isReminder: boolean,
+) {
+  const shopName = settings.shopName || request.shop.replace(".myshopify.com", "");
+  const vars = {
+    shop_name: shopName,
+    customer_name: request.customerName || "there",
+    order_name: request.orderName,
+  };
+  const subject = isReminder
+    ? `Reminder: ${fillTemplate(settings.emailSubject, vars)}`
+    : fillTemplate(settings.emailSubject, vars);
+  const heading = fillTemplate(settings.emailHeading, vars);
+  const body = fillTemplate(settings.emailBody, vars);
+  const star = settings.starColor || "#FFB400";
+
+  const items = products
+    .map((p) => {
+      const url = writeReviewUrl(request.shop, request.id, p.id);
+      const stars = [1, 2, 3, 4, 5]
+        .map(
+          (n) =>
+            `<a href="${url}&amp;rating=${n}" style="color:${star};font-size:30px;text-decoration:none;padding:0 2px">&#9733;</a>`,
+        )
+        .join("");
+      return `
+        <tr><td style="padding:16px 0;border-top:1px solid #eee">
+          <table role="presentation" width="100%"><tr>
+            ${p.image ? `<td width="88" valign="top"><img src="${escapeHtml(p.image)}" width="72" height="72" alt="" style="border-radius:8px;object-fit:cover;display:block"></td>` : ""}
+            <td valign="top">
+              <div style="font-weight:600;font-size:16px;margin-bottom:6px">${escapeHtml(p.title)}</div>
+              <div>${stars}</div>
+              <a href="${url}" style="display:inline-block;margin-top:8px;background:#111;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-size:14px">Write a review</a>
+            </td>
+          </tr></table>
+        </td></tr>`;
+    })
+    .join("");
+
+  const html = emailLayout({
+    shopName,
+    watermark: showWatermark(settings.plan),
+    content: `
+        <h1 style="font-size:22px;margin:0 0 12px">${escapeHtml(heading)}</h1>
+        <p style="font-size:15px;line-height:1.55;margin:0 0 16px">${escapeHtml(body)}</p>
+        <table role="presentation" width="100%">${items}</table>`,
+    footer: `You're receiving this because you ordered ${escapeHtml(request.orderName || "from us")} at ${escapeHtml(shopName)}.`,
+  });
+
+  const text = [
+    heading,
+    "",
+    body,
+    "",
+    ...products.map(
+      (p) => `${p.title}: ${writeReviewUrl(request.shop, request.id, p.id)}`,
+    ),
+  ].join("\n");
+
+  return { subject, html, text };
+}
+
+/** Per-shop monthly counter. Free stores get FREE_MONTHLY_EMAILS, Pro is unlimited. */
+async function shopHasQuota(settings: ShopSettings) {
+  if (isPro(settings.plan)) return true;
+  const used = settings.emailMonthKey === monthKey() ? settings.emailsSentThisMonth : 0;
+  return used < FREE_MONTHLY_EMAILS;
+}
+
+async function countShopEmail(settings: ShopSettings) {
+  const key = monthKey();
+  await db.shopSettings.update({
+    where: { shop: settings.shop },
+    data:
+      settings.emailMonthKey === key
+        ? { emailsSentThisMonth: { increment: 1 } }
+        : { emailMonthKey: key, emailsSentThisMonth: 1 },
+  });
+  settings.emailsSentThisMonth =
+    settings.emailMonthKey === key ? settings.emailsSentThisMonth + 1 : 1;
+  settings.emailMonthKey = key;
+}
+
+type Outcome = "sent" | "busy" | "cancelled" | "completed" | "skipped" | "deferred" | "failed";
+
+async function deliver(request: ReviewRequest, isReminder: boolean): Promise<Outcome> {
+  // Claim the row first so two app instances never send the same email.
+  const claimed = await db.reviewRequest.updateMany({
+    where: { id: request.id, status: request.status },
+    data: { status: "sending" },
+  });
+  if (!claimed.count) return "busy";
+  const finish = (data: Partial<ReviewRequest>) =>
+    db.reviewRequest.update({ where: { id: request.id }, data });
+
+  const settings = await getSettings(request.shop);
+  if (settings.uninstalledAt || !settings.requestsEnabled) {
+    await finish({ status: "cancelled" });
+    return "cancelled";
+  }
+
+  // Skip products the customer already reviewed.
+  const reviewed = await db.review.findMany({
+    where: { shop: request.shop, authorEmail: request.customerEmail },
+    select: { productId: true },
+  });
+  const reviewedIds = new Set(reviewed.map((r) => r.productId));
+  const pending = (JSON.parse(request.productIds) as RequestProduct[]).filter(
+    (p) => !reviewedIds.has(p.id),
+  );
+  if (!pending.length) {
+    await finish({ status: "completed" });
+    return "completed";
+  }
+
+  if (!(await shopHasQuota(settings))) {
+    await finish({
+      status: isReminder ? "sent" : "skipped",
+      remindAt: null,
+      lastError: `Free plan limit of ${FREE_MONTHLY_EMAILS} emails this month reached. Upgrade to Pro for unlimited emails.`,
+    });
+    return "skipped";
+  }
+
+  // App-wide daily budget (Brevo free plan). Out of budget: try again tomorrow.
+  if (!(await reserveDailySend())) {
+    await finish({ status: request.status });
+    return "deferred";
+  }
+
+  const products = await loadProductDetails(request.shop, pending);
+  if (!products.length) {
+    await releaseDailySend();
+    await finish({ status: "cancelled" });
+    return "cancelled";
+  }
+
+  const message = buildEmail(request, settings, products, isReminder);
+  try {
+    await sendEmail({
+      to: request.customerEmail,
+      toName: request.customerName || null,
+      ...message,
+      fromName: settings.emailSenderName || settings.shopName,
+      replyTo: settings.emailReplyTo || settings.shopEmail,
+    });
+  } catch (error) {
+    console.error(`[requests] send failed for ${request.id}`, error);
+    await releaseDailySend();
+    await finish({ status: "failed", lastError: String(error).slice(0, 500) });
+    return "failed";
+  }
+
+  await countShopEmail(settings);
+  const now = new Date();
+  await finish(
+    isReminder
+      ? { status: "reminded", remindedAt: now, lastError: null }
+      : {
+          status: "sent",
+          sentAt: now,
+          lastError: null,
+          remindAt: settings.reminderEnabled
+            ? new Date(now.getTime() + settings.reminderDelayDays * DAY)
+            : null,
+        },
+  );
+  return "sent";
+}
+
+/**
+ * Send every email that is due. Pro stores go first, so when the app-wide
+ * daily budget runs out it is free stores whose emails wait until tomorrow.
+ */
+export async function processDueRequests(limit = 200) {
+  const now = new Date();
+  const [due, reminders] = await Promise.all([
+    db.reviewRequest.findMany({
+      where: { status: "scheduled", sendAt: { lte: now } },
+      orderBy: { sendAt: "asc" },
+      take: limit,
+    }),
+    db.reviewRequest.findMany({
+      where: { status: "sent", remindAt: { lte: now } },
+      orderBy: { remindAt: "asc" },
+      take: limit,
+    }),
+  ]);
+  if (!due.length && !reminders.length) return {};
+
+  const shops = [...new Set([...due, ...reminders].map((r) => r.shop))];
+  const proShops = new Set(
+    (
+      await db.shopSettings.findMany({
+        where: { shop: { in: shops }, plan: "pro" },
+        select: { shop: true },
+      })
+    ).map((s) => s.shop),
+  );
+  const jobs = [
+    ...due.map((r) => ({ r, reminder: false })),
+    ...reminders.map((r) => ({ r, reminder: true })),
+  ].sort((a, b) => Number(proShops.has(b.r.shop)) - Number(proShops.has(a.r.shop)));
+
+  const results: Record<string, number> = {};
+  for (const job of jobs) {
+    const outcome = await deliver(job.r, job.reminder);
+    const key = job.reminder ? `reminder_${outcome}` : outcome;
+    results[key] = (results[key] ?? 0) + 1;
+    if (outcome === "deferred") break; // daily budget used up
+  }
+  return results;
+}
+
+/** Send a request right away (the "Send now" button in the admin). */
+export async function sendRequestNow(shop: string, id: string) {
+  const request = await db.reviewRequest.findFirst({ where: { shop, id } });
+  if (!request) return "not_found";
+  return deliver(request, false);
+}

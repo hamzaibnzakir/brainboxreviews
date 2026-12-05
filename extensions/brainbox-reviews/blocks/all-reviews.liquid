@@ -1,0 +1,45 @@
+{%- comment -%} All reviews in the store, e.g. on a "Reviews" page. {%- endcomment -%}
+{%- assign bb_heading = block.settings.heading | default: '' -%}
+{%- if bb_heading == blank -%}{%- assign bb_heading = 'brainbox.all_reviews_heading' | t -%}{%- endif -%}
+<div
+  class="bb bb-widget page-width"
+  data-bb-widget="all"
+  data-bb-api="{{ routes.root_url | append: '/apps/brainbox' | replace: '//', '/' }}"
+  data-per-page="{{ block.settings.per_page }}"
+  data-show-media="{{ block.settings.show_media }}"
+  data-layout="{{ block.settings.layout }}"
+  data-root-url="{{ routes.root_url }}"
+  style="--bb-star: {{ block.settings.star_color }}; --bb-accent: {{ block.settings.accent_color }}; --bb-radius: {{ block.settings.radius }}px; padding-top: {{ block.settings.padding_top }}px; padding-bottom: {{ block.settings.padding_bottom }}px;"
+  {{ block.shopify_attributes }}
+>
+  <h2 class="bb-title">{{ bb_heading | escape }}</h2>
+  <div class="bb-mount" aria-live="polite"></div>
+  {% render 'bb-i18n' %}
+</div>
+
+{% schema %}
+{
+  "name": "All reviews",
+  "target": "content",
+  "javascript": "brainbox.js",
+  "stylesheet": "brainbox.css",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "info": "Leave empty to use the translated default." },
+    {
+      "type": "select", "id": "layout", "label": "Layout", "default": "grid",
+      "options": [
+        { "value": "list", "label": "List" },
+        { "value": "grid", "label": "Grid (masonry)" }
+      ]
+    },
+    { "type": "range", "id": "per_page", "label": "Reviews per page", "min": 6, "max": 30, "step": 1, "default": 12 },
+    { "type": "checkbox", "id": "show_media", "label": "Show customer photos & videos strip", "default": true },
+    { "type": "header", "content": "Style" },
+    { "type": "color", "id": "star_color", "label": "Stars", "default": "#FFB400" },
+    { "type": "color", "id": "accent_color", "label": "Buttons", "default": "#111111" },
+    { "type": "range", "id": "radius", "label": "Corner radius", "min": 0, "max": 20, "step": 1, "unit": "px", "default": 8 },
+    { "type": "range", "id": "padding_top", "label": "Top spacing", "min": 0, "max": 100, "step": 4, "unit": "px", "default": 36 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom spacing", "min": 0, "max": 100, "step": 4, "unit": "px", "default": 36 }
+  ]
+}
+{% endschema %}

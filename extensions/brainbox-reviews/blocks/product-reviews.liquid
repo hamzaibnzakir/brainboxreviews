@@ -1,0 +1,76 @@
+{%- comment -%}
+  Product reviews widget: summary, rating breakdown, customer media, sorting,
+  reviews list, write-a-review form. Rendered by brainbox.js from /apps/brainbox.
+  The summary is server-rendered from metafields, so stars show instantly and
+  for search engines even before the script loads.
+{%- endcomment -%}
+{%- assign bb_product = block.settings.product | default: product -%}
+{%- assign bb_rating = bb_product.metafields.reviews.rating.value.rating | default: 0 -%}
+{%- assign bb_count = bb_product.metafields.reviews.rating_count.value | default: 0 -%}
+{%- assign bb_heading = block.settings.heading | default: '' -%}
+{%- if bb_heading == blank -%}{%- assign bb_heading = 'brainbox.reviews_heading' | t -%}{%- endif -%}
+<div
+  id="bb-reviews"
+  class="bb bb-widget page-width"
+  data-bb-widget="reviews"
+  data-bb-api="{{ routes.root_url | append: '/apps/brainbox' | replace: '//', '/' }}"
+  data-product-id="{{ bb_product.id }}"
+  data-product-title="{{ bb_product.title | escape }}"
+  data-product-handle="{{ bb_product.handle }}"
+  data-per-page="{{ block.settings.per_page }}"
+  data-show-media="{{ block.settings.show_media }}"
+  data-show-form="{{ block.settings.allow_reviews }}"
+  data-layout="{{ block.settings.layout }}"
+  data-locale="{{ request.locale.iso_code }}"
+  data-customer-name="{{ customer.name | escape }}"
+  data-customer-email="{{ customer.email | escape }}"
+  style="--bb-star: {{ block.settings.star_color }}; --bb-accent: {{ block.settings.accent_color }}; --bb-radius: {{ block.settings.radius }}px; padding-top: {{ block.settings.padding_top }}px; padding-bottom: {{ block.settings.padding_bottom }}px;"
+  {{ block.shopify_attributes }}
+>
+  <h2 class="bb-title">{{ bb_heading | escape }}</h2>
+  <div class="bb-summary bb-summary--ssr">
+    {%- if bb_count > 0 -%}
+      <div class="bb-summary__score">
+        <span class="bb-summary__avg">{{ bb_rating | round: 1 }}</span>
+        {% render 'bb-stars', rating: bb_rating %}
+        <span class="bb-summary__count">
+          {%- if bb_count == 1 -%}{{ 'brainbox.based_on_one' | t | replace: '[count]', bb_count }}{%- else -%}{{ 'brainbox.based_on_other' | t | replace: '[count]', bb_count }}{%- endif -%}
+        </span>
+      </div>
+    {%- else -%}
+      <p class="bb-empty">{{ 'brainbox.no_reviews' | t }}</p>
+    {%- endif -%}
+  </div>
+  <div class="bb-mount" aria-live="polite"></div>
+  {% render 'bb-i18n' %}
+</div>
+
+{% schema %}
+{
+  "name": "Product reviews",
+  "target": "content",
+  "javascript": "brainbox.js",
+  "stylesheet": "brainbox.css",
+  "enabled_on": { "templates": ["product"] },
+  "settings": [
+    { "type": "product", "id": "product", "label": "Product", "autofill": true },
+    { "type": "text", "id": "heading", "label": "Heading", "info": "Leave empty to use the translated default." },
+    {
+      "type": "select", "id": "layout", "label": "Layout", "default": "list",
+      "options": [
+        { "value": "list", "label": "List" },
+        { "value": "grid", "label": "Grid (masonry)" }
+      ]
+    },
+    { "type": "range", "id": "per_page", "label": "Reviews per page", "min": 3, "max": 24, "step": 1, "default": 6 },
+    { "type": "checkbox", "id": "show_media", "label": "Show customer photos & videos strip", "default": true },
+    { "type": "checkbox", "id": "allow_reviews", "label": "Show “Write a review” button", "default": true },
+    { "type": "header", "content": "Style" },
+    { "type": "color", "id": "star_color", "label": "Stars", "default": "#FFB400" },
+    { "type": "color", "id": "accent_color", "label": "Buttons", "default": "#111111" },
+    { "type": "range", "id": "radius", "label": "Corner radius", "min": 0, "max": 20, "step": 1, "unit": "px", "default": 8 },
+    { "type": "range", "id": "padding_top", "label": "Top spacing", "min": 0, "max": 100, "step": 4, "unit": "px", "default": 36 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom spacing", "min": 0, "max": 100, "step": 4, "unit": "px", "default": 36 }
+  ]
+}
+{% endschema %}

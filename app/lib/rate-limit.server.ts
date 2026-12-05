@@ -1,0 +1,24 @@
+// Tiny in-memory rate limiter (per process). Good enough to stop casual
+// spam; put a shared store such as Redis in front if you run many instances.
+const hits = new Map<string, number[]>();
+
+export function rateLimited(key: string, max: number, windowMs: number) {
+  const now = Date.now();
+  const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
+  recent.push(now);
+  hits.set(key, recent);
+  if (hits.size > 10_000) {
+    for (const [k, v] of hits) {
+      if (!v.some((t) => now - t < windowMs)) hits.delete(k);
+    }
+  }
+  return recent.length > max;
+}
+
+export function clientIp(request: Request) {
+  return (
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip") ||
+    "unknown"
+  );
+}

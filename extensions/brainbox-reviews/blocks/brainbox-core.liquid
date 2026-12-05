@@ -1,0 +1,79 @@
+{%- comment -%}
+  App embed (turn on once in Theme settings > App embeds):
+   - Google rich results: Product + AggregateRating JSON-LD on product pages
+   - Optional floating "Reviews" tab that opens all store reviews in a drawer
+{%- endcomment -%}
+{%- if block.settings.seo and request.page_type == 'product' and product -%}
+  {%- assign bb_rating = product.metafields.reviews.rating.value.rating | default: 0 -%}
+  {%- assign bb_count = product.metafields.reviews.rating_count.value | default: 0 -%}
+  {%- if bb_count > 0 -%}
+    {%- assign bb_variant = product.selected_or_first_available_variant -%}
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "@id": {{ request.origin | append: product.url | append: '#brainbox' | json }},
+        "name": {{ product.title | json }},
+        "url": {{ request.origin | append: product.url | json }},
+        {%- if product.featured_image -%}"image": {{ product.featured_image | image_url: width: 1200 | prepend: 'https:' | json }},{%- endif -%}
+        {%- if bb_variant.sku != blank -%}"sku": {{ bb_variant.sku | json }},{%- endif -%}
+        {%- if product.vendor != blank -%}"brand": { "@type": "Brand", "name": {{ product.vendor | json }} },{%- endif -%}
+        "offers": {
+          "@type": "Offer",
+          "price": {{ bb_variant.price | divided_by: 100.0 | json }},
+          "priceCurrency": {{ cart.currency.iso_code | json }},
+          "availability": "https://schema.org/{% if bb_variant.available %}InStock{% else %}OutOfStock{% endif %}",
+          "url": {{ request.origin | append: product.url | json }}
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": {{ bb_rating | json }},
+          "reviewCount": {{ bb_count | json }},
+          "bestRating": 5,
+          "worstRating": 1
+        }
+      }
+    </script>
+  {%- endif -%}
+{%- endif -%}
+
+{%- if block.settings.floating_tab -%}
+  {%- assign bb_label = block.settings.tab_label | default: '' -%}
+  {%- if bb_label == blank -%}{%- assign bb_label = 'brainbox.floating_tab' | t -%}{%- endif -%}
+  <div
+    class="bb bb-floating bb-floating--{{ block.settings.tab_position }}"
+    data-bb-widget="floating"
+    data-bb-api="{{ routes.root_url | append: '/apps/brainbox' | replace: '//', '/' }}"
+    data-root-url="{{ routes.root_url }}"
+    data-label="{{ bb_label | escape }}"
+    style="--bb-star: {{ block.settings.star_color }}; --bb-accent: {{ block.settings.tab_color }}; --bb-radius: 8px;"
+  >
+    {% render 'bb-i18n' %}
+  </div>
+  <script src="{{ 'brainbox.js' | asset_url }}" defer></script>
+  {{ 'brainbox.css' | asset_url | stylesheet_tag }}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "BrainBox core",
+  "target": "body",
+  "settings": [
+    { "type": "checkbox", "id": "seo", "label": "Google star ratings (rich snippets)", "default": true, "info": "Adds review data for Google on product pages. Turn off if another app or your theme already does this." },
+    { "type": "header", "content": "Floating reviews tab" },
+    { "type": "checkbox", "id": "floating_tab", "label": "Show floating reviews tab", "default": false },
+    { "type": "text", "id": "tab_label", "label": "Tab label", "info": "Leave empty to use the translated default." },
+    {
+      "type": "select", "id": "tab_position", "label": "Position", "default": "right",
+      "options": [
+        { "value": "right", "label": "Right edge" },
+        { "value": "left", "label": "Left edge" },
+        { "value": "bottom-right", "label": "Bottom right button" },
+        { "value": "bottom-left", "label": "Bottom left button" }
+      ]
+    },
+    { "type": "color", "id": "tab_color", "label": "Tab color", "default": "#111111" },
+    { "type": "color", "id": "star_color", "label": "Star color", "default": "#FFB400" }
+  ]
+}
+{% endschema %}

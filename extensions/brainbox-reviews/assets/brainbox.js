@@ -1,0 +1,565 @@
+/* BrainBox Reviews storefront widgets. No dependencies. */
+(function () {
+  "use strict";
+  if (window.__brainbox) {
+    window.__brainbox.scan();
+    return;
+  }
+
+  // ------------------------------------------------------------------ helpers
+  function h(tag, props) {
+    var el = document.createElement(tag);
+    if (props) {
+      for (var k in props) {
+        var v = props[k];
+        if (v === null || v === undefined || v === false) continue;
+        if (k === "class") el.className = v;
+        else if (k === "text") el.textContent = v;
+        else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), v);
+        else if (k === "style") el.setAttribute("style", v);
+        else el.setAttribute(k, v === true ? "" : v);
+      }
+    }
+    for (var i = 2; i < arguments.length; i++) append(el, arguments[i]);
+    return el;
+  }
+  function append(el, child) {
+    if (child === null || child === undefined || child === false) return;
+    if (Array.isArray(child)) return child.forEach(function (c) { append(el, c); });
+    el.appendChild(typeof child === "string" || typeof child === "number" ? document.createTextNode(String(child)) : child);
+  }
+  function clear(el) {
+    while (el.firstChild) el.removeChild(el.firstChild);
+  }
+
+  var STRINGS = null;
+  function t(key, vars) {
+    if (!STRINGS) {
+      var node = document.querySelector("[data-bb-i18n]");
+      try { STRINGS = node ? JSON.parse(node.textContent) : {}; } catch (e) { STRINGS = {}; }
+    }
+    var s = STRINGS[key] || key;
+    if (vars) for (var k in vars) s = s.split("[" + k + "]").join(vars[k]);
+    return s;
+  }
+  function plural(base, count) {
+    return t(base + (count === 1 ? "_one" : "_other"), { count: count });
+  }
+
+  function api(base, path, params) {
+    var qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return fetch(base + path + qs, { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+  function post(base, path, body) {
+    return fetch(base + path, { method: "POST", body: body, credentials: "same-origin" }).then(function (r) {
+      return r.json().catch(function () { return { ok: false }; });
+    });
+  }
+
+  function stars(rating, size) {
+    var pct = Math.max(0, Math.min(100, (Number(rating) || 0) * 20));
+    return h("span", { class: "bb-stars" + (size ? " bb-stars--" + size : ""), role: "img", "aria-label": t("stars_label", { rating: rating }) },
+      h("span", { class: "bb-stars__base", "aria-hidden": "true" }, "★★★★★"),
+      h("span", { class: "bb-stars__fill", "aria-hidden": "true", style: "width:" + pct + "%" }, "★★★★★"));
+  }
+
+  function flag(cc) {
+    if (!cc || !/^[A-Z]{2}$/.test(cc)) return null;
+    var f = String.fromCodePoint(cc.charCodeAt(0) + 127397, cc.charCodeAt(1) + 127397);
+    return h("span", { class: "bb-flag", title: cc, "aria-label": cc }, f);
+  }
+
+  var dateFmt;
+  function fmtDate(iso) {
+    try {
+      dateFmt = dateFmt || new Intl.DateTimeFormat(document.documentElement.lang || undefined, { year: "numeric", month: "short", day: "numeric" });
+      return dateFmt.format(new Date(iso));
+    } catch (e) { return iso.slice(0, 10); }
+  }
+
+  function initials(name) {
+    return (name || "?").trim().split(/\s+/).map(function (p) { return p[0]; }).join("").slice(0, 2).toUpperCase();
+  }
+
+  function watermark(cfg) {
+    if (!cfg || !cfg.watermark) return null;
+    return h("p", { class: "bb-watermark" },
+      h("a", { href: "https://reviews.brainboxecomlab.com/?utm_source=widget", target: "_blank", rel: "noopener" }, t("powered_by")));
+  }
+
+  function productUrl(root, handle) {
+    var r = (root || "/").replace(/\/?$/, "/");
+    return r + "products/" + encodeURIComponent(handle);
+  }
+
+  // --------------------------------------------------------- dialog / lightbox
+  var lastFocus = null;
+  function openDialog(content, opts) {
+    opts = opts || {};
+    lastFocus = document.activeElement;
+    var closeBtn = h("button", { type: "button", class: "bb-dialog__close", "aria-label": t("close") }, "×");
+    var panel = h("div", { class: "bb-dialog__panel" + (opts.wide ? " bb-dialog__panel--wide" : ""), role: "dialog", "aria-modal": "true", "aria-label": opts.label || "" }, closeBtn, content);
+    var overlay = h("div", { class: "bb bb-dialog" + (opts.drawer ? " bb-dialog--drawer" : "") + (opts.dark ? " bb-dialog--dark" : ""), style: opts.style || null }, panel);
+    function close() {
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+      document.documentElement.classList.remove("bb-lock");
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+      if (opts.onClose) opts.onClose();
+    }
+    function onKey(e) {
+      if (e.key === "Escape") close();
+      if (opts.onKey) opts.onKey(e);
+      if (e.key === "Tab") {
+        var f = panel.querySelectorAll("button, a[href], input, select, textarea, video");
+        if (!f.length) return;
+        var first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { last.focus(); e.preventDefault(); }
+        else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
+      }
+    }
+    closeBtn.addEventListener("click", close);
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(overlay);
+    document.documentElement.classList.add("bb-lock");
+    setTimeout(function () { (panel.querySelector("input, textarea, button:not(.bb-dialog__close)") || closeBtn).focus(); }, 30);
+    return { close: close, panel: panel };
+  }
+
+  function lightbox(items, index, review, style) {
+    var i = index || 0;
+    var stage = h("div", { class: "bb-lightbox__stage" });
+    var caption = h("div", { class: "bb-lightbox__caption" });
+    function show() {
+      clear(stage);
+      var m = items[i];
+      stage.appendChild(m.type === "video"
+        ? h("video", { src: m.url, poster: m.thumb || null, controls: true, autoplay: true, playsinline: true })
+        : h("img", { src: m.url, alt: "" }));
+      clear(caption);
+      if (review) {
+        append(caption, [stars(review.rating, "sm"), h("strong", null, " " + review.author), review.body ? h("p", null, review.body.length > 280 ? review.body.slice(0, 280) + "…" : review.body) : null]);
+      }
+      prev.disabled = i === 0;
+      next.disabled = i === items.length - 1;
+      counter.textContent = items.length > 1 ? (i + 1) + " / " + items.length : "";
+    }
+    var prev = h("button", { type: "button", class: "bb-lightbox__nav bb-lightbox__prev", "aria-label": t("previous"), onclick: function () { if (i > 0) { i--; show(); } } }, "‹");
+    var next = h("button", { type: "button", class: "bb-lightbox__nav bb-lightbox__next", "aria-label": t("next"), onclick: function () { if (i < items.length - 1) { i++; show(); } } }, "›");
+    var counter = h("div", { class: "bb-lightbox__counter" });
+    openDialog(h("div", { class: "bb-lightbox" }, prev, stage, next, counter, caption), {
+      dark: true, wide: true, style: style,
+      onKey: function (e) {
+        if (e.key === "ArrowLeft") prev.click();
+        if (e.key === "ArrowRight") next.click();
+      }
+    });
+    show();
+  }
+
+  function styleOf(el) {
+    return ["--bb-star", "--bb-accent", "--bb-radius"].map(function (v) {
+      var val = el.style.getPropertyValue(v);
+      return val ? v + ":" + val : "";
+    }).filter(Boolean).join(";");
+  }
+
+  // ------------------------------------------------------------ review form
+  function reviewForm(ctx, cfg, onDone) {
+    var msg = h("div", { class: "bb-form__msg", role: "status" });
+    var starInputs = [5, 4, 3, 2, 1].map(function (n) {
+      return h("label", { class: "bb-pick__star" },
+        h("input", { type: "radio", name: "rating", value: String(n), required: true }),
+        h("span", { "aria-hidden": "true" }, "★"),
+        h("span", { class: "bb-sr" }, t("stars_label", { rating: n })));
+    });
+    var reward = null;
+    if (cfg && cfg.reward) {
+      var key = cfg.reward.trigger === "video" ? "reward_hint_video" : cfg.reward.trigger === "media" ? "reward_hint_media" : "reward_hint";
+      reward = h("p", { class: "bb-reward-hint" }, "🎁 " + t(key, { amount: cfg.reward.label }));
+    }
+    var submit = h("button", { type: "submit", class: "bb-btn bb-btn--primary" }, t("submit_review"));
+    var form = h("form", { class: "bb-form", novalidate: true },
+      h("h3", { class: "bb-form__title" }, ctx.productTitle ? t("about_product", { product: ctx.productTitle }) : t("write_review")),
+      reward,
+      h("fieldset", { class: "bb-form__rating" }, h("legend", null, t("your_rating")), h("div", { class: "bb-pick" }, starInputs)),
+      h("label", { class: "bb-field" }, h("span", null, t("review_title")), h("input", { type: "text", name: "title", maxlength: "150" })),
+      h("label", { class: "bb-field" }, h("span", null, t("review_body")), h("textarea", { name: "body", rows: "4", maxlength: "5000", required: true })),
+      h("div", { class: "bb-form__row" },
+        h("label", { class: "bb-field" }, h("span", null, t("your_name")), h("input", { type: "text", name: "name", maxlength: "80", required: true, autocomplete: "name", value: ctx.customerName || null })),
+        h("label", { class: "bb-field" }, h("span", null, t("your_email")), h("input", { type: "email", name: "email", maxlength: "200", autocomplete: "email", required: !!(cfg && cfg.reward), value: ctx.customerEmail || null }))),
+      h("label", { class: "bb-field" }, h("span", null, t("add_media")), h("input", { type: "file", name: "media", accept: "image/*,video/mp4,video/quicktime,video/webm", multiple: true })),
+      h("input", { type: "text", name: "website", class: "bb-hp", tabindex: "-1", autocomplete: "off", "aria-hidden": "true" }),
+      h("input", { type: "hidden", name: "product_id", value: ctx.productId }),
+      h("input", { type: "hidden", name: "product_title", value: ctx.productTitle || "" }),
+      h("input", { type: "hidden", name: "product_handle", value: ctx.productHandle || "" }),
+      h("input", { type: "hidden", name: "locale", value: ctx.locale || "" }),
+      msg,
+      h("div", { class: "bb-form__actions" }, submit));
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!form.querySelector("input[name=rating]:checked")) { msg.textContent = t("choose_rating"); return; }
+      if (!form.reportValidity()) return;
+      submit.disabled = true;
+      submit.textContent = t("submitting");
+      msg.textContent = "";
+      post(ctx.api, "/submit", new FormData(form)).then(function (d) {
+        if (!d || !d.ok) throw new Error((d && d.error) || t("error"));
+        clear(form);
+        append(form, [
+          h("div", { class: "bb-thanks" },
+            h("div", { class: "bb-thanks__icon", "aria-hidden": "true" }, "✓"),
+            h("h3", null, t("thanks")),
+            h("p", null, d.status === "published" ? t("thanks_published") : t("thanks_pending")),
+            d.reward ? h("div", { class: "bb-thanks__reward" }, h("p", null, t("reward_title")), h("code", null, String(d.reward))) : null)
+        ]);
+        if (onDone) onDone(d);
+      }).catch(function (err) {
+        msg.textContent = err && err.message ? err.message : t("error");
+        submit.disabled = false;
+        submit.textContent = t("submit_review");
+      });
+    });
+    return form;
+  }
+
+  // --------------------------------------------------------------- reviews
+  function reviewCard(r, ctx) {
+    var media = (r.media || []);
+    var thumbs = media.length ? h("div", { class: "bb-review__media" }, media.map(function (m, idx) {
+      return h("button", { type: "button", class: "bb-thumb" + (m.type === "video" ? " bb-thumb--video" : ""), "aria-label": m.type === "video" ? "Video" : "Photo", onclick: function () { lightbox(media, idx, r, ctx.style); } },
+        m.type === "video"
+          ? (m.thumb ? h("img", { src: m.thumb, alt: "", loading: "lazy" }) : h("span", { class: "bb-thumb__play" }, "▶"))
+          : h("img", { src: m.url + (m.url.indexOf("?") > -1 ? "&" : "?") + "width=200", alt: "", loading: "lazy" }));
+    })) : null;
+
+    var helpful = h("button", { type: "button", class: "bb-helpful", onclick: function () {
+      var fd = new FormData(); fd.append("review_id", r.id);
+      helpful.disabled = true;
+      helpfulCount.textContent = String((r.helpful || 0) + 1);
+      post(ctx.api, "/helpful", fd);
+    } }, "👍 " + t("helpful") + " ", h("span", null, ""));
+    var helpfulCount = helpful.lastChild;
+    helpfulCount.textContent = r.helpful ? String(r.helpful) : "";
+
+    return h("article", { class: "bb-review" + (r.featured ? " bb-review--featured" : "") },
+      h("header", { class: "bb-review__head" },
+        h("span", { class: "bb-avatar", "aria-hidden": "true" }, initials(r.author)),
+        h("div", { class: "bb-review__who" },
+          h("div", { class: "bb-review__name" }, r.author, " ", flag(r.country),
+            r.verified ? h("span", { class: "bb-verified" }, "✔ " + t("verified")) : null),
+          h("div", { class: "bb-review__meta" }, stars(r.rating, "sm"), h("time", { datetime: r.createdAt }, fmtDate(r.createdAt))))),
+      ctx.showProduct && r.productHandle ? h("a", { class: "bb-review__product", href: productUrl(ctx.rootUrl, r.productHandle) }, r.productTitle) : null,
+      r.title ? h("h3", { class: "bb-review__title" }, r.title) : null,
+      r.body ? h("p", { class: "bb-review__body" }, r.body) : null,
+      thumbs,
+      r.reply ? h("div", { class: "bb-reply" }, h("strong", null, t("store_reply")), h("p", null, r.reply)) : null,
+      h("footer", { class: "bb-review__foot" },
+        r.source ? h("span", { class: "bb-source" }, t("imported_from", { source: r.source })) : h("span"),
+        helpful));
+  }
+
+  function ReviewsWidget(el, mode, mountOverride) {
+    var d = el.dataset;
+    var mount = mountOverride || el.querySelector(".bb-mount");
+    var ctx = {
+      api: d.bbApi || "/apps/brainbox",
+      productId: d.productId,
+      productTitle: d.productTitle,
+      productHandle: d.productHandle,
+      locale: d.locale,
+      customerName: d.customerName,
+      customerEmail: d.customerEmail,
+      rootUrl: d.rootUrl || "/",
+      showProduct: mode !== "product",
+      style: styleOf(el),
+    };
+    var state = { page: 1, pages: 1, sort: "newest", rating: 0, cfg: null };
+    var perPage = d.perPage || "";
+    var list = h("div", { class: "bb-list" + (d.layout === "grid" ? " bb-list--grid" : "") });
+    var more = h("button", { type: "button", class: "bb-btn bb-more", onclick: function () { load(state.page + 1); } }, t("load_more"));
+    var filterNote = h("div", { class: "bb-filter-note" });
+    var summaryBox = h("div", { class: "bb-summary" });
+    var galleryBox = h("div", { class: "bb-gallery" });
+    var toolbar = h("div", { class: "bb-toolbar" });
+    var formBox = h("div", { class: "bb-form-box" });
+    var footer = h("div");
+    var ssr = el.querySelector(".bb-summary--ssr");
+
+    function params(page) {
+      var p = { page: page, sort: state.sort };
+      if (perPage) p.per_page = perPage;
+      if (state.rating) p.rating = state.rating;
+      if (mode === "product") p.product_id = ctx.productId; else p.mode = "all";
+      return p;
+    }
+
+    function renderSummary(s) {
+      clear(summaryBox);
+      var bars = h("div", { class: "bb-bars" }, [5, 4, 3, 2, 1].map(function (n) {
+        var c = s.distribution[n] || 0;
+        var pct = s.count ? Math.round((c / s.count) * 100) : 0;
+        return h("button", { type: "button", class: "bb-bar" + (state.rating === n ? " is-active" : ""), "aria-label": t("filter_showing", { rating: n }), onclick: function () { setRating(state.rating === n ? 0 : n); } },
+          h("span", { class: "bb-bar__label" }, n + "★"),
+          h("span", { class: "bb-bar__track" }, h("span", { class: "bb-bar__fill", style: "width:" + pct + "%" })),
+          h("span", { class: "bb-bar__count" }, String(c)));
+      }));
+      var write = (mode === "product" && d.showForm !== "false") ? h("button", { type: "button", class: "bb-btn bb-btn--primary", onclick: toggleForm }, t("write_review")) : null;
+      if (!s.count) {
+        append(summaryBox, h("div", { class: "bb-summary__empty" }, h("p", { class: "bb-empty" }, t("no_reviews")), mode === "product" ? h("p", null, t("be_first")) : null, write));
+        return;
+      }
+      append(summaryBox, [
+        h("div", { class: "bb-summary__score" },
+          h("span", { class: "bb-summary__avg" }, s.average.toFixed(1)),
+          stars(s.average, "lg"),
+          h("span", { class: "bb-summary__count" }, plural("based_on", s.count))),
+        bars,
+        h("div", { class: "bb-summary__cta" }, write)
+      ]);
+    }
+
+    function renderGallery(items) {
+      clear(galleryBox);
+      if (d.showMedia === "false" || !items || !items.length) return;
+      var media = items.map(function (m) { return { type: m.type, url: m.url, thumb: m.thumbnailUrl }; });
+      append(galleryBox, [
+        h("h3", { class: "bb-subtitle" }, t("customer_media")),
+        h("div", { class: "bb-gallery__strip" }, media.map(function (m, i) {
+          return h("button", { type: "button", class: "bb-thumb bb-thumb--lg" + (m.type === "video" ? " bb-thumb--video" : ""), onclick: function () { lightbox(media, i, null, ctx.style); } },
+            m.type === "video" ? (m.thumb ? h("img", { src: m.thumb, alt: "", loading: "lazy" }) : h("span", { class: "bb-thumb__play" }, "▶"))
+              : h("img", { src: m.url + (m.url.indexOf("?") > -1 ? "&" : "?") + "width=240", alt: "", loading: "lazy" }));
+        }))
+      ]);
+    }
+
+    function renderToolbar() {
+      clear(toolbar);
+      var sel = h("select", { class: "bb-select", "aria-label": t("sort_label"), onchange: function () { state.sort = sel.value; load(1); } },
+        ["newest", "highest", "lowest", "media", "helpful"].map(function (k) {
+          return h("option", { value: k, selected: state.sort === k }, t("sort_" + k));
+        }));
+      append(toolbar, [h("label", { class: "bb-sort" }, h("span", null, t("sort_label")), sel)]);
+    }
+
+    function setRating(n) {
+      state.rating = n;
+      load(1);
+    }
+
+    function toggleForm() {
+      if (formBox.firstChild) { clear(formBox); return; }
+      formBox.appendChild(reviewForm(ctx, state.cfg, function () {
+        setTimeout(function () { load(1); }, 1200);
+      }));
+      formBox.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function load(page) {
+      more.disabled = true;
+      return api(ctx.api, "/reviews", params(page)).then(function (res) {
+        state.page = res.page;
+        state.pages = res.pages;
+        state.cfg = res.config;
+        if (page === 1) {
+          if (ssr) { ssr.remove(); ssr = null; }
+          renderSummary(res.summary);
+          if (res.gallery) renderGallery(res.gallery);
+          clear(list);
+        }
+        res.reviews.forEach(function (r) { list.appendChild(reviewCard(r, ctx)); });
+        clear(filterNote);
+        if (state.rating) append(filterNote, [t("filter_showing", { rating: state.rating }), " ", h("button", { type: "button", class: "bb-link", onclick: function () { setRating(0); } }, t("filter_clear"))]);
+        toolbar.hidden = !res.summary.count;
+        more.hidden = state.page >= state.pages;
+        more.disabled = false;
+        clear(footer);
+        append(footer, watermark(res.config));
+      }).catch(function () {
+        more.disabled = false;
+        if (page === 1) { clear(list); list.appendChild(h("p", { class: "bb-error" }, t("error"))); }
+      });
+    }
+
+    renderToolbar();
+    clear(mount);
+    append(mount, [summaryBox, formBox, galleryBox, toolbar, filterNote, list, more, footer]);
+    more.hidden = true;
+    return load(1);
+  }
+
+  // ------------------------------------------------------------- questions
+  function QuestionsWidget(el) {
+    var d = el.dataset;
+    var api_ = d.bbApi || "/apps/brainbox";
+    var mount = el.querySelector(".bb-mount");
+    var list = h("div", { class: "bb-qa__list" });
+    var formBox = h("div", { class: "bb-form-box" });
+    var page = 1;
+    var more = h("button", { type: "button", class: "bb-btn bb-more", onclick: function () { load(page + 1); } }, t("load_more_questions"));
+    var askBtn = h("button", { type: "button", class: "bb-btn bb-btn--primary", onclick: toggle }, t("ask_question"));
+
+    function toggle() {
+      if (formBox.firstChild) { clear(formBox); return; }
+      var msg = h("div", { class: "bb-form__msg", role: "status" });
+      var submit = h("button", { type: "submit", class: "bb-btn bb-btn--primary" }, t("ask_submit"));
+      var form = h("form", { class: "bb-form" },
+        h("label", { class: "bb-field" }, h("span", null, t("question_label")), h("textarea", { name: "body", rows: "3", minlength: "5", maxlength: "1000", required: true })),
+        h("div", { class: "bb-form__row" },
+          h("label", { class: "bb-field" }, h("span", null, t("your_name")), h("input", { type: "text", name: "name", required: true, maxlength: "80", value: d.customerName || null })),
+          h("label", { class: "bb-field" }, h("span", null, t("your_email")), h("input", { type: "email", name: "email", maxlength: "200", value: d.customerEmail || null }))),
+        h("input", { type: "text", name: "website", class: "bb-hp", tabindex: "-1", autocomplete: "off", "aria-hidden": "true" }),
+        h("input", { type: "hidden", name: "product_id", value: d.productId }),
+        h("input", { type: "hidden", name: "product_title", value: d.productTitle || "" }),
+        h("input", { type: "hidden", name: "product_handle", value: d.productHandle || "" }),
+        msg, h("div", { class: "bb-form__actions" }, submit));
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (!form.reportValidity()) return;
+        submit.disabled = true;
+        post(api_, "/questions", new FormData(form)).then(function (res) {
+          if (!res || !res.ok) throw new Error((res && res.error) || t("error"));
+          clear(form);
+          form.appendChild(h("p", { class: "bb-thanks" }, t("question_thanks")));
+        }).catch(function (err) { msg.textContent = err.message || t("error"); submit.disabled = false; });
+      });
+      formBox.appendChild(form);
+    }
+
+    function item(q) {
+      var helpful = h("button", { type: "button", class: "bb-helpful", onclick: function () {
+        var fd = new FormData(); fd.append("question_id", q.id);
+        helpful.disabled = true; post(api_, "/helpful", fd);
+      } }, "👍 " + t("helpful"));
+      return h("div", { class: "bb-qa__item" },
+        h("p", { class: "bb-qa__q" }, h("span", { class: "bb-qa__mark" }, "Q"), h("span", null, q.body)),
+        h("p", { class: "bb-qa__meta" }, q.author + " · " + fmtDate(q.createdAt)),
+        q.answer ? h("div", { class: "bb-qa__a" }, h("span", { class: "bb-qa__mark bb-qa__mark--a" }, "A"), h("div", null, h("strong", null, t("store_reply")), h("p", null, q.answer))) : null,
+        h("div", { class: "bb-review__foot" }, h("span"), helpful));
+    }
+
+    function load(p) {
+      return api(api_, "/questions", { product_id: d.productId, page: p }).then(function (res) {
+        if (res.enabled === false) { el.hidden = true; return; }
+        page = res.page;
+        if (p === 1) clear(list);
+        if (!res.total && p === 1) list.appendChild(h("p", { class: "bb-empty" }, t("no_questions")));
+        res.questions.forEach(function (q) { list.appendChild(item(q)); });
+        more.hidden = res.page >= res.pages;
+      }).catch(function () { list.appendChild(h("p", { class: "bb-error" }, t("error"))); });
+    }
+
+    clear(mount);
+    append(mount, [h("div", { class: "bb-qa__top" }, askBtn), formBox, list, more]);
+    more.hidden = true;
+    return load(1);
+  }
+
+  // --------------------------------------------------------------- carousel
+  function Carousel(el) {
+    var d = el.dataset;
+    var mount = el.querySelector(".bb-mount");
+    var ctx = { api: d.bbApi || "/apps/brainbox", rootUrl: d.rootUrl || "/", style: styleOf(el) };
+    return api(ctx.api, "/reviews", { mode: "carousel", min_rating: d.minRating || 4, limit: d.limit || 12 }).then(function (res) {
+      if (!res.reviews || !res.reviews.length) { el.hidden = true; return; }
+      var track = h("div", { class: "bb-carousel__track", tabindex: "0" }, res.reviews.map(function (r) {
+        var m = (r.media || [])[0];
+        return h("figure", { class: "bb-card" },
+          m ? h("button", { type: "button", class: "bb-card__media", onclick: function () { lightbox(r.media, 0, r, ctx.style); } },
+            h("img", { src: m.type === "video" ? (m.thumb || "") : m.url + (m.url.indexOf("?") > -1 ? "&" : "?") + "width=400", alt: "", loading: "lazy" })) : null,
+          stars(r.rating),
+          r.title ? h("strong", { class: "bb-card__title" }, r.title) : null,
+          h("blockquote", { class: "bb-card__body" }, r.body.length > 220 ? r.body.slice(0, 220) + "…" : r.body),
+          h("figcaption", { class: "bb-card__who" }, r.author, " ", flag(r.country), r.verified ? h("span", { class: "bb-verified" }, "✔") : null),
+          d.showProduct !== "false" && r.productHandle ? h("a", { class: "bb-card__product", href: productUrl(ctx.rootUrl, r.productHandle) }, r.productTitle) : null);
+      }));
+      function step(dir) {
+        var card = track.querySelector(".bb-card");
+        var w = card ? card.getBoundingClientRect().width + 16 : 300;
+        var atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+        if (dir > 0 && atEnd) track.scrollTo({ left: 0, behavior: "smooth" });
+        else track.scrollBy({ left: dir * w, behavior: "smooth" });
+      }
+      var s = res.summary;
+      clear(mount);
+      append(mount, [
+        s && s.count ? h("div", { class: "bb-carousel__summary" }, stars(s.average), " ", h("span", null, s.average.toFixed(1) + " · " + plural("reviews", s.count))) : null,
+        h("div", { class: "bb-carousel" },
+          h("button", { type: "button", class: "bb-carousel__nav", "aria-label": t("previous"), onclick: function () { step(-1); } }, "‹"),
+          track,
+          h("button", { type: "button", class: "bb-carousel__nav", "aria-label": t("next"), onclick: function () { step(1); } }, "›")),
+        watermark(res.config)
+      ]);
+      if (d.autoplay === "true" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        var timer = setInterval(function () { step(1); }, 5000);
+        var stop = function () { clearInterval(timer); };
+        track.addEventListener("pointerdown", stop);
+        track.addEventListener("focusin", stop);
+        el.addEventListener("mouseenter", stop);
+      }
+    }).catch(function () { el.hidden = true; });
+  }
+
+  // --------------------------------------------------------- floating tab
+  function Floating(el) {
+    var d = el.dataset;
+    var api_ = d.bbApi || "/apps/brainbox";
+    var btn = h("button", { type: "button", class: "bb-floating__btn" }, "★ " + (d.label || t("floating_tab")));
+    el.appendChild(btn);
+    api(api_, "/reviews", { mode: "summary" }).then(function (res) {
+      if (!res.summary || !res.summary.count) { el.hidden = true; return; }
+      btn.textContent = "★ " + res.summary.average.toFixed(1) + " · " + (d.label || t("floating_tab"));
+    }).catch(function () { el.hidden = true; });
+    btn.addEventListener("click", function () {
+      var host = h("div", { class: "bb-widget", "data-bb-api": api_, "data-root-url": d.rootUrl || "/", "data-per-page": "8", "data-show-media": "true" });
+      var mount = h("div", { class: "bb-mount" });
+      host.appendChild(h("h2", { class: "bb-title" }, t("all_reviews_heading")));
+      host.appendChild(mount);
+      openDialog(host, { drawer: true, label: t("all_reviews_heading"), style: styleOf(el) });
+      ReviewsWidget(host, "all", mount);
+    });
+  }
+
+  // ------------------------------------------------------------------- boot
+  var WIDGETS = {
+    reviews: function (el) { return ReviewsWidget(el, "product"); },
+    all: function (el) { return ReviewsWidget(el, "all"); },
+    questions: QuestionsWidget,
+    carousel: Carousel,
+    floating: Floating,
+  };
+
+  function start(el) {
+    var fn = WIDGETS[el.getAttribute("data-bb-widget")];
+    if (fn) {
+      try { fn(el); } catch (e) { if (window.console) console.error("[BrainBox]", e); }
+    }
+  }
+
+  var io = "IntersectionObserver" in window ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) { io.unobserve(entry.target); start(entry.target); }
+    });
+  }, { rootMargin: "600px 0px" }) : null;
+
+  function scan(root) {
+    (root || document).querySelectorAll("[data-bb-widget]:not([data-bb-ready])").forEach(function (el) {
+      el.setAttribute("data-bb-ready", "");
+      var kind = el.getAttribute("data-bb-widget");
+      // Floating tab starts right away; others load when they come near the viewport.
+      if (io && kind !== "floating" && !/#bb-/.test(location.hash)) io.observe(el);
+      else start(el);
+    });
+  }
+
+  window.__brainbox = { scan: scan };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { scan(); });
+  else scan();
+  // Theme editor: re-init when sections are added or changed.
+  document.addEventListener("shopify:section:load", function (e) { scan(e.target); });
+})();

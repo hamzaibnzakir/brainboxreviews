@@ -1,0 +1,54 @@
+# BrainBox Reviews app configuration.
+# `shopify app config link` fills in client_id and URLs for your app.
+client_id = ""
+name = "BrainBox Reviews"
+embedded = true
+
+[access_scopes]
+# read_orders: schedule review request emails when orders are fulfilled
+# write_products: keep the standard reviews.rating / reviews.rating_count metafields in sync
+# write_files: store customer review photos in the shop's Files
+# write_discounts: create thank-you discount codes for reviewers
+# write_app_proxy: storefront endpoints at /apps/brainbox
+scopes = "read_orders,write_products,write_files,write_discounts,write_app_proxy"
+
+[webhooks]
+api_version = "2026-10"
+
+  [[webhooks.subscriptions]]
+  topics = ["app/uninstalled"]
+  uri = "/webhooks/app/uninstalled"
+
+  [[webhooks.subscriptions]]
+  topics = ["app/scopes_update"]
+  uri = "/webhooks/app/scopes_update"
+
+  [[webhooks.subscriptions]]
+  topics = ["app_subscriptions/update"]
+  uri = "/webhooks/app/subscriptions_update"
+
+  [[webhooks.subscriptions]]
+  topics = ["orders/fulfilled"]
+  uri = "/webhooks/orders/fulfilled"
+
+  # Mandatory privacy (GDPR) webhooks for public apps
+  [[webhooks.subscriptions]]
+  compliance_topics = ["customers/data_request"]
+  uri = "/webhooks/customers/data_request"
+
+  [[webhooks.subscriptions]]
+  compliance_topics = ["customers/redact"]
+  uri = "/webhooks/customers/redact"
+
+  [[webhooks.subscriptions]]
+  compliance_topics = ["shop/redact"]
+  uri = "/webhooks/shop/redact"
+
+# Storefront endpoints: https://{shop}/apps/brainbox/* -> {app_url}/proxy/*
+[app_proxy]
+url = "/proxy"
+prefix = "apps"
+subpath = "brainbox"
+
+[pos]
+embedded = false
