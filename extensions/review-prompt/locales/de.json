@@ -1,0 +1,14 @@
+{
+  "thankyou_heading": "Sagen Sie uns Ihre Meinung",
+  "thankyou_message": "Sobald Ihre Bestellung angekommen ist, können Sie sie hier auf Ihrer Bestellseite oder über unsere E-Mail bewerten.",
+  "ready_heading": "Wie war Ihre Bestellung?",
+  "ready_message": "Ihre Bewertung hilft anderen Kunden. Es dauert nur eine Minute.",
+  "review_button": "Bewerten",
+  "waiting_heading": "Ihre Bestellung ist unterwegs",
+  "waiting_message": "Sobald sie angekommen ist, können Sie Ihre Artikel hier bewerten.",
+  "done_heading": "Vielen Dank für Ihre Bewertung!",
+  "done_message": "Wir wissen das sehr zu schätzen.",
+  "reward": "Bewerten Sie mit einem Foto und erhalten Sie {{amount}} Rabatt auf Ihre nächste Bestellung.",
+  "reward_any": "Bewerten Sie und erhalten Sie {{amount}} Rabatt auf Ihre nächste Bestellung.",
+  "reward_video": "Bewerten Sie mit einem Video und erhalten Sie {{amount}} Rabatt auf Ihre nächste Bestellung."
+}

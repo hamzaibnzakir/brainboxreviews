@@ -25,6 +25,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const s = await getSettings(session.shop);
   return {
     pro: isPro(s.plan),
+    metrics: { review: KLAVIYO_REVIEW_METRIC, request: KLAVIYO_REQUEST_METRIC },
     feed: s.feedToken ? { url: feedUrl(s.feedToken), reviews: await feedReviewCount(session.shop) } : null,
     klaviyo: { connected: Boolean(s.klaviyoKey), hint: s.klaviyoKey ? s.klaviyoKey.slice(-4) : "", channel: s.requestChannel },
     webhook: { url: s.webhookUrl ?? "", secret: s.webhookSecret ?? "" },
@@ -193,7 +194,7 @@ export default function IntegrationsPage() {
                   In <ExternalLink href="https://merchants.google.com/">Google Merchant Center</ExternalLink>, open Growth &gt; Manage programs &gt; Product
                   ratings and sign up.
                 </li>
-                <li>Add a feed, choose "Scheduled fetch", paste the URL above and pick a daily schedule.</li>
+                <li>Add a feed, choose &quot;Scheduled fetch&quot;, paste the URL above and pick a daily schedule.</li>
                 <li>Google reviews the feed in a few days. The feed updates on its own.</li>
               </ol>
               <div className="bb-actions">
@@ -231,7 +232,7 @@ export default function IntegrationsPage() {
           {d.klaviyo.connected ? (
             <div className="bb-stack bb-stack--tight">
               <p className="bb-note">
-                Private key ending in <b>{d.klaviyo.hint}</b>. Every new review is sent to Klaviyo as the <b>{KLAVIYO_REVIEW_METRIC}</b> event.
+                Private key ending in <b>{d.klaviyo.hint}</b>. Every new review is sent to Klaviyo as the <b>{d.metrics.review}</b> event.
               </p>
               <Form method="post" className="bb-stack bb-stack--tight">
                 <Hidden intent="klaviyo-channel" />
@@ -244,7 +245,7 @@ export default function IntegrationsPage() {
                 <label className="bb-radio">
                   <input type="radio" name="channel" value="klaviyo" defaultChecked={d.klaviyo.channel === "klaviyo"} />
                   <span>
-                    <b>My Klaviyo flow sends them.</b> BrainBox sends the <b>{KLAVIYO_REQUEST_METRIC}</b> event with ready review links
+                    <b>My Klaviyo flow sends them.</b> BrainBox sends the <b>{d.metrics.request}</b> event with ready review links
                     (FirstReviewURL and Products). It doesn&apos;t use your monthly BrainBox email allowance.
                   </span>
                 </label>

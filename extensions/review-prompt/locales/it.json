@@ -1,0 +1,14 @@
+{
+  "thankyou_heading": "Dicci cosa ne pensi",
+  "thankyou_message": "Quando arriva il tuo ordine, potrai recensirlo qui nella pagina dell'ordine o dall'email che ti invieremo.",
+  "ready_heading": "Com'è andato il tuo ordine?",
+  "ready_message": "La tua recensione aiuta altri clienti. Ci vuole un minuto.",
+  "review_button": "Recensisci",
+  "waiting_heading": "Il tuo ordine è in viaggio",
+  "waiting_message": "Quando arriva, potrai recensire i tuoi articoli proprio qui.",
+  "done_heading": "Grazie per la tua recensione!",
+  "done_message": "Lo apprezziamo molto.",
+  "reward": "Recensisci con una foto e ottieni {{amount}} di sconto sul prossimo ordine.",
+  "reward_any": "Lascia una recensione e ottieni {{amount}} di sconto sul prossimo ordine.",
+  "reward_video": "Recensisci con un video e ottieni {{amount}} di sconto sul prossimo ordine."
+}

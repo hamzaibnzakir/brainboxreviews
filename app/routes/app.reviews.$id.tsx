@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Form, redirect, useActionData, useLoaderData, useNavigation } from "react-router";
 import { useAppBridge } from "@shopify/app-bridge-react";
@@ -12,6 +12,11 @@ import {
   syncProductRating,
 } from "../models/reviews.server";
 import { clean } from "../lib/moderation";
+import { isPro } from "../lib/plans";
+import { aiConfigured, draftReply } from "../lib/ai.server";
+import { getSettings } from "../models/shop.server";
+import { parseAnswers, parseQuestions } from "../lib/review-questions";
+import { ProChip } from "../components/pro";
 import { StatusBadge, Stars, formatDate } from "../components/ui";
 
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {
@@ -21,7 +26,15 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
     include: { media: { orderBy: { position: "asc" } }, reward: true },
   });
   if (!review) throw new Response("Review not found", { status: 404 });
+  const settings = await getSettings(session.shop);
+  const answers = parseAnswers(review.attributes);
+  const answerList = parseQuestions(settings.formQuestions)
+    .filter((q) => answers[q.id] != null)
+    .map((q) => ({ label: q.label, value: q.type === "scale" ? `${answers[q.id]}/5 (${q.low} to ${q.high})` : String(answers[q.id]) }));
   return {
+    pro: isPro(settings.plan),
+    aiReady: aiConfigured(),
+    answers: answerList,
     review: {
       ...review,
       createdAt: review.createdAt.toISOString(),
@@ -44,6 +57,17 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
   if (intent === "delete") {
     await deleteReviews(shop, [id]);
     return redirect("/app/reviews");
+  }
+  if (intent === "ai-draft") {
+    const settings = await getSettings(shop);
+    if (!isPro(settings.plan)) return { ok: false, message: "AI reply drafts are a Pro feature" };
+    const draft = await draftReply({
+      shopName: settings.shopName ?? shop.replace(".myshopify.com", ""),
+      productTitle: review.productTitle,
+      review: { rating: review.rating, title: review.title, body: review.body, author: review.authorName },
+    });
+    if (!draft) return { ok: false, message: "Couldn't write a draft right now. Please try again." };
+    return { ok: true, message: "Draft ready. Edit it, then save.", draft };
   }
   if (intent === "reply") {
     await setReply(shop, id, clean(form.get("reply"), 3000));
@@ -74,12 +98,19 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
 };
 
 export default function ReviewDetail() {
-  const { review } = useLoaderData<typeof loader>();
+  const { review, pro, aiReady, answers } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const nav = useNavigation();
   const shopify = useAppBridge();
   const busy = nav.state !== "idle";
 
+  const [reply, setReplyText] = useState(review.reply ?? "");
+  // Put a new AI draft into the reply box (state adjusted during render, not in an effect).
+  const [handled, setHandled] = useState(result);
+  if (result !== handled) {
+    setHandled(result);
+    if (result && "draft" in result && result.draft) setReplyText(result.draft);
+  }
   useEffect(() => {
     if (result?.message) shopify.toast.show(result.message, { isError: !result.ok });
   }, [result, shopify]);
@@ -99,6 +130,15 @@ export default function ReviewDetail() {
             {review.featured && <s-badge tone="info">Featured</s-badge>}
           </s-stack>
           <s-paragraph>{review.body}</s-paragraph>
+          {answers.length > 0 && (
+            <s-stack direction="inline" gap="base">
+              {answers.map((a) => (
+                <s-badge key={a.label}>
+                  {a.label}: {a.value}
+                </s-badge>
+              ))}
+            </s-stack>
+          )}
           {review.media.length > 0 && (
             <s-stack direction="inline" gap="base">
               {review.media.map((m) => (
@@ -141,7 +181,8 @@ export default function ReviewDetail() {
               labelAccessibilityVisibility="exclusive"
               name="reply"
               rows={4}
-              defaultValue={review.reply ?? ""}
+              value={reply}
+              onInput={(e: Event) => setReplyText((e.currentTarget as HTMLTextAreaElement).value)}
               placeholder="Thank the customer or address their concern. Shown under the review."
             />
             <s-stack direction="inline" gap="base">
@@ -151,6 +192,24 @@ export default function ReviewDetail() {
             </s-stack>
           </s-stack>
         </Form>
+        <div style={{ marginTop: 12 }}>
+          {pro ? (
+            aiReady && (
+              <Form method="post">
+                <input type="hidden" name="intent" value="ai-draft" />
+                <s-button type="submit" icon="wand" disabled={busy}>
+                  {busy ? "Writing…" : "Draft reply with AI"}
+                </s-button>
+              </Form>
+            )
+          ) : (
+            <s-stack direction="inline" gap="small-200" alignItems="center">
+              <s-text color="subdued">Draft replies with AI in one click.</s-text>
+              <ProChip />
+              <s-link href="/app/plans">Try Pro free</s-link>
+            </s-stack>
+          )}
+        </div>
       </s-section>
 
       <s-section heading="Edit">

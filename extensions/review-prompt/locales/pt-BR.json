@@ -1,0 +1,14 @@
+{
+  "thankyou_heading": "Conte o que você achou",
+  "thankyou_message": "Quando seu pedido chegar, você pode avaliá-lo aqui na página do pedido ou pelo e-mail que enviaremos.",
+  "ready_heading": "Como foi seu pedido?",
+  "ready_message": "Sua avaliação ajuda outros clientes. Leva só um minuto.",
+  "review_button": "Avaliar",
+  "waiting_heading": "Seu pedido está a caminho",
+  "waiting_message": "Quando chegar, você pode avaliar seus itens aqui mesmo.",
+  "done_heading": "Obrigado pela sua avaliação!",
+  "done_message": "Agradecemos muito.",
+  "reward": "Avalie com uma foto e ganhe {{amount}} de desconto no próximo pedido.",
+  "reward_any": "Deixe uma avaliação e ganhe {{amount}} de desconto no próximo pedido.",
+  "reward_video": "Avalie com um vídeo e ganhe {{amount}} de desconto no próximo pedido."
+}

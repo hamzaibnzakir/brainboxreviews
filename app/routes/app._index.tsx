@@ -6,7 +6,7 @@ import db from "../db.server";
 import { getRatingSummary } from "../models/reviews.server";
 import { getSettings, monthKey } from "../models/shop.server";
 import { syncPlan } from "../lib/billing.server";
-import { FREE_MONTHLY_EMAILS, PRO_PRICE, PRO_TRIAL_DAYS, isPro } from "../lib/plans";
+import { FREE_MONTHLY_EMAILS, PRO_ANNUAL_MONTHLY, PRO_PRICE, PRO_TRIAL_DAYS, isPro } from "../lib/plans";
 import { emailConfigured } from "../lib/email.server";
 import { recentProductHandles } from "../lib/products.server";
 import { formatDate } from "../components/Stars";
@@ -357,13 +357,16 @@ export default function Dashboard() {
               <>
                 <ul className="bb-checks" style={{ margin: "14px 0 16px" }}>
                   <li>
-                    <Icon name="check" /> Remove the &quot;Powered by BrainBox&quot; watermark
+                    <Icon name="check" /> Star ratings in Google Shopping
+                  </li>
+                  <li>
+                    <Icon name="check" /> AI review summaries and reply drafts
                   </li>
                   <li>
                     <Icon name="check" /> Unlimited review request emails
                   </li>
                   <li>
-                    <Icon name="check" /> ${PRO_PRICE}/month, first {PRO_TRIAL_DAYS} days free
+                    <Icon name="check" /> ${PRO_PRICE}/month or ${PRO_ANNUAL_MONTHLY}/month yearly, first {PRO_TRIAL_DAYS} days free
                   </li>
                 </ul>
                 <Link to="/app/plans" className="bb-btn bb-btn--primary bb-btn--block">

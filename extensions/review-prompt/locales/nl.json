@@ -1,0 +1,14 @@
+{
+  "thankyou_heading": "Laat ons weten wat je ervan vindt",
+  "thankyou_message": "Zodra je bestelling binnen is, kun je hem hier op je bestelpagina of via onze e-mail beoordelen.",
+  "ready_heading": "Hoe was je bestelling?",
+  "ready_message": "Je review helpt andere klanten. Het duurt maar een minuut.",
+  "review_button": "Beoordelen",
+  "waiting_heading": "Je bestelling is onderweg",
+  "waiting_message": "Zodra hij binnen is, kun je je artikelen hier beoordelen.",
+  "done_heading": "Bedankt voor je review!",
+  "done_message": "We waarderen het enorm.",
+  "reward": "Beoordeel met een foto en krijg {{amount}} korting op je volgende bestelling.",
+  "reward_any": "Laat een review achter en krijg {{amount}} korting op je volgende bestelling.",
+  "reward_video": "Beoordeel met een video en krijg {{amount}} korting op je volgende bestelling."
+}

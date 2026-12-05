@@ -1,0 +1,14 @@
+{
+  "thankyou_heading": "Tell us what you think",
+  "thankyou_message": "Once your order arrives, you can review it here on your order page or from the email we send you.",
+  "ready_heading": "How was your order?",
+  "ready_message": "Your review helps other shoppers. It takes a minute.",
+  "review_button": "Review",
+  "waiting_heading": "Your order is on its way",
+  "waiting_message": "Once it arrives, you can review your items right here.",
+  "done_heading": "Thank you for your review!",
+  "done_message": "We really appreciate it.",
+  "reward": "Review with a photo to get {{amount}} off your next order.",
+  "reward_any": "Leave a review to get {{amount}} off your next order.",
+  "reward_video": "Review with a video to get {{amount}} off your next order."
+}

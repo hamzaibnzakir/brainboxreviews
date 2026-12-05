@@ -1,0 +1,33 @@
+# Review prompt on the Thank you page (checkout) and the Order status page (customer accounts).
+api_version = "2026-10"
+
+[[extensions]]
+name = "Review prompt"
+handle = "review-prompt"
+type = "ui_extension"
+
+  # Thank you page: no network call. Tells the buyer they can review once the order arrives.
+  [[extensions.targeting]]
+  target = "purchase.thank-you.block.render"
+  module = "./src/ThankYou.jsx"
+
+  # Order status page: review links for each product once the order is fulfilled.
+  [[extensions.targeting]]
+  target = "customer-account.order-status.block.render"
+  module = "./src/OrderStatus.jsx"
+
+  [extensions.capabilities]
+  network_access = true
+
+  [extensions.settings]
+    [[extensions.settings.fields]]
+    key = "heading"
+    type = "single_line_text_field"
+    name = "Heading"
+    description = "Leave empty for the default, translated to the buyer's language."
+
+    [[extensions.settings.fields]]
+    key = "message"
+    type = "multi_line_text_field"
+    name = "Message"
+    description = "Leave empty for the default, translated to the buyer's language."

@@ -125,11 +125,15 @@ export default function GroupsPage() {
   const busy = nav.state !== "idle";
   const shopify = useAppBridge();
   const [draft, setDraft] = useState<Draft | null>(null);
+  // Close the editor once a save succeeds (state adjusted during render, not in an effect).
+  const [handled, setHandled] = useState(result);
+  if (result !== handled) {
+    setHandled(result);
+    if (result?.ok) setDraft(null);
+  }
 
   useEffect(() => {
-    if (!result?.message) return;
-    shopify.toast.show(result.message, { isError: !result.ok });
-    if (result.ok) setDraft(null);
+    if (result?.message) shopify.toast.show(result.message, { isError: !result.ok });
   }, [result, shopify]);
 
   const pick = async () => {

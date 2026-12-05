@@ -1,0 +1,14 @@
+{
+  "thankyou_heading": "Donnez-nous votre avis",
+  "thankyou_message": "Une fois votre commande reçue, vous pourrez la noter ici sur la page de commande ou depuis l'e-mail que nous vous enverrons.",
+  "ready_heading": "Comment s'est passée votre commande ?",
+  "ready_message": "Votre avis aide les autres clients. Cela ne prend qu'une minute.",
+  "review_button": "Donner un avis",
+  "waiting_heading": "Votre commande est en route",
+  "waiting_message": "Dès sa réception, vous pourrez noter vos articles ici.",
+  "done_heading": "Merci pour votre avis !",
+  "done_message": "Nous l'apprécions beaucoup.",
+  "reward": "Laissez un avis avec photo et obtenez {{amount}} de réduction sur votre prochaine commande.",
+  "reward_any": "Laissez un avis et obtenez {{amount}} de réduction sur votre prochaine commande.",
+  "reward_video": "Laissez un avis avec vidéo et obtenez {{amount}} de réduction sur votre prochaine commande."
+}

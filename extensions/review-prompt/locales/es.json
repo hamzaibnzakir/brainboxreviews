@@ -1,0 +1,14 @@
+{
+  "thankyou_heading": "Cuéntanos qué te parece",
+  "thankyou_message": "Cuando llegue tu pedido, podrás reseñarlo aquí en la página del pedido o desde el correo que te enviaremos.",
+  "ready_heading": "¿Qué tal tu pedido?",
+  "ready_message": "Tu reseña ayuda a otros compradores. Solo lleva un minuto.",
+  "review_button": "Reseñar",
+  "waiting_heading": "Tu pedido está en camino",
+  "waiting_message": "Cuando llegue, podrás reseñar tus productos aquí mismo.",
+  "done_heading": "¡Gracias por tu reseña!",
+  "done_message": "Te lo agradecemos mucho.",
+  "reward": "Reseña con una foto y obtén {{amount}} de descuento en tu próximo pedido.",
+  "reward_any": "Deja una reseña y obtén {{amount}} de descuento en tu próximo pedido.",
+  "reward_video": "Reseña con un vídeo y obtén {{amount}} de descuento en tu próximo pedido."
+}

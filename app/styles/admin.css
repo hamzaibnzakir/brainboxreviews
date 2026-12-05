@@ -365,3 +365,6 @@
 .bb-group-products li + li { border-top: 1px solid var(--bb-line); }
 .bb-question { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--bb-line); border-radius: 10px; background: var(--bb-surface); }
 .bb-question .bb-link--btn { justify-self: start; }
+.bb-switch { margin-bottom: 16px; background: linear-gradient(135deg, var(--bb-green-50), var(--bb-blue-50)); border-color: var(--bb-green-100); }
+.bb-switch .bb-btn { text-decoration: none; }
+.bb-switch__steps { margin: 4px 0 12px; padding-left: 20px; display: grid; gap: 8px; color: var(--bb-text); font-size: 13px; line-height: 1.5; }

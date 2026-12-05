@@ -16,6 +16,7 @@ import { detectSource, type ImportFilters } from "../lib/importers/types";
 import { numericId } from "../models/reviews.server";
 import { formatDate } from "../components/ui";
 import { Emblem, Icon, PageHero, type IconName } from "../components/brand";
+import { FREE_IMPORT_LIMIT, PRO_IMPORT_LIMIT, isPro } from "../lib/plans";
 import { CSV_COLUMN_GUIDE } from "../lib/importers/csv-sample";
 
 const MAX_CSV_BYTES = 25 * 1024 * 1024;
@@ -31,6 +32,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     getSettings(session.shop),
   ]);
   return {
+    pro: isPro(settings.plan),
     appUrl: process.env.SHOPIFY_APP_URL ?? "",
     keyHint: settings.extensionKeyHint,
     jobs: jobs.map((j) => ({
@@ -222,7 +224,39 @@ export default function ImportPage() {
 
   return (
     <s-page heading="Import & export" inlineSize="large">
-      <PageHero icon="upload" eyebrow={"Import & export"} title={"Bring your reviews"} accent={"in seconds."} sub={"AliExpress, Amazon, Temu, other review apps or a CSV file. Imported reviews stay labelled with their source."} />
+      <PageHero icon="upload" eyebrow={"Import & export"} title={"Bring your reviews"} accent={"in seconds."} sub={"Switch from Judge.me or any review app, or import from AliExpress, Amazon and Temu. Imported reviews are never marked as verified buyers."} />
+
+      <section className="bb-card bb-switch bb-fade" id="switch">
+        <div className="bb-card__head">
+          <div>
+            <h2 className="bb-card__title">Switching from Judge.me? It takes about 5 minutes.</h2>
+            <p className="bb-card__sub">Free and unlimited. Ratings, text, photos, dates and your replies all come with you.</p>
+          </div>
+          <a href="#csv" className="bb-btn bb-btn--primary">
+            Upload the export <Icon name="arrow" />
+          </a>
+        </div>
+        <ol className="bb-switch__steps">
+          <li>
+            <b>Export from Judge.me.</b> In Judge.me, open Reviews and use Export to download all your reviews as a CSV file.
+          </li>
+          <li>
+            <b>Upload it below.</b> BrainBox recognises the Judge.me columns automatically and skips reviews you already have, so you can
+            import again safely.
+          </li>
+          <li>
+            <b>Add BrainBox to your theme.</b> In Online Store &gt; Themes &gt; Customize, add the BrainBox blocks where the Judge.me ones were and
+            turn on the BrainBox app embed.
+          </li>
+          <li>
+            <b>Then remove Judge.me.</b> Turn off its app embed and blocks before uninstalling. Your star ratings in Google keep working: BrainBox
+            writes Shopify&apos;s standard product rating fields.
+          </li>
+        </ol>
+        <p className="bb-note">
+          Loox, Yotpo, Stamped, Ali Reviews, Opinew and Shopify Product Reviews exports work the same way.
+        </p>
+      </section>
       <div className="bb-methods bb-fade">
         {[
           { href: "#link", icon: "external", title: "Marketplace link", desc: "AliExpress, Amazon, Temu or any store" },
@@ -269,7 +303,10 @@ export default function ImportPage() {
             <FilterFields />
             <s-paragraph>
               <s-text color="subdued">
-                Imported reviews are labelled with their source and never get a Verified buyer badge. If a
+                {d.pro
+                  ? `Up to ${PRO_IMPORT_LIMIT.toLocaleString("en-US")} reviews per import. `
+                  : `Free plan: up to ${FREE_IMPORT_LIMIT} marketplace reviews per product (Pro: ${PRO_IMPORT_LIMIT.toLocaleString("en-US")}). CSV imports are unlimited on every plan. `}
+                Imported reviews never get a Verified buyer badge. If a
                 marketplace blocks the import, use the Chrome extension below. It imports from the page open in
                 your browser and works for Temu too.
               </s-text>

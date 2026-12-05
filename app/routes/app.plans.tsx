@@ -10,6 +10,7 @@ import {
   PRO_ANNUAL_PRICE,
   PRO_PLAN,
   PRO_PRICE,
+  PRO_ANNUAL_MONTHLY,
   PRO_TRIAL_DAYS,
   isPro,
 } from "../lib/plans";
@@ -92,7 +93,7 @@ export default function PlansPage() {
                   <div className="bb-price__note">
                     {isProCard ? (
                       <>
-                        or <b>${PRO_ANNUAL_PRICE}/year</b> <span className="bb-chip bb-chip--published">Save {ANNUAL_SAVING}%</span>
+                        or <b>${PRO_ANNUAL_MONTHLY}/month</b> billed yearly (${PRO_ANNUAL_PRICE}) <span className="bb-chip bb-chip--published">Save {ANNUAL_SAVING}%</span>
                       </>
                     ) : (
                       p.price
@@ -114,14 +115,14 @@ export default function PlansPage() {
                         <input type="hidden" name="intent" value="upgrade" />
                         <input type="hidden" name="billing" value="annual" />
                         <button type="submit" className="bb-btn bb-btn--primary bb-btn--block" disabled={busy}>
-                          Yearly: ${PRO_ANNUAL_PRICE}/year, {PRO_TRIAL_DAYS} days free <Icon name="arrow" />
+                          Yearly: ${PRO_ANNUAL_MONTHLY}/month, billed ${PRO_ANNUAL_PRICE}/year <Icon name="arrow" />
                         </button>
                       </Form>
                       <Form method="post">
                         <input type="hidden" name="intent" value="upgrade" />
                         <input type="hidden" name="billing" value="monthly" />
                         <button type="submit" className="bb-btn bb-btn--block" disabled={busy}>
-                          Monthly: ${PRO_PRICE}/month, {PRO_TRIAL_DAYS} days free
+                          Monthly: ${PRO_PRICE}/month
                         </button>
                       </Form>
                     </div>
