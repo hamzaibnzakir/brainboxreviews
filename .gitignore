@@ -33,3 +33,5 @@ pnpm-lock.yaml
 !.env.example
 /deploy/backups
 /deploy/.env
+
+.eslintcache
