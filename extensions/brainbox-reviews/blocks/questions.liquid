@@ -20,11 +20,12 @@
   {% render 'bb-i18n' %}
 </div>
 
+<script src="{{ 'brainbox.js' | asset_url }}" defer></script>
+
 {% schema %}
 {
   "name": "Questions & answers",
   "target": "content",
-  "javascript": "brainbox.js",
   "stylesheet": "brainbox.css",
   "enabled_on": { "templates": ["product"] },
   "settings": [
