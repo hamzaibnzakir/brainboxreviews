@@ -5,7 +5,7 @@ import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { isTestBilling, syncPlan } from "../lib/billing.server";
 import { PLAN_FEATURES, PRO_PLAN, PRO_PRICE, PRO_TRIAL_DAYS, isPro } from "../lib/plans";
-import { Aurora, PageHero } from "../components/brand";
+import { Icon, PageHero } from "../components/brand";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session, billing } = await authenticate.admin(request);
@@ -46,62 +46,91 @@ export default function PlansPage() {
 
   return (
     <s-page heading="Plans">
+      <PageHero
+        icon="card"
+        eyebrow="Plans & billing"
+        title="Every feature is free."
+        accent="Pro removes the watermark."
+        sub={`Pro starts with a ${PRO_TRIAL_DAYS}-day free trial. Billing goes through your Shopify invoice and you can cancel anytime.`}
+      />
       <div className="bb-stack">
-        <PageHero
-          eyebrow={pro ? "Pro plan active" : "Free plan"}
-          title="Every feature is free."
-          accent="Pro just removes the watermark."
-          sub={`Start Pro with a ${PRO_TRIAL_DAYS}-day free trial. Billing goes through your Shopify invoice and you can cancel anytime.`}
-        />
         {test && (
           <s-banner tone="info" heading="Test billing">
             Charges are test charges on this server, so nobody is billed.
           </s-banner>
         )}
         <div className="bb-pricing">
-          {(["free", "pro"] as const).map((key, i) => {
+          {(["free", "pro"] as const).map((key) => {
             const p = PLAN_FEATURES[key];
             const current = (key === "pro") === pro;
             const isProCard = key === "pro";
             return (
-              <div key={key} className={`bb-price${isProCard ? " bb-price--pro" : ""}`} style={{ "--i": i } as React.CSSProperties}>
-                {isProCard && <Aurora />}
-                {current ? <span className="bb-ribbon">Current plan</span> : isProCard && <span className="bb-ribbon">{PRO_TRIAL_DAYS} days free</span>}
-                <div className="bb-price__name">{p.label}</div>
-                <div className="bb-price__amount">
-                  {isProCard ? `$${PRO_PRICE}` : "$0"}
-                  <small> /month</small>
+              <section key={key} className={`bb-card bb-price bb-fade${isProCard ? " bb-price--featured" : ""}`}>
+                <div className="bb-price__name">
+                  <span>{p.label}</span>
+                  {current ? (
+                    <span className="bb-chip bb-chip--published">Current plan</span>
+                  ) : (
+                    isProCard && <span className="bb-chip bb-chip--blue">{PRO_TRIAL_DAYS} days free</span>
+                  )}
                 </div>
-                <p className="bb-price__note">{p.price}</p>
-                <ul>
+                <div>
+                  <div className="bb-price__amount">
+                    {isProCard ? `$${PRO_PRICE}` : "$0"}
+                    <small> / month</small>
+                  </div>
+                  <div className="bb-price__note">{p.price}</div>
+                </div>
+                <ul className="bb-checks">
                   {p.features.map((f) => (
-                    <li key={f}>{f}</li>
+                    <li key={f}>
+                      <Icon name="check" />
+                      {f}
+                    </li>
                   ))}
                 </ul>
-                {isProCard && !pro && (
-                  <Form method="post">
-                    <input type="hidden" name="intent" value="upgrade" />
-                    <button type="submit" className="bb-btn bb-btn--star" disabled={busy}>
-                      Start {PRO_TRIAL_DAYS}-day free trial <span className="bb-arrow">→</span>
+                <div>
+                  {isProCard && !pro && (
+                    <Form method="post">
+                      <input type="hidden" name="intent" value="upgrade" />
+                      <button type="submit" className="bb-btn bb-btn--primary bb-btn--block" disabled={busy}>
+                        Start {PRO_TRIAL_DAYS}-day free trial <Icon name="arrow" />
+                      </button>
+                    </Form>
+                  )}
+                  {isProCard && pro && subscription && (
+                    <Form
+                      method="post"
+                      onSubmit={(e) => {
+                        if (!confirm("Cancel Pro? The BrainBox watermark comes back and emails drop to the free limit.")) e.preventDefault();
+                      }}
+                    >
+                      <input type="hidden" name="intent" value="cancel" />
+                      <button type="submit" className="bb-btn bb-btn--block" disabled={busy}>
+                        Cancel Pro
+                      </button>
+                    </Form>
+                  )}
+                  {!isProCard && (
+                    <button type="button" className="bb-btn bb-btn--block" disabled>
+                      {current ? "Your current plan" : "Included"}
                     </button>
-                  </Form>
-                )}
-                {isProCard && pro && subscription && (
-                  <Form
-                    method="post"
-                    onSubmit={(e) => {
-                      if (!confirm("Cancel Pro? The BrainBox watermark comes back and emails drop to the free limit.")) e.preventDefault();
-                    }}
-                  >
-                    <input type="hidden" name="intent" value="cancel" />
-                    <button type="submit" className="bb-btn bb-btn--ghost" disabled={busy}>
-                      Cancel Pro
-                    </button>
-                  </Form>
-                )}
-              </div>
+                  )}
+                </div>
+              </section>
             );
           })}
+        </div>
+        <div className="bb-trust">
+          <span>
+            <Icon name="lock" /> Billed securely by Shopify
+          </span>
+          <span>
+            <Icon name="shield" /> Cancel anytime
+          </span>
+          <span>
+            <Icon name="check" /> No charge during the trial
+          </span>
         </div>
       </div>
     </s-page>

@@ -1,4 +1,4 @@
-export function Stars({ rating, color = "#FFB400" }: { rating: number; color?: string }) {
+export function Stars({ rating, color = "#22A565" }: { rating: number; color?: string }) {
   const rounded = Math.round(rating);
   return (
     <span aria-label={`${rating} out of 5 stars`} style={{ color, letterSpacing: 1, whiteSpace: "nowrap" }}>

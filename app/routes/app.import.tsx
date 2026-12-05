@@ -224,7 +224,7 @@ export default function ImportPage() {
 
   return (
     <s-page heading="Import & export">
-      <PageHero eyebrow={"Import & export"} title={"Bring your reviews"} accent={"in seconds."} sub={"AliExpress, Amazon, Temu, other review apps or a CSV file. Imported reviews stay labelled with their source."} />
+      <PageHero icon="upload" eyebrow={"Import & export"} title={"Bring your reviews"} accent={"in seconds."} sub={"AliExpress, Amazon, Temu, other review apps or a CSV file. Imported reviews stay labelled with their source."} />
       {result && "problems" in result && result.problems && result.problems.length > 0 && (
         <s-banner tone="warning" heading="Some rows or links were skipped">
           <s-unordered-list>

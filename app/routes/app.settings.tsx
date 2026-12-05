@@ -91,7 +91,7 @@ export default function SettingsPage() {
 
   return (
     <s-page heading="Settings">
-      <PageHero eyebrow={"Settings"} title={"Make it"} accent={"yours."} sub={"Emails, rewards, moderation and how the widgets look on your store."} />
+      <PageHero icon="settings" eyebrow={"Settings"} title={"Make it"} accent={"yours."} sub={"Emails, rewards, moderation and how the widgets look on your store."} />
       <Form method="post">
         <s-stack direction="block" gap="base">
           <s-section heading="Moderation">

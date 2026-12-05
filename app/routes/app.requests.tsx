@@ -110,7 +110,7 @@ export default function RequestsPage() {
 
   return (
     <s-page heading="Review requests">
-      <PageHero eyebrow={"Automation"} title={"Review requests"} accent={"on autopilot."} sub={"Emails go out after an order is fulfilled, with a reminder if the customer has not reviewed yet."} />
+      <PageHero icon="mail" eyebrow={"Automation"} title={"Review requests"} accent={"on autopilot."} sub={"Emails go out after an order is fulfilled, with a reminder if the customer has not reviewed yet."} />
       <s-button slot="primary-action" href="/app/settings#emails">
         Email settings
       </s-button>

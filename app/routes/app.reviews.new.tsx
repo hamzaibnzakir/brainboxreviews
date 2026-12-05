@@ -75,7 +75,7 @@ export default function NewReview() {
 
   return (
     <s-page heading="Add a review">
-      <PageHero eyebrow={"New review"} title={"Add a review"} accent={"by hand."} sub={"For reviews you collected elsewhere, such as email or social media."} />
+      <PageHero icon="star" eyebrow={"New review"} title={"Add a review"} accent={"by hand."} sub={"For reviews you collected elsewhere, such as email or social media."} />
       <s-link slot="breadcrumb-actions" href="/app/reviews">
         Reviews
       </s-link>

@@ -151,7 +151,7 @@ export default function ReviewsPage() {
 
   return (
     <s-page heading="Reviews">
-      <PageHero eyebrow={"Reviews"} title={"Every review,"} accent={"one place."} sub={"Approve, reply, feature or hide reviews. Imported reviews keep their source label."} />
+      <PageHero icon="chat" eyebrow={"Reviews"} title={"Every review,"} accent={"one place."} sub={"Approve, reply, feature or hide reviews. Imported reviews keep their source label."} />
       <s-button slot="primary-action" href="/app/reviews/new">
         Add review
       </s-button>
