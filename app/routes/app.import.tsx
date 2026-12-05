@@ -233,7 +233,7 @@ export default function ImportPage() {
 
 
   const methods: Array<{ key: Method; icon: IconName; title: string; desc: string }> = [
-    { key: "csv", icon: "file", title: "Another review app", desc: "Judge.me, Loox, Yotpo… or a CSV" },
+    { key: "csv", icon: "file", title: "Another review app", desc: "CSV export from any review app" },
     { key: "link", icon: "link", title: "Marketplace link", desc: "AliExpress, Amazon, Temu" },
     { key: "bulk", icon: "layout", title: "Many links at once", desc: "Up to 200 products" },
     { key: "extension", icon: "puzzle", title: "Chrome extension", desc: "Most reliable for marketplaces" },

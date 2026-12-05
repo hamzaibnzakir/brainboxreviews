@@ -56,6 +56,6 @@ Add later, once live: "AI review summaries and AI reply drafts" (Pro, when DEEPI
 
 Still needed:
 - App icon: brand/app-icon-1200.png
-- 3–6 screenshots (1600×900): dashboard, widget on a product page, import page, email
+- Screenshots (1600×900): ready in brand/listing/ (1-dashboard … 6-settings), upload in that order. Regenerate with `node .preview/listing.cjs` (preview harness, local only).
 - Screencast of setup and the main features (required for review)
 - Protected customer data: request access to customer name and email (Partner Dashboard → API access → Protected customer data)
