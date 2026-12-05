@@ -4,9 +4,9 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { getRatingSummary } from "../models/reviews.server";
-import { getSettings, monthKey } from "../models/shop.server";
+import { dayKey, getSettings } from "../models/shop.server";
 import { syncPlan } from "../lib/billing.server";
-import { FREE_MONTHLY_EMAILS, PRO_ANNUAL_MONTHLY, PRO_PRICE, PRO_TRIAL_DAYS, isPro } from "../lib/plans";
+import { FREE_DAILY_EMAILS, PRO_ANNUAL_MONTHLY, PRO_PRICE, PRO_TRIAL_DAYS, isPro } from "../lib/plans";
 import { emailConfigured } from "../lib/email.server";
 import { recentProductHandles } from "../lib/products.server";
 import { formatDate } from "../components/Stars";
@@ -84,7 +84,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     })),
     requestsSent,
     conversion: requestsSent ? Math.round((requestsCompleted / requestsSent) * 100) : 0,
-    emailsUsed: settings.emailMonthKey === monthKey() ? settings.emailsSentThisMonth : 0,
+    emailsUsed: settings.emailMonthKey === dayKey() ? settings.emailsSentThisMonth : 0,
     emailReady: emailConfigured(),
     links: {
       addProduct: `https://admin.shopify.com/store/${store}/products/new`,
@@ -104,7 +104,7 @@ export default function Dashboard() {
   const mounted = useMounted();
   const theme = useThemeStatus();
   const pro = isPro(d.plan);
-  const emailPct = pro ? 100 : Math.min(100, (d.emailsUsed / FREE_MONTHLY_EMAILS) * 100);
+  const emailPct = pro ? 100 : Math.min(100, (d.emailsUsed / FREE_DAILY_EMAILS) * 100);
   const live = (handle: string) => Boolean(theme.active[handle]);
   const checking = theme.loading;
 
@@ -344,10 +344,10 @@ export default function Dashboard() {
               <span className={`bb-chip ${pro ? "bb-chip--published" : "bb-chip--blue"}`}>{pro ? "Active" : "Current"}</span>
             </div>
             <div className="bb-meter-label">
-              <span>Request emails this month</span>
+              <span>Request emails today</span>
               <span>
                 <b>{d.emailsUsed}</b>
-                {pro ? " · unlimited" : ` of ${FREE_MONTHLY_EMAILS}`}
+                {pro ? " · unlimited" : ` of ${FREE_DAILY_EMAILS}`}
               </span>
             </div>
             <div className="bb-meter">
@@ -360,7 +360,7 @@ export default function Dashboard() {
                     <Icon name="check" /> Star ratings in Google Shopping
                   </li>
                   <li>
-                    <Icon name="check" /> AI review summaries and reply drafts
+                    <Icon name="check" /> AI review summaries and reply drafts (coming soon)
                   </li>
                   <li>
                     <Icon name="check" /> Unlimited review request emails

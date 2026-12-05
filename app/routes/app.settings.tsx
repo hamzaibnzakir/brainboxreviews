@@ -7,7 +7,7 @@ import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { getSettings } from "../models/shop.server";
 import { clean, isEmail } from "../lib/moderation";
-import { FREE_MONTHLY_EMAILS, isPro } from "../lib/plans";
+import { FREE_DAILY_EMAILS, isPro } from "../lib/plans";
 import { PageHero } from "../components/brand";
 import { ProChip, ProUpsell } from "../components/pro";
 import { QuestionsEditor } from "../components/questions-editor";
@@ -132,7 +132,7 @@ export default function SettingsPage() {
             <s-stack direction="block" gap="base">
               {!pro && (
                 <s-banner tone="info">
-                  Free plan: {FREE_MONTHLY_EMAILS} review request emails per month. <s-link href="/app/plans">Pro</s-link> is unlimited.
+                  Free plan: {FREE_DAILY_EMAILS} review request emails per day; any extra go out the next day. <s-link href="/app/plans">Pro</s-link> has no daily limit.
                 </s-banner>
               )}
               <s-checkbox name="requestsEnabled" label="Email customers after their order is fulfilled" defaultChecked={s.requestsEnabled} />
@@ -205,13 +205,15 @@ export default function SettingsPage() {
               <s-stack direction="inline" gap="small-200" alignItems="center">
                 <s-text>A short &quot;Customers say&quot; summary above the reviews of products with 3 or more reviews, refreshed as new reviews arrive.</s-text>
                 <ProChip />
+                {!aiReady && <s-badge tone="info">Coming soon</s-badge>}
               </s-stack>
-              {pro ? (
+              {!aiReady ? (
+                <s-text color="subdued">AI summaries and AI reply drafts are coming soon to Pro.</s-text>
+              ) : pro ? (
                 <s-checkbox name="aiSummaries" label="Show AI summaries on product pages" defaultChecked={s.aiSummaries} />
               ) : (
                 <ProUpsell feature="ai" />
               )}
-              {pro && !aiReady && <s-banner tone="warning">AI is being set up for your store. Summaries start appearing within a day.</s-banner>}
             </s-stack>
           </s-section>
 

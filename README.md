@@ -3,8 +3,8 @@
 A Shopify app for product reviews: photo and video reviews, review request emails, discount rewards, Q&A, star ratings, a carousel, an all-reviews page, a floating reviews tab, Google rich snippets, 7 storefront languages, CSV import/export, and review import from AliExpress, Amazon, Temu and other stores (with a Chrome extension).
 
 **Plans**
-- **Free:** unlimited reviews, every widget, Q&A, rewards, order status page prompt, 250 review-request emails a month, unlimited CSV imports, 30 marketplace reviews per product. "Powered by BrainBox Reviews" watermark. See `app/lib/plans.ts`.
-- **Pro:** $9 every 30 days, or $84 a year, with a 30-day free trial. Adds the Google Shopping reviews feed, AI summaries and reply drafts (needs `ANTHROPIC_API_KEY`), custom review questions, product groups, Klaviyo / Shopify Flow / webhooks, unlimited emails, 2,000 marketplace reviews per import, no watermark.
+- **Free:** unlimited reviews, every widget, Q&A, rewards, order status page prompt, 30 review-request emails a day, unlimited CSV imports, 30 marketplace reviews per product. "Powered by BrainBox Reviews" watermark. See `app/lib/plans.ts`.
+- **Pro:** $9 every 30 days, or $84 a year, with a 30-day free trial. Adds the Google Shopping reviews feed, AI summaries and reply drafts (coming soon; DeepInfra, needs `DEEPINFRA_API_KEY`), custom review questions, product groups, Klaviyo / Shopify Flow / webhooks, unlimited emails, 2,000 marketplace reviews per import, no watermark.
 
 Built on the Shopify React Router app template, with Prisma + PostgreSQL, Polaris web components and a theme app extension.
 

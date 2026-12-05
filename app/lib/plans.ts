@@ -12,8 +12,8 @@ export const PRO_ANNUAL_PRICE = 84;
 export const PRO_ANNUAL_MONTHLY = 7;
 export const PRO_TRIAL_DAYS = 30;
 
-/** Review request emails per store per calendar month on the Free plan. */
-export const FREE_MONTHLY_EMAILS = 250;
+/** Review request emails per store per day (UTC) on the Free plan. Extra requests wait for the next day. */
+export const FREE_DAILY_EMAILS = 30;
 /** Reviews per marketplace import (AliExpress, Amazon, Temu, Chrome extension) on the Free plan. */
 export const FREE_IMPORT_LIMIT = 30;
 /** Most reviews one marketplace import can bring in on Pro. */
@@ -24,7 +24,7 @@ export type PlanName = "free" | "pro";
 /** Features only Pro stores get. Used for gates in the admin and on the server. */
 export const PRO_ONLY = {
   googleFeed: "Google Shopping reviews feed",
-  ai: "AI review summaries and AI reply drafts",
+  ai: "AI review summaries and AI reply drafts (coming soon)",
   integrations: "Klaviyo, Shopify Flow and webhooks",
   productGroups: "Product groups",
   reviewQuestions: "Custom review questions",
@@ -37,7 +37,7 @@ export const PLAN_FEATURES: Record<PlanName, { label: string; price: string; fea
     price: "$0 forever",
     features: [
       "Unlimited reviews, photo and video reviews",
-      `${FREE_MONTHLY_EMAILS} review request emails a month, with reminders`,
+      `${FREE_DAILY_EMAILS} review request emails a day, with reminders`,
       "Review prompt on the thank-you and order status pages",
       "Every widget: reviews, star badges, carousel, all-reviews page, floating tab, trust badge",
       "Questions & answers",
@@ -55,7 +55,7 @@ export const PLAN_FEATURES: Record<PlanName, { label: string; price: string; fea
     features: [
       "Everything in Free, plus:",
       "Star ratings in Google Shopping ads and listings",
-      "AI review summaries on product pages and AI reply drafts",
+      "AI review summaries and AI reply drafts (coming soon)",
       "Unlimited review request emails and reminders",
       `Marketplace imports up to ${PRO_IMPORT_LIMIT.toLocaleString("en-US")} reviews per product`,
       "Custom review questions (fit, size, quality...)",

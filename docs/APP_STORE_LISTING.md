@@ -17,7 +17,7 @@ Already have reviews? Import unlimited reviews from Judge.me, Loox, Yotpo, Stamp
 Show stars on product and collection pages, a full reviews widget with a photo gallery, a testimonial carousel, an all-reviews page and a floating reviews tab. Add Google rich snippets and let shoppers ask questions you answer from the admin.
 
 **Feature list:**
-- Unlimited reviews and 250 review emails a month on the free plan
+- Unlimited reviews and 30 review emails a day on the free plan
 - Switch from Judge.me, Loox or Yotpo with a CSV in minutes, free
 - Photo and video reviews stored in your Shopify Files
 - Automatic review request emails with reminders
@@ -28,8 +28,8 @@ Show stars on product and collection pages, a full reviews widget with a photo g
 - Google rich snippets, 7 languages, moderation and alerts
 
 **Pricing (Partner Dashboard → Pricing):**
-- Free: $0. Unlimited reviews, photo/video reviews, every widget incl. trust badge, Q&A, rewards, order status page review prompt, 250 review emails/month, unlimited CSV imports (Judge.me switch), marketplace imports of 30 reviews per product, rich snippets. "Powered by BrainBox Reviews" branding.
-- Pro: $9/month, or $84/year ($7/month), 30-day free trial. Adds Google Shopping reviews feed, AI review summaries and AI reply drafts, unlimited review emails, custom review questions, product groups, Klaviyo / Shopify Flow / webhooks, marketplace imports up to 2,000 per product, no branding, priority support.
+- Free: $0. Unlimited reviews, photo/video reviews, every widget incl. trust badge, Q&A, rewards, order status page review prompt, 30 review emails/day, unlimited CSV imports (Judge.me switch), marketplace imports of 30 reviews per product, rich snippets. "Powered by BrainBox Reviews" branding.
+- Pro: $9/month, or $84/year ($7/month), 30-day free trial. Adds Google Shopping reviews feed, AI review summaries and AI reply drafts (coming soon), unlimited review emails, custom review questions, product groups, Klaviyo / Shopify Flow / webhooks, marketplace imports up to 2,000 per product, no branding, priority support.
 
 **URLs:**
 - Privacy policy: https://reviews.brainboxecomlab.com/privacy
@@ -43,7 +43,7 @@ Show stars on product and collection pages, a full reviews widget with a photo g
 1. Install the app, open the dashboard and click "Turn on the BrainBox app embed", then "Add the reviews widget". Save the theme.
 2. Open a product page on the storefront and submit a review with a photo. It appears in BrainBox → Reviews.
 3. Fulfill a test order; a review request appears under Review requests. Click "Send now" to send it.
-4. Plans → Upgrade (monthly or yearly) starts a test subscription with the 30-day trial. Pro unlocks Integrations (Google Shopping feed, Klaviyo, Flow, webhook), Product groups, custom review questions and AI summaries in Settings.
+4. Plans → Upgrade (monthly or yearly) starts a test subscription with the 30-day trial. Pro unlocks Integrations (Google Shopping feed, Klaviyo, Flow, webhook), Product groups, custom review questions in Settings. AI summaries show as coming soon.
 5. Import & export → paste an AliExpress product link to import reviews (or upload the CSV template).
 
 Still needed:

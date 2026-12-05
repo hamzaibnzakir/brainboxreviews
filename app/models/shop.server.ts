@@ -13,6 +13,18 @@ export function monthKey(date = new Date()) {
   return date.toISOString().slice(0, 7);
 }
 
+/** UTC day, e.g. "2026-12-05". Stored in ShopSettings.emailMonthKey for the Free plan's daily email count. */
+export function dayKey(date = new Date()) {
+  return date.toISOString().slice(0, 10);
+}
+
+/** Start of the next UTC day, when a store's daily email allowance resets. */
+export function nextDayStart(date = new Date()) {
+  const d = new Date(date);
+  d.setUTCHours(24, 0, 0, 0);
+  return d;
+}
+
 /**
  * Runs after every OAuth (install and re-auth). Must be idempotent.
  * - stores the shop's name and email

@@ -1,7 +1,7 @@
 import type { ReviewRequest, ShopSettings } from "@prisma/client";
 import db from "../db.server";
 import { unauthenticated } from "../shopify.server";
-import { FREE_MONTHLY_EMAILS, isPro, showWatermark } from "../lib/plans";
+import { FREE_DAILY_EMAILS, isPro, showWatermark } from "../lib/plans";
 import {
   emailLayout,
   escapeHtml,
@@ -11,7 +11,7 @@ import {
   sendEmail,
 } from "../lib/email.server";
 import { signToken } from "../lib/token.server";
-import { getSettings, monthKey } from "./shop.server";
+import { dayKey, getSettings, nextDayStart } from "./shop.server";
 import { KLAVIYO_REQUEST_METRIC, klaviyoEvent } from "../lib/integrations.server";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -195,36 +195,37 @@ function buildEmail(
 }
 
 /**
- * Per-shop monthly counter. Free stores get FREE_MONTHLY_EMAILS, Pro is unlimited.
- * Atomically takes one send from this month's allowance (no check-then-increment
- * race between the scheduler, "Send now" and other app instances).
+ * Per-shop daily counter (the columns are named for the old monthly count; they now hold the
+ * UTC day and that day's sends). Free stores get FREE_DAILY_EMAILS a day, Pro is unlimited.
+ * Atomically takes one send from today's allowance (no check-then-increment race between
+ * the scheduler, "Send now" and other app instances).
  */
 async function reserveShopEmail(settings: ShopSettings) {
   if (isPro(settings.plan)) return true;
-  const key = monthKey();
-  const sameMonth = await db.shopSettings.updateMany({
-    where: { shop: settings.shop, emailMonthKey: key, emailsSentThisMonth: { lt: FREE_MONTHLY_EMAILS } },
+  const key = dayKey();
+  const sameDay = await db.shopSettings.updateMany({
+    where: { shop: settings.shop, emailMonthKey: key, emailsSentThisMonth: { lt: FREE_DAILY_EMAILS } },
     data: { emailsSentThisMonth: { increment: 1 } },
   });
-  if (sameMonth.count) return true;
-  // First email of a new month: reset the counter (only one caller wins).
-  const newMonth = await db.shopSettings.updateMany({
+  if (sameDay.count) return true;
+  // First email of a new day: reset the counter (only one caller wins).
+  const newDay = await db.shopSettings.updateMany({
     where: { shop: settings.shop, emailMonthKey: { not: key } },
     data: { emailMonthKey: key, emailsSentThisMonth: 1 },
   });
-  return newMonth.count === 1;
+  return newDay.count === 1;
 }
 
-/** Give a monthly send back when the email could not be delivered. */
+/** Give a send back when the email could not be delivered. */
 async function releaseShopEmail(settings: ShopSettings) {
   if (isPro(settings.plan)) return;
   await db.shopSettings.updateMany({
-    where: { shop: settings.shop, emailMonthKey: monthKey(), emailsSentThisMonth: { gt: 0 } },
+    where: { shop: settings.shop, emailMonthKey: dayKey(), emailsSentThisMonth: { gt: 0 } },
     data: { emailsSentThisMonth: { decrement: 1 } },
   });
 }
 
-type Outcome = "sent" | "busy" | "cancelled" | "completed" | "skipped" | "deferred" | "failed";
+type Outcome = "sent" | "busy" | "cancelled" | "completed" | "skipped" | "deferred" | "queued" | "failed";
 
 async function deliver(request: ReviewRequest, isReminder: boolean): Promise<Outcome> {
   if (request.status === "sending") return "busy";
@@ -314,13 +315,16 @@ async function deliverClaimed(
     return "sent";
   }
 
+  // Free plan: today's allowance is used up. Nothing is lost; the email goes out tomorrow.
   if (!(await reserveShopEmail(settings))) {
-    await finish({
-      status: isReminder ? "sent" : "skipped",
-      remindAt: null,
-      lastError: `Free plan limit of ${FREE_MONTHLY_EMAILS} emails this month reached. Upgrade to Pro for unlimited emails.`,
-    });
-    return "skipped";
+    const tomorrow = nextDayStart();
+    const note = `Free plan: ${FREE_DAILY_EMAILS} emails a day. This one goes out tomorrow. Pro sends without a daily limit.`;
+    await finish(
+      isReminder
+        ? { status: "sent", remindAt: tomorrow, lastError: note }
+        : { status: request.status, sendAt: tomorrow, lastError: note },
+    );
+    return "queued";
   }
 
   // App-wide daily budget (Brevo free plan). Out of budget: try again tomorrow.

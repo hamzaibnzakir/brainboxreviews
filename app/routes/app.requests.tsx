@@ -6,8 +6,8 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { sendRequestNow, type RequestProduct } from "../models/requests.server";
-import { getSettings, monthKey } from "../models/shop.server";
-import { FREE_MONTHLY_EMAILS, isPro } from "../lib/plans";
+import { dayKey, getSettings } from "../models/shop.server";
+import { FREE_DAILY_EMAILS, isPro } from "../lib/plans";
 import { emailConfigured } from "../lib/email.server";
 import { RequestBadge, formatDate, withParams } from "../components/ui";
 import { PageHero } from "../components/brand";
@@ -48,8 +48,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       rate: sent ? Math.round(((counts.completed ?? 0) / sent) * 100) : 0,
     },
     usage: {
-      used: settings.emailMonthKey === monthKey() ? settings.emailsSentThisMonth : 0,
-      limit: isPro(settings.plan) ? null : FREE_MONTHLY_EMAILS,
+      used: settings.emailMonthKey === dayKey() ? settings.emailsSentThisMonth : 0,
+      limit: isPro(settings.plan) ? null : FREE_DAILY_EMAILS,
     },
     enabled: settings.requestsEnabled,
     emailReady: emailConfigured(),
@@ -84,7 +84,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const messages: Record<string, string> = {
       sent: "Email sent",
       deferred: "Today's sending limit is reached; it will go out tomorrow",
-      skipped: `Monthly limit of ${FREE_MONTHLY_EMAILS} emails reached on the Free plan`,
+      queued: `Today's ${FREE_DAILY_EMAILS} free emails are used. This one goes out tomorrow.`,
+      skipped: "Skipped",
       completed: "The customer already reviewed everything in this order",
       failed: "Sending failed; see the error on the row",
       cancelled: "Cancelled: the products no longer exist or emails are off",
@@ -125,8 +126,8 @@ export default function RequestsPage() {
         </s-banner>
       )}
       {d.usage.limit !== null && d.usage.used >= d.usage.limit && (
-        <s-banner tone="warning" heading={`You've used all ${d.usage.limit} free emails this month`}>
-          Remaining requests are skipped until next month. <s-link href="/app/plans">Upgrade to Pro</s-link> for
+        <s-banner tone="warning" heading={`You've used today's ${d.usage.limit} free emails`}>
+          The rest go out tomorrow, nothing is lost. <s-link href="/app/plans">Upgrade to Pro</s-link> for
           unlimited emails.
         </s-banner>
       )}
@@ -138,7 +139,7 @@ export default function RequestsPage() {
             ["Sent", d.stats.sent],
             ["Turned into reviews", d.stats.reviewed],
             ["Conversion", `${d.stats.rate}%`],
-            ["Emails this month", d.usage.limit === null ? `${d.usage.used} (unlimited)` : `${d.usage.used} of ${d.usage.limit}`],
+            ["Emails today", d.usage.limit === null ? `${d.usage.used} (unlimited)` : `${d.usage.used} of ${d.usage.limit}`],
           ].map(([label, value]) => (
             <s-box key={String(label)} padding="base" borderWidth="base" borderRadius="base">
               <s-text color="subdued">{label}</s-text>
