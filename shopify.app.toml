@@ -1,8 +1,12 @@
 # BrainBox Reviews app configuration.
-# `shopify app config link` fills in client_id and URLs for your app.
-client_id = ""
+client_id = "c1df246145f291fcc90b56b81bc565c3"
 name = "BrainBox Reviews"
+application_url = "https://app.reviews.brainboxecomlab.com"
 embedded = true
+
+[build]
+automatically_update_urls_on_dev = false
+include_config_on_deploy = true
 
 [access_scopes]
 # read_orders: schedule review request emails when orders are fulfilled
@@ -46,9 +50,16 @@ api_version = "2026-10"
 
 # Storefront endpoints: https://{shop}/apps/brainbox/* -> {app_url}/proxy/*
 [app_proxy]
-url = "/proxy"
+url = "https://app.reviews.brainboxecomlab.com/proxy"
 prefix = "apps"
 subpath = "brainbox"
+
+[auth]
+redirect_urls = [
+  "https://app.reviews.brainboxecomlab.com/auth/callback",
+  "https://app.reviews.brainboxecomlab.com/auth/shopify/callback",
+  "https://app.reviews.brainboxecomlab.com/api/auth/callback"
+]
 
 [pos]
 embedded = false
