@@ -16,6 +16,7 @@ import { detectSource, type ImportFilters } from "../lib/importers/types";
 import { CSV_TEMPLATE_HEADERS } from "../lib/importers/csv-formats";
 import { numericId } from "../models/reviews.server";
 import { formatDate } from "../components/ui";
+import { PageHero } from "../components/brand";
 
 const MAX_CSV_BYTES = 25 * 1024 * 1024;
 
@@ -223,6 +224,7 @@ export default function ImportPage() {
 
   return (
     <s-page heading="Import & export">
+      <PageHero eyebrow={"Import & export"} title={"Bring your reviews"} accent={"in seconds."} sub={"AliExpress, Amazon, Temu, other review apps or a CSV file. Imported reviews stay labelled with their source."} />
       {result && "problems" in result && result.problems && result.problems.length > 0 && (
         <s-banner tone="warning" heading="Some rows or links were skipped">
           <s-unordered-list>

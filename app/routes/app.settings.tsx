@@ -8,6 +8,7 @@ import db from "../db.server";
 import { getSettings } from "../models/shop.server";
 import { clean, isEmail } from "../lib/moderation";
 import { FREE_MONTHLY_EMAILS, isPro } from "../lib/plans";
+import { PageHero } from "../components/brand";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -90,6 +91,7 @@ export default function SettingsPage() {
 
   return (
     <s-page heading="Settings">
+      <PageHero eyebrow={"Settings"} title={"Make it"} accent={"yours."} sub={"Emails, rewards, moderation and how the widgets look on your store."} />
       <Form method="post">
         <s-stack direction="block" gap="base">
           <s-section heading="Moderation">

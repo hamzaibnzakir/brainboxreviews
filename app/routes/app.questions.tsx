@@ -9,6 +9,7 @@ import { answerQuestion, deleteQuestions, setQuestionStatus } from "../models/qu
 import { getSettings } from "../models/shop.server";
 import { clean } from "../lib/moderation";
 import { StatusBadge, formatDate, withParams } from "../components/ui";
+import { PageHero } from "../components/brand";
 
 const PER_PAGE = 20;
 
@@ -84,6 +85,7 @@ export default function QuestionsPage() {
 
   return (
     <s-page heading="Questions & answers">
+      <PageHero eyebrow={"Q&A"} title={"Answer once,"} accent={"convince everyone."} sub={"Questions shoppers ask on your product pages. Published answers show for every visitor."} />
       {!d.qaEnabled && (
         <s-banner tone="warning" heading="Q&A is turned off">
           Customers can’t ask questions right now. <s-link href="/app/settings">Turn it on in Settings</s-link>.

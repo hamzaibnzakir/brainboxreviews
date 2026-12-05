@@ -4,7 +4,8 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { isTestBilling, syncPlan } from "../lib/billing.server";
-import { PLAN_FEATURES, PRO_PLAN, PRO_TRIAL_DAYS, isPro } from "../lib/plans";
+import { PLAN_FEATURES, PRO_PLAN, PRO_PRICE, PRO_TRIAL_DAYS, isPro } from "../lib/plans";
+import { Aurora, PageHero } from "../components/brand";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session, billing } = await authenticate.admin(request);
@@ -45,36 +46,47 @@ export default function PlansPage() {
 
   return (
     <s-page heading="Plans">
-      {test && (
-        <s-banner tone="info" heading="Test billing">
-          Charges are test charges on this server, so nobody is billed.
-        </s-banner>
-      )}
-      <s-grid gridTemplateColumns="repeat(auto-fit, minmax(260px, 1fr))" gap="base">
-        {(["free", "pro"] as const).map((key) => {
-          const p = PLAN_FEATURES[key];
-          const current = (key === "pro") === pro;
-          return (
-            <s-section key={key} heading={p.label}>
-              <s-stack direction="block" gap="base">
-                <s-stack direction="inline" gap="small-200" alignItems="center">
-                  <s-heading>{p.price}</s-heading>
-                  {current && <s-badge tone="success">Current plan</s-badge>}
-                </s-stack>
-                <s-unordered-list>
+      <div className="bb-stack">
+        <PageHero
+          eyebrow={pro ? "Pro plan active" : "Free plan"}
+          title="Every feature is free."
+          accent="Pro just removes the watermark."
+          sub={`Start Pro with a ${PRO_TRIAL_DAYS}-day free trial. Billing goes through your Shopify invoice and you can cancel anytime.`}
+        />
+        {test && (
+          <s-banner tone="info" heading="Test billing">
+            Charges are test charges on this server, so nobody is billed.
+          </s-banner>
+        )}
+        <div className="bb-pricing">
+          {(["free", "pro"] as const).map((key, i) => {
+            const p = PLAN_FEATURES[key];
+            const current = (key === "pro") === pro;
+            const isProCard = key === "pro";
+            return (
+              <div key={key} className={`bb-price${isProCard ? " bb-price--pro" : ""}`} style={{ "--i": i } as React.CSSProperties}>
+                {isProCard && <Aurora />}
+                {current ? <span className="bb-ribbon">Current plan</span> : isProCard && <span className="bb-ribbon">{PRO_TRIAL_DAYS} days free</span>}
+                <div className="bb-price__name">{p.label}</div>
+                <div className="bb-price__amount">
+                  {isProCard ? `$${PRO_PRICE}` : "$0"}
+                  <small> /month</small>
+                </div>
+                <p className="bb-price__note">{p.price}</p>
+                <ul>
                   {p.features.map((f) => (
-                    <s-list-item key={f}>{f}</s-list-item>
+                    <li key={f}>{f}</li>
                   ))}
-                </s-unordered-list>
-                {key === "pro" && !pro && (
+                </ul>
+                {isProCard && !pro && (
                   <Form method="post">
                     <input type="hidden" name="intent" value="upgrade" />
-                    <s-button type="submit" variant="primary" disabled={busy}>
-                      Start {PRO_TRIAL_DAYS}-day free trial
-                    </s-button>
+                    <button type="submit" className="bb-btn bb-btn--star" disabled={busy}>
+                      Start {PRO_TRIAL_DAYS}-day free trial <span className="bb-arrow">→</span>
+                    </button>
                   </Form>
                 )}
-                {key === "pro" && pro && subscription && (
+                {isProCard && pro && subscription && (
                   <Form
                     method="post"
                     onSubmit={(e) => {
@@ -82,22 +94,16 @@ export default function PlansPage() {
                     }}
                   >
                     <input type="hidden" name="intent" value="cancel" />
-                    <s-button type="submit" tone="critical" variant="tertiary" disabled={busy}>
+                    <button type="submit" className="bb-btn bb-btn--ghost" disabled={busy}>
                       Cancel Pro
-                    </s-button>
+                    </button>
                   </Form>
                 )}
-              </s-stack>
-            </s-section>
-          );
-        })}
-      </s-grid>
-      <s-section>
-        <s-paragraph>
-          Billing is handled by Shopify and appears on your Shopify invoice. You can cancel anytime; the trial is
-          free and you won’t be charged if you cancel before it ends.
-        </s-paragraph>
-      </s-section>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </s-page>
   );
 }

@@ -6,6 +6,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import { createReview, numericId } from "../models/reviews.server";
 import { clean, isEmail } from "../lib/moderation";
+import { PageHero } from "../components/brand";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   await authenticate.admin(request);
@@ -74,6 +75,7 @@ export default function NewReview() {
 
   return (
     <s-page heading="Add a review">
+      <PageHero eyebrow={"New review"} title={"Add a review"} accent={"by hand."} sub={"For reviews you collected elsewhere, such as email or social media."} />
       <s-link slot="breadcrumb-actions" href="/app/reviews">
         Reviews
       </s-link>

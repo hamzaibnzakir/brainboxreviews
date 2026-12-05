@@ -10,6 +10,7 @@ import { getSettings, monthKey } from "../models/shop.server";
 import { FREE_MONTHLY_EMAILS, isPro } from "../lib/plans";
 import { emailConfigured } from "../lib/email.server";
 import { RequestBadge, formatDate, withParams } from "../components/ui";
+import { PageHero } from "../components/brand";
 
 const PER_PAGE = 25;
 
@@ -109,6 +110,7 @@ export default function RequestsPage() {
 
   return (
     <s-page heading="Review requests">
+      <PageHero eyebrow={"Automation"} title={"Review requests"} accent={"on autopilot."} sub={"Emails go out after an order is fulfilled, with a reminder if the customer has not reviewed yet."} />
       <s-button slot="primary-action" href="/app/settings#emails">
         Email settings
       </s-button>
