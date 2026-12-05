@@ -1,12 +1,4 @@
-export function Stars({ rating, color = "#22A565" }: { rating: number; color?: string }) {
-  const rounded = Math.round(rating);
-  return (
-    <span aria-label={`${rating} out of 5 stars`} style={{ color, letterSpacing: 1, whiteSpace: "nowrap" }}>
-      {"★".repeat(rounded)}
-      <span style={{ color: "#c9c9c9" }}>{"★".repeat(5 - rounded)}</span>
-    </span>
-  );
-}
+export { Stars } from "./brand";
 
 export function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, {
@@ -14,4 +6,16 @@ export function formatDate(iso: string) {
     month: "short",
     day: "numeric",
   });
+}
+
+/** "2h ago", "3d ago", then a short date. */
+export function timeAgo(iso: string, now = Date.now()) {
+  const mins = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }

@@ -10,7 +10,7 @@ import { listGroups, parseGroupProducts, type GroupProduct } from "../models/gro
 import { syncProductRating } from "../models/reviews.server";
 import { clean } from "../lib/moderation";
 import { isPro } from "../lib/plans";
-import { Icon, PageHero } from "../components/brand";
+import { Card, Empty, Icon } from "../components/brand";
 import { PRO_REQUIRED, ProChip, ProUpsell } from "../components/pro";
 
 const MAX_PRODUCTS = 100;
@@ -150,134 +150,121 @@ export default function GroupsPage() {
 
   return (
     <s-page heading="Product groups" inlineSize="large">
-      <PageHero
-        icon="box"
-        eyebrow="Product groups"
-        title="One set of reviews for"
-        accent="related products."
-        sub="Show the same reviews and star rating on every product in a group: colours sold as separate products, bundles and their items, or a product and its refills."
-      />
-      {!d.pro && <ProUpsell feature="productGroups">New products start with the reviews of the whole group.</ProUpsell>}
-
       {d.pro && !draft && (
-        <div className="bb-actions" style={{ margin: "16px 0" }}>
-          <button type="button" className="bb-btn bb-btn--primary" onClick={() => setDraft({ id: "", name: "", products: [] })}>
-            <Icon name="box" /> New group
-          </button>
-        </div>
+        <s-button slot="primary-action" onClick={() => setDraft({ id: "", name: "", products: [] })}>
+          Create group
+        </s-button>
       )}
+      <div className="bb-page">
+        <p className="bb-note" style={{ fontSize: 13 }}>
+          Show the same reviews and star rating on every product in a group: colours sold as separate products, bundles and their items, or a
+          product and its refills.
+        </p>
+        {!d.pro && <ProUpsell feature="productGroups">New products start with the reviews of the whole group.</ProUpsell>}
 
-      {draft && (
-        <section className="bb-card bb-fade" style={{ margin: "16px 0" }}>
-          <div className="bb-card__head">
-            <h2 className="bb-card__title">{draft.id ? "Edit group" : "New group"}</h2>
-            <ProChip />
-          </div>
-          <Form method="post" className="bb-stack">
-            <input type="hidden" name="intent" value="save" />
-            <input type="hidden" name="id" value={draft.id} />
-            <input type="hidden" name="products" value={JSON.stringify(draft.products)} />
-            <s-text-field
-              label="Group name"
-              name="name"
-              value={draft.name}
-              placeholder="Classic tee (all colours)"
-              onInput={(e: Event) => setDraft({ ...draft, name: (e.target as HTMLInputElement).value })}
-            />
-            <div>
-              <button type="button" className="bb-btn" onClick={pick}>
-                <Icon name="search" /> {draft.products.length ? "Change products" : "Pick products"}
-              </button>
-              <span className="bb-note" style={{ marginLeft: 10 }}>
-                {draft.products.length} selected (2 to {MAX_PRODUCTS}). A product can only be in one group.
-              </span>
-            </div>
-            {draft.products.length > 0 && (
-              <ul className="bb-group-products">
-                {draft.products.map((p) => (
-                  <li key={p.id}>
-                    <span>{p.title}</span>
-                    <button
-                      type="button"
-                      className="bb-link bb-link--btn"
-                      onClick={() => setDraft({ ...draft, products: draft.products.filter((x) => x.id !== p.id) })}
-                    >
-                      Remove
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="bb-actions">
-              <button className="bb-btn bb-btn--primary" disabled={busy || draft.products.length < 2 || !draft.name.trim()}>
-                Save group
-              </button>
-              <button type="button" className="bb-btn" onClick={() => setDraft(null)}>
-                Cancel
-              </button>
-            </div>
-          </Form>
-        </section>
-      )}
+        {draft && (
+          <Card title={draft.id ? "Edit group" : "New group"} action={<ProChip />} className="bb-fade">
+            <Form method="post">
+              <input type="hidden" name="intent" value="save" />
+              <input type="hidden" name="id" value={draft.id} />
+              <input type="hidden" name="products" value={JSON.stringify(draft.products)} />
+              <s-stack direction="block" gap="base">
+                <s-text-field
+                  label="Group name"
+                  name="name"
+                  value={draft.name}
+                  placeholder="Classic tee (all colours)"
+                  onInput={(e: Event) => setDraft({ ...draft, name: (e.target as HTMLInputElement).value })}
+                />
+                <s-stack direction="inline" gap="base" alignItems="center">
+                  <s-button icon="search" onClick={pick}>
+                    {draft.products.length ? "Change products" : "Pick products"}
+                  </s-button>
+                  <s-text color="subdued">
+                    {draft.products.length} selected, 2 to {MAX_PRODUCTS}. A product can only be in one group.
+                  </s-text>
+                </s-stack>
+                {draft.products.length > 0 && (
+                  <div className="bb-tags">
+                    {draft.products.map((p) => (
+                      <span key={p.id} className="bb-tag">
+                        {p.title}
+                        <button
+                          type="button"
+                          aria-label={`Remove ${p.title}`}
+                          onClick={() => setDraft({ ...draft, products: draft.products.filter((x) => x.id !== p.id) })}
+                        >
+                          <Icon name="x" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <s-stack direction="inline" gap="small-200">
+                  <s-button type="submit" variant="primary" disabled={busy || draft.products.length < 2 || !draft.name.trim()}>
+                    Save group
+                  </s-button>
+                  <s-button onClick={() => setDraft(null)}>Cancel</s-button>
+                </s-stack>
+              </s-stack>
+            </Form>
+          </Card>
+        )}
 
-      <section className="bb-card bb-fade">
-        <div className="bb-card__head">
-          <h2 className="bb-card__title">Your groups</h2>
-        </div>
-        {d.groups.length === 0 ? (
-          <div className="bb-empty">
-            <Icon name="box" />
-            <p>No groups yet. Reviews show only on the product they were written for.</p>
-          </div>
-        ) : (
-          <div className="bb-table-wrap">
-            <table className="bb-table">
-              <thead>
-                <tr>
-                  <th>Group</th>
-                  <th>Products</th>
-                  <th>Reviews</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
+        <s-section padding="none">
+          {d.groups.length === 0 ? (
+            <Empty icon="box" title="No groups yet">
+              <p>Reviews show only on the product they were written for.</p>
+              {d.pro && !draft && <s-button onClick={() => setDraft({ id: "", name: "", products: [] })}>Create group</s-button>}
+            </Empty>
+          ) : (
+            <s-table>
+              <s-table-header-row>
+                <s-table-header listSlot="primary">Group</s-table-header>
+                <s-table-header>Products</s-table-header>
+                <s-table-header format="numeric">Reviews</s-table-header>
+                <s-table-header />
+              </s-table-header-row>
+              <s-table-body>
                 {d.groups.map((g) => (
-                  <tr key={g.id}>
-                    <td>
-                      <b>{g.name}</b>
-                    </td>
-                    <td>
+                  <s-table-row key={g.id}>
+                    <s-table-cell>
+                      <s-text type="strong">{g.name}</s-text>
+                    </s-table-cell>
+                    <s-table-cell>
                       {g.products
-                        .slice(0, 4)
+                        .slice(0, 3)
                         .map((p) => p.title)
                         .join(", ")}
-                      {g.products.length > 4 ? ` and ${g.products.length - 4} more` : ""}
-                    </td>
-                    <td>{g.reviews}</td>
-                    <td>
-                      <div className="bb-actions" style={{ justifyContent: "flex-end" }}>
+                      {g.products.length > 3 ? ` and ${g.products.length - 3} more` : ""}
+                    </s-table-cell>
+                    <s-table-cell>{g.reviews}</s-table-cell>
+                    <s-table-cell>
+                      <s-stack direction="inline" gap="small-200" justifyContent="end">
                         {d.pro && (
-                          <button type="button" className="bb-btn" onClick={() => setDraft({ id: g.id, name: g.name, products: g.products })}>
+                          <s-button variant="tertiary" onClick={() => setDraft({ id: g.id, name: g.name, products: g.products })}>
                             Edit
-                          </button>
+                          </s-button>
                         )}
                         <Form method="post">
                           <input type="hidden" name="intent" value="delete" />
                           <input type="hidden" name="id" value={g.id} />
-                          <button className="bb-btn" disabled={busy}>
+                          <s-button type="submit" variant="tertiary" tone="critical" disabled={busy}>
                             Delete
-                          </button>
+                          </s-button>
                         </Form>
-                      </div>
-                    </td>
-                  </tr>
+                      </s-stack>
+                    </s-table-cell>
+                  </s-table-row>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {!d.pro && d.groups.length > 0 && <p className="bb-note">Groups are paused on the Free plan: each product shows its own reviews.</p>}
-      </section>
+              </s-table-body>
+            </s-table>
+          )}
+          {!d.pro && d.groups.length > 0 && (
+            <div className="bb-card__foot">Groups are paused on the Free plan: each product shows its own reviews.</div>
+          )}
+        </s-section>
+      </div>
     </s-page>
   );
 }

@@ -7,22 +7,21 @@
 | `logo-mark.svg`, `logo-mark-512.png` | Logo mark alone (favicon, avatar, small spaces) |
 | `logo.svg`, `logo-1020.png` | Full logo with wordmark |
 
-## Colours (80/20)
+## Colours
 
-About 80% of any screen is white and soft neutrals; light green carries the brand; sky blue is a small accent.
+Neutral greys carry the page (the admin follows Shopify's own surfaces); Iris is the brand colour; amber is only for stars and the logo dot.
 
 | Role | Hex |
 | --- | --- |
-| White | `#FFFFFF` |
-| Surface | `#F6F9F7` |
-| Ink (headings) | `#0E1B14` |
-| Body text | `#3F4D45` |
-| Muted text | `#6B7A72` |
-| Border | `#E3EAE6` |
-| Green 50 (tints) | `#F0FAF4` |
-| Green 400 (logo light) | `#3CC47A` |
-| Green 500 (primary buttons, stars) | `#22A565` |
-| Green 600 (links, hover) | `#1A8A54` |
-| Blue 400 (accent) | `#38A6E8` |
+| Ink (headings) | `#0D0F1C` |
+| Body text | `#303030` |
+| Muted text | `#616161` |
+| Border | `#EBEBEB` |
+| Iris 50 (tints) | `#F3F2FF` |
+| Iris 400 (logo light) | `#8E80FF` |
+| Iris 500 (brand, charts) | `#6C5CF6` |
+| Iris 600 (links) | `#5844E0` |
+| Iris 700 (logo dark) | `#4634B8` |
+| Star amber | `#F5A524` |
 
 Font: Inter.

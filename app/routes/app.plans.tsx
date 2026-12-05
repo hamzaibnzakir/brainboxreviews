@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Form, useLoaderData, useNavigation } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
@@ -15,8 +16,9 @@ import {
   isPro,
 } from "../lib/plans";
 
+import { Icon } from "../components/brand";
+
 const ANNUAL_SAVING = Math.round((1 - PRO_ANNUAL_PRICE / (PRO_PRICE * 12)) * 100);
-import { Icon, PageHero } from "../components/brand";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session, billing } = await authenticate.admin(request);
@@ -54,111 +56,129 @@ export default function PlansPage() {
   const nav = useNavigation();
   const busy = nav.state !== "idle";
   const pro = isPro(plan);
+  const [yearly, setYearly] = useState(true);
+  const free = PLAN_FEATURES.free;
+  const paid = PLAN_FEATURES.pro;
 
   return (
     <s-page heading="Plans" inlineSize="large">
-      <PageHero
-        icon="card"
-        eyebrow="Plans & billing"
-        title="Every feature is free."
-        accent="Pro removes the watermark."
-        sub={`Pro starts with a ${PRO_TRIAL_DAYS}-day free trial. Billing goes through your Shopify invoice and you can cancel anytime.`}
-      />
-      <div className="bb-stack">
+      <div className="bb-page">
         {test && (
           <s-banner tone="info" heading="Test billing">
-            Charges are test charges on this server, so nobody is billed.
+            Charges on this server are test charges, so nobody is billed.
           </s-banner>
         )}
-        <div className="bb-pricing">
-          {(["free", "pro"] as const).map((key) => {
-            const p = PLAN_FEATURES[key];
-            const current = (key === "pro") === pro;
-            const isProCard = key === "pro";
-            return (
-              <section key={key} className={`bb-card bb-price bb-fade${isProCard ? " bb-price--featured" : ""}`}>
-                <div className="bb-price__name">
-                  <span>{p.label}</span>
-                  {current ? (
-                    <span className="bb-chip bb-chip--published">Current plan</span>
-                  ) : (
-                    isProCard && <span className="bb-chip bb-chip--blue">{PRO_TRIAL_DAYS} days free</span>
-                  )}
-                </div>
-                <div>
-                  <div className="bb-price__amount">
-                    {isProCard ? `$${PRO_PRICE}` : "$0"}
-                    <small> / month</small>
-                  </div>
-                  <div className="bb-price__note">
-                    {isProCard ? (
-                      <>
-                        or <b>${PRO_ANNUAL_MONTHLY}/month</b> billed yearly (${PRO_ANNUAL_PRICE}) <span className="bb-chip bb-chip--published">Save {ANNUAL_SAVING}%</span>
-                      </>
-                    ) : (
-                      p.price
-                    )}
-                  </div>
-                </div>
-                <ul className="bb-checks">
-                  {p.features.map((f) => (
-                    <li key={f}>
-                      <Icon name="check" />
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-                <div>
-                  {isProCard && !pro && (
-                    <div className="bb-stack bb-stack--tight">
-                      <Form method="post">
-                        <input type="hidden" name="intent" value="upgrade" />
-                        <input type="hidden" name="billing" value="annual" />
-                        <button type="submit" className="bb-btn bb-btn--primary bb-btn--block" disabled={busy}>
-                          Yearly: ${PRO_ANNUAL_MONTHLY}/month, billed ${PRO_ANNUAL_PRICE}/year <Icon name="arrow" />
-                        </button>
-                      </Form>
-                      <Form method="post">
-                        <input type="hidden" name="intent" value="upgrade" />
-                        <input type="hidden" name="billing" value="monthly" />
-                        <button type="submit" className="bb-btn bb-btn--block" disabled={busy}>
-                          Monthly: ${PRO_PRICE}/month
-                        </button>
-                      </Form>
-                    </div>
-                  )}
-                  {isProCard && pro && subscription && (
-                    <Form
-                      method="post"
-                      onSubmit={(e) => {
-                        if (!confirm("Cancel Pro? The BrainBox watermark comes back and emails drop to the free limit.")) e.preventDefault();
-                      }}
-                    >
-                      <input type="hidden" name="intent" value="cancel" />
-                      <button type="submit" className="bb-btn bb-btn--block" disabled={busy}>
-                        Cancel Pro
-                      </button>
-                    </Form>
-                  )}
-                  {!isProCard && (
-                    <button type="button" className="bb-btn bb-btn--block" disabled>
-                      {current ? "Your current plan" : "Included"}
-                    </button>
-                  )}
-                </div>
-              </section>
-            );
-          })}
+
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+          <div>
+            <h2 className="bb-card__title" style={{ fontSize: 16 }}>
+              {pro ? "You're on Pro" : "Free forever, Pro when you grow"}
+            </h2>
+            <p className="bb-card__sub">
+              Billed through your Shopify invoice. {PRO_TRIAL_DAYS}-day free trial, cancel anytime.
+            </p>
+          </div>
+          {!pro && (
+            <div className="bb-billing" role="group" aria-label="Billing period">
+              <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)}>
+                Monthly
+              </button>
+              <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)}>
+                Yearly <span className="bb-save">-{ANNUAL_SAVING}%</span>
+              </button>
+            </div>
+          )}
         </div>
-        <div className="bb-trust">
+
+        <div className="bb-plans">
+          <section className="bb-card bb-plan bb-fade">
+            <div className="bb-plan__name">
+              <span>{free.label}</span>
+              {!pro && <span className="bb-pill bb-pill--on">Current plan</span>}
+            </div>
+            <div>
+              <div className="bb-plan__price">
+                $0<small> / month</small>
+              </div>
+              <div className="bb-plan__note">Free forever, no card needed.</div>
+            </div>
+            <ul>
+              {free.features.map((f) => (
+                <li key={f}>
+                  <Icon name="check" />
+                  {f}
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="bb-cta" disabled style={{ boxShadow: "inset 0 0 0 1px #e3e3e3" }}>
+              {pro ? "Included in Pro" : "Your current plan"}
+            </button>
+          </section>
+
+          <section className="bb-upgrade bb-plan bb-plan--pro bb-fade">
+            <div className="bb-plan__name">
+              <span>
+                {paid.label} <span className="bb-pro" style={{ marginLeft: 6 }}>{PRO_TRIAL_DAYS} DAYS FREE</span>
+              </span>
+              {pro && <span className="bb-pill bb-pill--on">Current plan</span>}
+            </div>
+            <div>
+              <div className="bb-plan__price">
+                ${yearly && !pro ? PRO_ANNUAL_MONTHLY : PRO_PRICE}
+                <small> / month</small>
+              </div>
+              <div className="bb-plan__note">
+                {pro
+                  ? subscription?.name === PRO_ANNUAL_PLAN
+                    ? `Billed yearly ($${PRO_ANNUAL_PRICE})`
+                    : "Billed monthly"
+                  : yearly
+                    ? `$${PRO_ANNUAL_PRICE} billed once a year. Save ${ANNUAL_SAVING}%.`
+                    : `Or $${PRO_ANNUAL_MONTHLY}/month billed yearly.`}
+              </div>
+            </div>
+            <ul>
+              {paid.features.map((f) => (
+                <li key={f}>
+                  <Icon name="check" />
+                  {f}
+                </li>
+              ))}
+            </ul>
+            {!pro && (
+              <Form method="post">
+                <input type="hidden" name="intent" value="upgrade" />
+                <input type="hidden" name="billing" value={yearly ? "annual" : "monthly"} />
+                <button type="submit" className="bb-cta" disabled={busy}>
+                  Start {PRO_TRIAL_DAYS}-day free trial <Icon name="arrow" size={16} />
+                </button>
+              </Form>
+            )}
+            {pro && subscription && (
+              <Form
+                method="post"
+                onSubmit={(e) => {
+                  if (!confirm("Cancel Pro? The watermark comes back and emails drop to the free daily limit.")) e.preventDefault();
+                }}
+              >
+                <input type="hidden" name="intent" value="cancel" />
+                <button type="submit" className="bb-cta bb-cta--ghost" disabled={busy}>
+                  Cancel Pro
+                </button>
+              </Form>
+            )}
+          </section>
+        </div>
+
+        <div className="bb-trustrow">
           <span>
             <Icon name="lock" /> Billed securely by Shopify
           </span>
           <span>
-            <Icon name="shield" /> Cancel anytime
+            <Icon name="shield" /> Cancel anytime, no questions
           </span>
           <span>
-            <Icon name="check" /> No charge during the trial
+            <Icon name="check" /> Nothing charged during the trial
           </span>
         </div>
       </div>

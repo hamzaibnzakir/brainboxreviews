@@ -15,7 +15,7 @@ import { getSettings } from "../models/shop.server";
 import { detectSource, type ImportFilters } from "../lib/importers/types";
 import { numericId } from "../models/reviews.server";
 import { formatDate } from "../components/ui";
-import { Emblem, Icon, PageHero, type IconName } from "../components/brand";
+import { Card, Empty, Icon, Tile, type IconName } from "../components/brand";
 import { FREE_IMPORT_LIMIT, PRO_IMPORT_LIMIT, isPro } from "../lib/plans";
 import { CSV_COLUMN_GUIDE } from "../lib/importers/csv-sample";
 
@@ -142,6 +142,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 };
 
 type PickedProduct = { id: string; title: string; handle: string };
+const JOB_LABEL: Record<string, string> = { csv: "CSV file", extension: "Chrome extension", aliexpress: "AliExpress", amazon: "Amazon", temu: "Temu", other: "Store link" };
+type Method = "csv" | "link" | "bulk" | "extension";
 
 function FilterFields({ csv = false }: { csv?: boolean }) {
   return (
@@ -182,6 +184,7 @@ export default function ImportPage() {
   const [product, setProduct] = useState<PickedProduct | null>(null);
   const [exporting, setExporting] = useState(false);
   const [csvName, setCsvName] = useState("");
+  const [method, setMethod] = useState<Method>("csv");
   const busy = nav.state !== "idle";
   const running = d.jobs.some((j) => j.status === "queued" || j.status === "running");
 
@@ -222,304 +225,277 @@ export default function ImportPage() {
   };
 
 
+  const methods: Array<{ key: Method; icon: IconName; title: string; desc: string }> = [
+    { key: "csv", icon: "file", title: "Another review app", desc: "Judge.me, Loox, Yotpo… or a CSV" },
+    { key: "link", icon: "link", title: "Marketplace link", desc: "AliExpress, Amazon, Temu" },
+    { key: "bulk", icon: "layout", title: "Many links at once", desc: "Up to 200 products" },
+    { key: "extension", icon: "puzzle", title: "Chrome extension", desc: "Most reliable for marketplaces" },
+  ];
+
   return (
     <s-page heading="Import & export" inlineSize="large">
-      <PageHero icon="upload" eyebrow={"Import & export"} title={"Bring your reviews"} accent={"in seconds."} sub={"Switch from Judge.me or any review app, or import from AliExpress, Amazon and Temu. Imported reviews are never marked as verified buyers."} />
-
-      <section className="bb-card bb-switch bb-fade" id="switch">
-        <div className="bb-card__head">
-          <div>
-            <h2 className="bb-card__title">Switching from Judge.me? It takes about 5 minutes.</h2>
-            <p className="bb-card__sub">Free and unlimited. Ratings, text, photos, dates and your replies all come with you.</p>
-          </div>
-          <a href="#csv" className="bb-btn bb-btn--primary">
-            Upload the export <Icon name="arrow" />
-          </a>
-        </div>
-        <ol className="bb-switch__steps">
-          <li>
-            <b>Export from Judge.me.</b> In Judge.me, open Reviews and use Export to download all your reviews as a CSV file.
-          </li>
-          <li>
-            <b>Upload it below.</b> BrainBox recognises the Judge.me columns automatically and skips reviews you already have, so you can
-            import again safely.
-          </li>
-          <li>
-            <b>Add BrainBox to your theme.</b> In Online Store &gt; Themes &gt; Customize, add the BrainBox blocks where the Judge.me ones were and
-            turn on the BrainBox app embed.
-          </li>
-          <li>
-            <b>Then remove Judge.me.</b> Turn off its app embed and blocks before uninstalling. Your star ratings in Google keep working: BrainBox
-            writes Shopify&apos;s standard product rating fields.
-          </li>
-        </ol>
-        <p className="bb-note">
-          Loox, Yotpo, Stamped, Ali Reviews, Opinew and Shopify Product Reviews exports work the same way.
-        </p>
-      </section>
-      <div className="bb-methods bb-fade">
-        {[
-          { href: "#link", icon: "external", title: "Marketplace link", desc: "AliExpress, Amazon, Temu or any store" },
-          { href: "#bulk", icon: "layout", title: "Many links at once", desc: "Up to 200 products in one go" },
-          { href: "#csv", icon: "upload", title: "CSV file", desc: "Other review apps or our sample file" },
-          { href: "#extension", icon: "box", title: "Chrome extension", desc: "Most reliable for marketplaces" },
-        ].map((m) => (
-          <a key={m.href} href={m.href} className="bb-method">
-            <Emblem name={m.icon as IconName} />
-            <span>
-              <b>{m.title}</b>
-              <span>{m.desc}</span>
-            </span>
-          </a>
-        ))}
-      </div>
-      {result && "problems" in result && result.problems && result.problems.length > 0 && (
-        <s-banner tone="warning" heading="Some rows or links were skipped">
-          <s-unordered-list>
-            {result.problems.map((p: string) => (
-              <s-list-item key={p}>{p}</s-list-item>
+      <s-button slot="secondary-actions" disabled={exporting} onClick={() => download("/app/export?type=reviews", "brainbox-reviews.csv")}>
+        Export reviews
+      </s-button>
+      <s-button slot="secondary-actions" disabled={exporting} onClick={() => download("/app/export?type=questions", "brainbox-questions.csv")}>
+        Export questions
+      </s-button>
+      <div className="bb-page">
+        <Card title="Import reviews" sub="Imported reviews keep their dates and photos, and are never marked as verified buyers.">
+          <div className="bb-tiles" role="group" aria-label="Import method">
+            {methods.map((m) => (
+              <button key={m.key} type="button" className="bb-choice" aria-pressed={method === m.key} onClick={() => setMethod(m.key)}>
+                <Tile name={m.icon} />
+                <span>
+                  <b>{m.title}</b>
+                  <span>{m.desc}</span>
+                </span>
+              </button>
             ))}
-          </s-unordered-list>
-        </s-banner>
-      )}
-
-      <div id="link" />
-      <s-section heading="Import from AliExpress, Amazon, Temu or any store">
-        <Form method="post">
-          <input type="hidden" name="intent" value="link" />
-          <input type="hidden" name="productId" value={product?.id ?? ""} />
-          <input type="hidden" name="productTitle" value={product?.title ?? ""} />
-          <input type="hidden" name="productHandle" value={product?.handle ?? ""} />
-          <s-stack direction="block" gap="base">
-            <s-url-field
-              label="Product link"
-              name="url"
-              placeholder="https://www.aliexpress.com/item/1005001234567890.html"
-            />
-            <s-stack direction="inline" gap="base" alignItems="center">
-              <s-button onClick={pick}>{product ? "Change product" : "Choose your product"}</s-button>
-              {product ? <s-text>Reviews go to: {product.title}</s-text> : <s-text color="subdued">Which of your products gets these reviews?</s-text>}
-            </s-stack>
-            <FilterFields />
-            <s-paragraph>
-              <s-text color="subdued">
-                {d.pro
-                  ? `Up to ${PRO_IMPORT_LIMIT.toLocaleString("en-US")} reviews per import. `
-                  : `Free plan: up to ${FREE_IMPORT_LIMIT} marketplace reviews per product (Pro: ${PRO_IMPORT_LIMIT.toLocaleString("en-US")}). CSV imports are unlimited on every plan. `}
-                Imported reviews never get a Verified buyer badge. If a
-                marketplace blocks the import, use the Chrome extension below. It imports from the page open in
-                your browser and works for Temu too.
-              </s-text>
-            </s-paragraph>
-            <s-stack direction="inline" gap="base">
-              <s-button type="submit" variant="primary" disabled={busy}>
-                Import reviews
-              </s-button>
-            </s-stack>
-          </s-stack>
-        </Form>
-      </s-section>
-
-      <div id="bulk" />
-      <s-section heading="Bulk import from many links">
-        <Form method="post">
-          <input type="hidden" name="intent" value="bulk" />
-          <s-stack direction="block" gap="base">
-            <s-text-area
-              label="One link per line, followed by your product's handle"
-              name="lines"
-              rows={5}
-              placeholder={"https://www.aliexpress.com/item/1005001234567890.html, blue-hoodie\nhttps://www.amazon.com/dp/B0ABC12345, red-mug"}
-              details="The handle is the end of your product URL: yourstore.com/products/blue-hoodie → blue-hoodie. Up to 200 lines."
-            />
-            <FilterFields />
-            <s-stack direction="inline" gap="base">
-              <s-button type="submit" disabled={busy}>
-                Queue imports
-              </s-button>
-            </s-stack>
-          </s-stack>
-        </Form>
-      </s-section>
-
-      <div id="csv" className="bb-card bb-fade" style={{ marginBottom: 16 }}>
-        <div className="bb-card__head">
-          <div>
-            <h2 className="bb-card__title">Import a CSV file</h2>
-            <p className="bb-card__sub">Unlimited and free. Works with exports from other review apps, or with our sample file.</p>
           </div>
-          <button type="button" className="bb-btn" disabled={exporting} onClick={() => download("/app/export?type=sample", "brainbox-reviews-sample.csv")}>
-            <Icon name="download" /> Download sample CSV
-          </button>
-        </div>
+        </Card>
 
-        <ol className="bb-flow">
-          <li>
-            <span className="bb-flow__num">1</span>
-            <div>
-              <b>Download the sample</b>
-              <span>It already uses your product handles, with three example reviews.</span>
-            </div>
-          </li>
-          <li>
-            <span className="bb-flow__num">2</span>
-            <div>
-              <b>Fill it in</b>
-              <span>Open it in Excel, Numbers or Google Sheets. One review per row, then save as CSV.</span>
-            </div>
-          </li>
-          <li>
-            <span className="bb-flow__num">3</span>
-            <div>
-              <b>Upload it below</b>
-              <span>Reviews are matched to products by handle or product ID.</span>
-            </div>
-          </li>
-        </ol>
-
-        <details className="bb-guide">
-          <summary>
-            <Icon name="layout" /> Column guide
-          </summary>
-          <div className="bb-table-wrap">
-            <table className="bb-table">
-              <thead>
-                <tr>
-                  <th>Column</th>
-                  <th>Required</th>
-                  <th>Example</th>
-                  <th>Notes</th>
-                </tr>
-              </thead>
-              <tbody>
-                {CSV_COLUMN_GUIDE.map((c) => (
-                  <tr key={c.column}>
-                    <td>
-                      <code>{c.column}</code>
-                    </td>
-                    <td>
-                      <span className={`bb-chip ${c.required.startsWith("Yes") ? "bb-chip--published" : "bb-chip--neutral"}`}>{c.required}</span>
-                    </td>
-                    <td className="bb-table__ex">{c.example}</td>
-                    <td>{c.notes}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="bb-card__sub" style={{ marginTop: 10 }}>
-            Coming from Judge.me, Loox, Yotpo, Stamped, Ali Reviews, Opinew or Shopify Product Reviews? Upload their export as-is;
-            the columns are recognised automatically.
-          </p>
-        </details>
-
-        <Form method="post" encType="multipart/form-data">
-          <input type="hidden" name="intent" value="csv" />
-          <label className="bb-drop">
-            <Icon name="upload" size={22} />
-            <span className="bb-drop__title">{csvName || "Choose a CSV file"}</span>
-            <span className="bb-drop__hint">{csvName ? "Ready to import" : ".csv up to 25 MB"}</span>
-            <input type="file" name="file" accept=".csv,text/csv" required onChange={(e) => setCsvName(e.currentTarget.files?.[0]?.name ?? "")} />
-          </label>
-          <div style={{ margin: "16px 0" }}>
-            <FilterFields csv />
-          </div>
-          <button type="submit" className="bb-btn bb-btn--primary" disabled={busy}>
-            {busy && nav.formData?.get("intent") === "csv" ? "Importing…" : "Upload and import"}
-          </button>
-        </Form>
-      </div>
-
-      <div id="extension" />
-      <s-section heading="BrainBox Chrome extension">
-        <s-stack direction="block" gap="base">
-          <s-paragraph>
-            Import reviews from the product page open in your browser: AliExpress, Amazon, Temu and most stores.
-            This is the most reliable way to import, because marketplaces often block servers.
-          </s-paragraph>
-          <s-ordered-list>
-            <s-list-item>
-              <s-link href="/brainbox-extension.zip" target="_blank">Download the extension</s-link> and unzip it.
-            </s-list-item>
-            <s-list-item>
-              In Chrome open <s-text type="strong">chrome://extensions</s-text>, turn on Developer mode, click
-              Load unpacked and choose the unzipped folder.
-            </s-list-item>
-            <s-list-item>
-              Open the extension, paste the app address <s-text type="strong">{d.appUrl}</s-text> and the
-              connection key below.
-            </s-list-item>
-            <s-list-item>Open a product on AliExpress, Amazon or Temu and click Import to BrainBox.</s-list-item>
-          </s-ordered-list>
-          {result && "key" in result && result.key ? (
-            <s-banner tone="success" heading="Your connection key (shown only once)">
-              <s-text type="strong">{result.key}</s-text>
-              <s-paragraph>Copy it into the extension now. Creating a new key disconnects the old one.</s-paragraph>
-            </s-banner>
-          ) : (
-            d.keyHint && <s-text color="subdued">A key ending in …{d.keyHint} is active.</s-text>
-          )}
-          <Form method="post">
-            <input type="hidden" name="intent" value="extensionKey" />
-            <s-button type="submit" disabled={busy}>
-              {d.keyHint ? "Create a new connection key" : "Create connection key"}
-            </s-button>
-          </Form>
-        </s-stack>
-      </s-section>
-
-      <s-section heading="Export">
-        <s-stack direction="inline" gap="base">
-          <s-button disabled={exporting} onClick={() => download("/app/export?type=reviews", "brainbox-reviews.csv")}>
-            Export reviews (CSV)
-          </s-button>
-          <s-button disabled={exporting} onClick={() => download("/app/export?type=questions", "brainbox-questions.csv")}>
-            Export questions (CSV)
-          </s-button>
-        </s-stack>
-      </s-section>
-
-      <s-section heading="Import history">
-        {d.jobs.length === 0 ? (
-          <s-paragraph>No imports yet.</s-paragraph>
-        ) : (
-          <s-table>
-            <s-table-header-row>
-              <s-table-header listSlot="primary">Source</s-table-header>
-              <s-table-header>Product</s-table-header>
-              <s-table-header>Result</s-table-header>
-              <s-table-header>Date</s-table-header>
-            </s-table-header-row>
-            <s-table-body>
-              {d.jobs.map((j) => (
-                <s-table-row key={j.id}>
-                  <s-table-cell>
-                    <s-stack direction="block" gap="small-100">
-                      <s-text>{j.type === "csv" ? "CSV file" : j.type === "extension" ? "Chrome extension" : j.type}</s-text>
-                      {j.url && <s-text color="subdued">{j.url.slice(0, 60)}</s-text>}
-                    </s-stack>
-                  </s-table-cell>
-                  <s-table-cell>{j.product ?? "Matched by handle"}</s-table-cell>
-                  <s-table-cell>
-                    <s-stack direction="block" gap="small-100">
-                      <s-badge tone={j.status === "done" ? "success" : j.status === "failed" ? "critical" : "info"}>
-                        {j.status === "queued" ? "Waiting" : j.status === "running" ? "Importing" : j.status === "done" ? "Done" : "Failed"}
-                      </s-badge>
-                      {j.status === "done" && (
-                        <s-text>
-                          {j.imported} imported, {j.skipped} skipped
-                        </s-text>
-                      )}
-                      {j.error && <s-text tone={j.status === "failed" ? "critical" : "neutral"}>{j.error}</s-text>}
-                    </s-stack>
-                  </s-table-cell>
-                  <s-table-cell>{formatDate(j.createdAt)}</s-table-cell>
-                </s-table-row>
+        {result && "problems" in result && result.problems && result.problems.length > 0 && (
+          <s-banner tone="warning" heading="Some rows or links were skipped">
+            <s-unordered-list>
+              {result.problems.map((p: string) => (
+                <s-list-item key={p}>{p}</s-list-item>
               ))}
-            </s-table-body>
-          </s-table>
+            </s-unordered-list>
+          </s-banner>
         )}
-      </s-section>
+
+        {method === "csv" && (
+          <div className="bb-layout bb-fade">
+            <Card
+              title="Upload a CSV file"
+              sub="Unlimited and free on every plan. Columns from other review apps are recognised automatically."
+              action={
+                <s-button icon="download" disabled={exporting} onClick={() => download("/app/export?type=sample", "brainbox-reviews-sample.csv")}>
+                  Sample CSV
+                </s-button>
+              }
+            >
+              <Form method="post" encType="multipart/form-data">
+                <input type="hidden" name="intent" value="csv" />
+                <s-stack direction="block" gap="base">
+                  <label className="bb-drop">
+                    <Icon name="upload" />
+                    <span className="bb-drop__title">{csvName || "Choose a CSV file or drop it here"}</span>
+                    <span className="bb-drop__hint">{csvName ? "Ready to import" : ".csv up to 25 MB"}</span>
+                    <input type="file" name="file" accept=".csv,text/csv" required onChange={(e) => setCsvName(e.currentTarget.files?.[0]?.name ?? "")} />
+                  </label>
+                  <FilterFields csv />
+                  <div>
+                    <s-button type="submit" variant="primary" disabled={busy}>
+                      {busy && nav.formData?.get("intent") === "csv" ? "Importing…" : "Import reviews"}
+                    </s-button>
+                  </div>
+                  <details className="bb-details">
+                    <summary>Column guide for your own CSV</summary>
+                    <div className="bb-table-wrap">
+                      <table className="bb-table">
+                        <thead>
+                          <tr>
+                            <th>Column</th>
+                            <th>Required</th>
+                            <th>Example</th>
+                            <th>Notes</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {CSV_COLUMN_GUIDE.map((c) => (
+                            <tr key={c.column}>
+                              <td>
+                                <code>{c.column}</code>
+                              </td>
+                              <td>{c.required}</td>
+                              <td>{c.example}</td>
+                              <td>{c.notes}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </details>
+                </s-stack>
+              </Form>
+            </Card>
+
+            <Card title="Switching from Judge.me?" sub="About 5 minutes. Ratings, text, photos, dates and replies all come with you.">
+              <ol className="bb-steps">
+                <li>
+                  <span>
+                    <b>Export from Judge.me.</b> In Judge.me open Reviews and use Export to download a CSV.
+                  </span>
+                </li>
+                <li>
+                  <span>
+                    <b>Upload it here.</b> Reviews you already have are skipped, so importing twice is safe.
+                  </span>
+                </li>
+                <li>
+                  <span>
+                    <b>Add BrainBox to your theme</b> where the Judge.me blocks were, and turn on the app embed.
+                  </span>
+                </li>
+                <li>
+                  <span>
+                    <b>Remove Judge.me.</b> Your Google stars keep working: BrainBox writes Shopify&apos;s standard rating fields.
+                  </span>
+                </li>
+              </ol>
+              <hr className="bb-divider" />
+              <p className="bb-note">Loox, Yotpo, Stamped, Ali Reviews, Opinew and Shopify Product Reviews exports work the same way.</p>
+            </Card>
+          </div>
+        )}
+
+        {method === "link" && (
+          <Card title="Import from a product link" sub="AliExpress, Amazon, Temu or most other stores." className="bb-fade">
+            <Form method="post">
+              <input type="hidden" name="intent" value="link" />
+              <input type="hidden" name="productId" value={product?.id ?? ""} />
+              <input type="hidden" name="productTitle" value={product?.title ?? ""} />
+              <input type="hidden" name="productHandle" value={product?.handle ?? ""} />
+              <s-stack direction="block" gap="base">
+                <s-url-field label="Product link" name="url" placeholder="https://www.aliexpress.com/item/1005001234567890.html" />
+                <s-stack direction="inline" gap="base" alignItems="center">
+                  <s-button icon="product" onClick={pick}>
+                    {product ? "Change product" : "Choose your product"}
+                  </s-button>
+                  {product ? <s-text>Reviews go to: {product.title}</s-text> : <s-text color="subdued">Which of your products gets these reviews?</s-text>}
+                </s-stack>
+                <FilterFields />
+                <s-text color="subdued">
+                  {d.pro
+                    ? `Up to ${PRO_IMPORT_LIMIT.toLocaleString("en-US")} reviews per import. `
+                    : `Free plan: up to ${FREE_IMPORT_LIMIT} marketplace reviews per product (Pro: ${PRO_IMPORT_LIMIT.toLocaleString("en-US")}). `}
+                  If a marketplace blocks the import, use the Chrome extension.
+                </s-text>
+                <div>
+                  <s-button type="submit" variant="primary" disabled={busy}>
+                    Import reviews
+                  </s-button>
+                </div>
+              </s-stack>
+            </Form>
+          </Card>
+        )}
+
+        {method === "bulk" && (
+          <Card title="Import from many links" sub="Each line: a marketplace link, then your product's handle." className="bb-fade">
+            <Form method="post">
+              <input type="hidden" name="intent" value="bulk" />
+              <s-stack direction="block" gap="base">
+                <s-text-area
+                  label="Links and handles"
+                  name="lines"
+                  rows={6}
+                  placeholder={"https://www.aliexpress.com/item/1005001234567890.html, blue-hoodie\nhttps://www.amazon.com/dp/B0ABC12345, red-mug"}
+                  details="The handle is the end of your product URL: yourstore.com/products/blue-hoodie is blue-hoodie. Up to 200 lines."
+                />
+                <FilterFields />
+                <div>
+                  <s-button type="submit" variant="primary" disabled={busy}>
+                    Queue imports
+                  </s-button>
+                </div>
+              </s-stack>
+            </Form>
+          </Card>
+        )}
+
+        {method === "extension" && (
+          <Card title="BrainBox Chrome extension" sub="Imports from the product page open in your browser. Marketplaces often block servers, never your browser." className="bb-fade">
+            <s-stack direction="block" gap="base">
+              <ol className="bb-steps">
+                <li>
+                  <span>
+                    <s-link href="/brainbox-extension.zip" target="_blank">
+                      Download the extension
+                    </s-link>{" "}
+                    and unzip it.
+                  </span>
+                </li>
+                <li>
+                  <span>
+                    In Chrome open <b>chrome://extensions</b>, turn on Developer mode, click Load unpacked and choose the folder.
+                  </span>
+                </li>
+                <li>
+                  <span>
+                    Open the extension and paste the app address <b>{d.appUrl}</b> and the connection key below.
+                  </span>
+                </li>
+                <li>
+                  <span>Open a product on AliExpress, Amazon or Temu and click Import to BrainBox.</span>
+                </li>
+              </ol>
+              {result && "key" in result && result.key ? (
+                <s-banner tone="success" heading="Your connection key (shown only once)">
+                  <div className="bb-copy" style={{ marginTop: 6 }}>
+                    <code>{result.key}</code>
+                  </div>
+                  <s-paragraph>Copy it into the extension now. Creating a new key disconnects the old one.</s-paragraph>
+                </s-banner>
+              ) : (
+                d.keyHint && <s-text color="subdued">A key ending in …{d.keyHint} is active.</s-text>
+              )}
+              <Form method="post">
+                <input type="hidden" name="intent" value="extensionKey" />
+                <s-button type="submit" icon="key" disabled={busy}>
+                  {d.keyHint ? "Create a new connection key" : "Create connection key"}
+                </s-button>
+              </Form>
+            </s-stack>
+          </Card>
+        )}
+
+        <s-section padding="none" heading="Import history">
+          {d.jobs.length === 0 ? (
+            <Empty icon="upload" title="No imports yet">
+              <p>Your imports and their results show up here.</p>
+            </Empty>
+          ) : (
+            <s-table>
+              <s-table-header-row>
+                <s-table-header listSlot="primary">Source</s-table-header>
+                <s-table-header>Product</s-table-header>
+                <s-table-header>Result</s-table-header>
+                <s-table-header>Date</s-table-header>
+              </s-table-header-row>
+              <s-table-body>
+                {d.jobs.map((j) => (
+                  <s-table-row key={j.id}>
+                    <s-table-cell>
+                      <s-stack direction="block" gap="small-100">
+                        <s-text>{JOB_LABEL[j.type] ?? j.type}</s-text>
+                        {j.url && <s-text color="subdued">{j.url.slice(0, 60)}</s-text>}
+                      </s-stack>
+                    </s-table-cell>
+                    <s-table-cell>{j.product ?? "Matched by handle"}</s-table-cell>
+                    <s-table-cell>
+                      <s-stack direction="block" gap="small-100">
+                        <s-badge tone={j.status === "done" ? "success" : j.status === "failed" ? "critical" : "info"}>
+                          {j.status === "queued" ? "Waiting" : j.status === "running" ? "Importing" : j.status === "done" ? "Done" : "Failed"}
+                        </s-badge>
+                        {j.status === "done" && (
+                          <s-text>
+                            {j.imported} imported, {j.skipped} skipped
+                          </s-text>
+                        )}
+                        {j.error && <s-text tone={j.status === "failed" ? "critical" : "neutral"}>{j.error}</s-text>}
+                      </s-stack>
+                    </s-table-cell>
+                    <s-table-cell>{formatDate(j.createdAt)}</s-table-cell>
+                  </s-table-row>
+                ))}
+              </s-table-body>
+            </s-table>
+          )}
+        </s-section>
+      </div>
     </s-page>
   );
 }

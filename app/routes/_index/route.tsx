@@ -43,13 +43,13 @@ export default function Index() {
     <main className={styles.page}>
       <div className={styles.card}>
         <Logo size={40} />
-        <h1 className={styles.heading}>Product reviews for Shopify, with every feature free.</h1>
+        <h1 className={styles.heading}>Product reviews for Shopify, with a generous free plan.</h1>
         <p className={styles.text}>
           Collect photo and video reviews, import from AliExpress, Amazon and Temu, and show star ratings in Google.
         </p>
         <ul className={styles.list}>
           <li>
-            <Icon name="check" /> Unlimited reviews and imports
+            <Icon name="check" /> Unlimited reviews and CSV imports
           </li>
           <li>
             <Icon name="check" /> Review request emails and rewards

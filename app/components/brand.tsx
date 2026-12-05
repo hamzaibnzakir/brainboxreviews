@@ -25,13 +25,13 @@ export function LogoMark({ size = 32 }: { size?: number }) {
     <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
       <defs>
         <linearGradient id="bb-logo-g" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#3CC47A" />
-          <stop offset="1" stopColor="#17895A" />
+          <stop offset="0" stopColor="#8E80FF" />
+          <stop offset="1" stopColor="#4634B8" />
         </linearGradient>
       </defs>
       <path d={BUBBLE} fill="url(#bb-logo-g)" />
       <path d={STAR} fill="#fff" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />
-      <circle cx="50.5" cy="13.5" r="4.2" fill="#38A6E8" stroke="#fff" strokeWidth="2" />
+      <circle cx="50.5" cy="13.5" r="4.2" fill="#F5A524" stroke="#fff" strokeWidth="2" />
     </svg>
   );
 }
@@ -154,6 +154,35 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M3 10h18M7 15h3" />
     </>
   ),
+  alert: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5v5M12 16h.01" />
+    </>
+  ),
+  question: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7M12 16.6h.01" />
+    </>
+  ),
+  chevron: <path d="M9.5 6l6 6-6 6" />,
+  x: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  bolt: <path d="M13 3L5 13.5h6L10 21l8-10.5h-6z" />,
+  link: (
+    <>
+      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+      <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+    </>
+  ),
+  file: (
+    <>
+      <path d="M6 3.5h8l4 4V20a.5.5 0 0 1-.5.5h-11A.5.5 0 0 1 6 20z" />
+      <path d="M14 3.5V8h4M9 13h6M9 16.5h6" />
+    </>
+  ),
+  puzzle: <path d="M9 4.5a2 2 0 0 1 4 0V6h4v4h-1.5a2 2 0 0 0 0 4H17v4.5H13V17a2 2 0 0 0-4 0v1.5H5V14h1.5a2 2 0 0 0 0-4H5V6h4z" />,
   lock: (
     <>
       <rect x="5" y="10.5" width="14" height="9.5" rx="2" />
@@ -172,87 +201,97 @@ export function Icon({ name, size }: { name: IconName; size?: number }) {
   );
 }
 
-export function Emblem({ name, tone = "green" }: { name: IconName; tone?: "green" | "blue" }) {
-  return (
-    <span className={`bb-emblem${tone === "blue" ? " bb-emblem--blue" : ""}`}>
-      <Icon name={name} />
-    </span>
-  );
-}
-
 /* ---------------- Stars ---------------- */
 
 const STAR_24 = "M12 2.8l2.85 5.95 6.5.85-4.75 4.5 1.2 6.45L12 17.4l-5.8 3.15 1.2-6.45-4.75-4.5 6.5-.85z";
 
-export function Stars({ rating, size = "sm", color = "#22A565" }: { rating: number; size?: "sm" | "lg" | "xs"; color?: string }) {
+export function Stars({ rating, size = "sm", color = "#F5A524" }: { rating: number; size?: "sm" | "lg"; color?: string }) {
   const full = Math.round(rating);
   return (
-    <span className={size === "xs" ? "mk-stars" : `bb-stars${size === "lg" ? " bb-stars--lg" : ""}`} aria-label={`${rating} out of 5 stars`}>
+    <span className={`bb-stars${size === "lg" ? " bb-stars--lg" : ""}`} role="img" aria-label={`${rating} out of 5 stars`}>
       {[0, 1, 2, 3, 4].map((i) => (
         <svg key={i} viewBox="0 0 24 24" aria-hidden="true">
-          <path d={STAR_24} fill={i < full ? color : "#DCE4DF"} />
+          <path d={STAR_24} fill={i < full ? color : "#E3E3E3"} />
         </svg>
       ))}
     </span>
   );
 }
 
-/* ---------------- Page header ---------------- */
+/* ---------------- Building blocks ---------------- */
 
-export function PageHero({
-  eyebrow,
+/** A card that matches Polaris sections, with an optional header row and action. */
+export function Card({
   title,
-  accent,
   sub,
-  icon = "star",
+  action,
+  flush,
+  className = "",
   children,
+  id,
 }: {
-  eyebrow: string;
-  title: string;
-  accent?: string;
+  title?: ReactNode;
   sub?: ReactNode;
-  icon?: IconName;
+  action?: ReactNode;
+  flush?: boolean;
+  className?: string;
   children?: ReactNode;
+  id?: string;
 }) {
   return (
-    <div className="bb-header bb-fade" style={{ marginBottom: 16 }}>
-      <div className="bb-header__main">
-        <Emblem name={icon} />
-        <div style={{ minWidth: 0 }}>
-          <div className="bb-eyebrow">{eyebrow}</div>
-          <h1 className="bb-title">
-            {title} {accent && <em>{accent}</em>}
-          </h1>
-          {sub && <p className="bb-sub">{sub}</p>}
+    <section id={id} className={`bb-card${flush ? " bb-card--flush" : ""} ${className}`.trim()}>
+      {(title || action) && (
+        <div className="bb-card__head">
+          <div style={{ minWidth: 0 }}>
+            {title && <h2 className="bb-card__title">{title}</h2>}
+            {sub && <p className="bb-card__sub">{sub}</p>}
+          </div>
+          {action}
         </div>
-      </div>
-      {children && <div className="bb-actions">{children}</div>}
+      )}
+      {children}
+    </section>
+  );
+}
+
+export function Tile({ name, tone, size }: { name: IconName; tone?: "warn" | "info" | "ok" | "grey"; size?: "lg" }) {
+  return (
+    <span className={`bb-tile${tone ? ` bb-tile--${tone}` : ""}${size ? " bb-tile--lg" : ""}`}>
+      <Icon name={name} />
+    </span>
+  );
+}
+
+export function Empty({ icon, title, children }: { icon: IconName; title: string; children?: ReactNode }) {
+  return (
+    <div className="bb-empty">
+      <Tile name={icon} size="lg" />
+      <b>{title}</b>
+      {children}
     </div>
   );
 }
 
-export function Kpi({
-  icon,
-  label,
-  value,
-  hint,
-  tone = "green",
-}: {
-  icon: IconName;
-  label: string;
-  value: string;
-  hint?: string;
-  tone?: "green" | "blue";
-}) {
+/** Settings-style row: what it is on the left, the controls on the right. */
+export function Annotated({ title, sub, badge, id, children }: { title: string; sub: ReactNode; badge?: ReactNode; id?: string; children: ReactNode }) {
   return (
-    <div className="bb-kpi">
-      <Emblem name={icon} tone={tone} />
-      <div className="bb-kpi__body">
-        <span className="bb-kpi__label">{label}</span>
-        <span className="bb-kpi__value">{value}</span>
-        {hint && <span className="bb-kpi__hint">{hint}</span>}
+    <div className="bb-annotated" id={id}>
+      <div className="bb-annotated__intro">
+        <h2>
+          {title} {badge}
+        </h2>
+        <p>{sub}</p>
       </div>
+      <div className="bb-annotated__body">{children}</div>
     </div>
+  );
+}
+
+export function StarIcon({ color = "#F5A524" }: { color?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d={STAR_24} fill={color} />
+    </svg>
   );
 }
 
@@ -276,186 +315,5 @@ export function ExternalLink({ href, className, children }: { href: string; clas
     <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
       {children}
     </a>
-  );
-}
-
-/* ---------------- Storefront mockups ---------------- */
-
-function Browser({ children }: { children: ReactNode }) {
-  return (
-    <div className="mk">
-      <div className="mk__bar">
-        <i />
-        <i />
-        <i />
-      </div>
-      <div className="mk__body">{children}</div>
-    </div>
-  );
-}
-
-const L = ({ w, dark }: { w: string; dark?: boolean }) => <div className={`mk-line${dark ? " mk-line--dark" : ""}`} style={{ width: w }} />;
-
-export function MockSearch() {
-  return (
-    <Browser>
-      <div className="mk-g-url">yourstore.com › products › linen-shirt</div>
-      <div className="mk-g-title">Linen Overshirt – Your Store</div>
-      <div className="mk-hl" style={{ display: "flex", alignItems: "center", gap: 4, padding: "2px 3px" }}>
-        <Stars rating={5} size="xs" color="#F5A623" />
-        <span className="mk-txt">Rating: 4.8 · 128 reviews</span>
-      </div>
-      <L w="95%" />
-      <L w="70%" />
-    </Browser>
-  );
-}
-
-export function MockReviews() {
-  return (
-    <Browser>
-      <div style={{ display: "grid", gridTemplateColumns: "38% 1fr", gap: 6 }}>
-        <div className="mk-img" style={{ height: 34 }} />
-        <div style={{ display: "grid", gap: 4, alignContent: "start" }}>
-          <L w="85%" dark />
-          <L w="45%" />
-          <L w="60%" />
-        </div>
-      </div>
-      <div className="mk-hl" style={{ padding: 4, display: "grid", gap: 3 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-          <span className="mk-txt">
-            <b>4.8</b>
-          </span>
-          <Stars rating={5} size="xs" />
-          <span className="mk-txt">128 reviews</span>
-        </div>
-        <L w="90%" />
-        <L w="75%" />
-      </div>
-    </Browser>
-  );
-}
-
-export function MockBadge() {
-  return (
-    <Browser>
-      <div style={{ display: "grid", gridTemplateColumns: "42% 1fr", gap: 6 }}>
-        <div className="mk-img" style={{ height: 58 }} />
-        <div style={{ display: "grid", gap: 4, alignContent: "start" }}>
-          <div className="mk-txt">
-            <b>Linen Overshirt</b>
-          </div>
-          <div className="mk-hl" style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 3px", width: "fit-content" }}>
-            <Stars rating={5} size="xs" />
-            <span className="mk-txt">(128)</span>
-          </div>
-          <div className="mk-txt">
-            <b>$49.00</b>
-          </div>
-          <div style={{ height: 9, borderRadius: 3, background: "#22A565", width: "80%" }} />
-        </div>
-      </div>
-    </Browser>
-  );
-}
-
-export function MockQa() {
-  return (
-    <Browser>
-      <div className="mk-txt">
-        <b>Questions &amp; answers</b>
-      </div>
-      <div className="mk-hl" style={{ padding: 4, display: "grid", gap: 4 }}>
-        <div className="mk-card">
-          <div className="mk-txt">
-            <b>Q:</b> Does it run true to size?
-          </div>
-          <div className="mk-txt" style={{ color: "#1A8A54" }}>
-            <b style={{ color: "#1A8A54" }}>A:</b> Yes, order your usual size.
-          </div>
-        </div>
-        <div className="mk-card">
-          <L w="70%" dark />
-          <L w="50%" />
-        </div>
-      </div>
-    </Browser>
-  );
-}
-
-export function MockCarousel() {
-  return (
-    <Browser>
-      <L w="40%" dark />
-      <div className="mk-hl" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 4, padding: 4 }}>
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="mk-card">
-            <Stars rating={5} size="xs" />
-            <L w="90%" />
-            <L w="65%" />
-          </div>
-        ))}
-      </div>
-      <L w="100%" />
-    </Browser>
-  );
-}
-
-export function MockAddProduct() {
-  return (
-    <Browser>
-      <div className="mk-txt">
-        <b>Add product</b>
-      </div>
-      <div className="mk-hl" style={{ padding: 4, display: "grid", gap: 4 }}>
-        <L w="80%" dark />
-        <div className="mk-img" style={{ height: 22 }} />
-        <L w="40%" />
-      </div>
-      <div style={{ height: 9, borderRadius: 3, background: "#22A565", width: "34%", justifySelf: "end" }} />
-    </Browser>
-  );
-}
-
-export function MockImport() {
-  return (
-    <Browser>
-      <div className="mk-txt">
-        <b>Import reviews</b>
-      </div>
-      <div className="mk-hl" style={{ padding: 4, display: "grid", gap: 3 }}>
-        {[5, 5, 4].map((r, i) => (
-          <div key={i} style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: 4, alignItems: "center" }}>
-            <Stars rating={r} size="xs" />
-            <L w={`${90 - i * 15}%`} />
-          </div>
-        ))}
-      </div>
-      <div style={{ display: "flex", gap: 3 }}>
-        {["CSV", "AliExpress", "Amazon"].map((t) => (
-          <span key={t} className="mk-txt" style={{ border: "1px solid #E3EAE6", borderRadius: 3, padding: "1px 3px" }}>
-            {t}
-          </span>
-        ))}
-      </div>
-    </Browser>
-  );
-}
-
-export function MockReward() {
-  return (
-    <Browser>
-      <div className="mk-txt">
-        <b>Thanks for your photo review!</b>
-      </div>
-      <div className="mk-hl" style={{ padding: 5, display: "grid", gap: 3, justifyItems: "center" }}>
-        <span className="mk-txt">Here is 10% off your next order</span>
-        <span className="mk-txt" style={{ fontWeight: 700, letterSpacing: 1, color: "#146B42", border: "1px dashed #3CC47A", borderRadius: 3, padding: "1px 6px", background: "#fff" }}>
-          THANKS-7KQ2
-        </span>
-      </div>
-      <L w="60%" />
-    </Browser>
   );
 }

@@ -3,7 +3,7 @@
   display: grid;
   place-items: center;
   padding: 24px 16px;
-  background: linear-gradient(180deg, #f0faf4 0%, #ffffff 55%);
+  background: linear-gradient(180deg, #f3f2ff 0%, #ffffff 55%);
   font-family: "Inter", system-ui, sans-serif;
 }
 
@@ -11,7 +11,7 @@
   width: 100%;
   max-width: 480px;
   background: #fff;
-  border: 1px solid #e3eae6;
+  border: 1px solid #ebebeb;
   border-radius: 16px;
   padding: 32px 28px;
   box-shadow: 0 1px 2px rgba(14, 27, 20, 0.04), 0 18px 40px -24px rgba(14, 27, 20, 0.25);
@@ -24,13 +24,13 @@
   line-height: 1.25;
   letter-spacing: -0.02em;
   font-weight: 700;
-  color: #0e1b14;
+  color: #0d0f1c;
   margin: 4px 0 0;
 }
 
 .text {
   margin: 0;
-  color: #6b7a72;
+  color: #616161;
   font-size: 14px;
   line-height: 1.55;
 }
@@ -42,7 +42,7 @@
   display: grid;
   gap: 8px;
   font-size: 13.5px;
-  color: #3f4d45;
+  color: #303030;
 }
 
 .list li {
@@ -52,12 +52,12 @@
 }
 
 .list li svg {
-  color: #1a8a54;
+  color: #5844e0;
   stroke-width: 2.2;
 }
 
 .form {
-  border-top: 1px solid #eef3f0;
+  border-top: 1px solid #f1f1f1;
   padding-top: 18px;
   display: grid;
   gap: 8px;
@@ -66,7 +66,7 @@
 .label {
   font-size: 12.5px;
   font-weight: 600;
-  color: #3f4d45;
+  color: #303030;
 }
 
 .row {
@@ -79,13 +79,13 @@
   min-width: 0;
   height: 36px;
   padding: 0 12px;
-  border: 1px solid #d3ddd8;
+  border: 1px solid #d4d4d4;
   border-radius: 9px;
   font: 13.5px "Inter", system-ui, sans-serif;
-  color: #0e1b14;
+  color: #0d0f1c;
 }
 
 .input:focus {
-  outline: 2px solid #b9e6ca;
-  border-color: #22a565;
+  outline: 2px solid #d3cdff;
+  border-color: #6c5cf6;
 }

@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router";
-import { PRO_ANNUAL_MONTHLY, PRO_ONLY, PRO_PRICE, PRO_TRIAL_DAYS, type ProFeature } from "../lib/plans";
-import { Icon } from "./brand";
+import { PRO_ANNUAL_MONTHLY, PRO_ONLY, PRO_TRIAL_DAYS, type ProFeature } from "../lib/plans";
+import { Icon, Tile } from "./brand";
 
 /** Small "Pro" chip next to a title. */
 export function ProChip() {
   return (
-    <span className="bb-chip bb-chip--pro">
-      <Icon name="sparkle" size={12} /> Pro
+    <span className="bb-pro">
+      <Icon name="sparkle" /> PRO
     </span>
   );
 }
@@ -16,17 +15,16 @@ export function ProChip() {
 export function ProUpsell({ feature, children }: { feature: ProFeature; children?: ReactNode }) {
   return (
     <div className="bb-upsell">
+      <Tile name="lock" />
       <div className="bb-upsell__text">
-        <b>
-          <Icon name="lock" size={14} /> {PRO_ONLY[feature]} is a Pro feature
-        </b>
+        <b>{PRO_ONLY[feature]} is part of Pro</b>
         <p>
-          {children ?? null} Pro is ${PRO_PRICE}/month, or ${PRO_ANNUAL_MONTHLY}/month billed yearly, with a {PRO_TRIAL_DAYS}-day free trial.
+          {children ? <>{children} </> : null}From ${PRO_ANNUAL_MONTHLY}/month, free for {PRO_TRIAL_DAYS} days.
         </p>
       </div>
-      <Link to="/app/plans" className="bb-btn bb-btn--primary">
-        Try Pro free <Icon name="arrow" />
-      </Link>
+      <s-button href="/app/plans" variant="primary">
+        Try Pro free
+      </s-button>
     </div>
   );
 }

@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" width="1200" height="1200">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="1200" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#43C983"/>
-      <stop offset="1" stop-color="#16845A"/>
+      <stop offset="0" stop-color="#8E80FF"/>
+      <stop offset="1" stop-color="#3A2A9E"/>
     </linearGradient>
   </defs>
   <rect width="1200" height="1200" fill="url(#bg)"/>
   <g transform="translate(232 250) scale(11.5)">
     <path d="M18 4H46a14 14 0 0 1 14 14v20a14 14 0 0 1-14 14H27l-10.5 8.2c-.9.7-2.2.1-2.2-1V51.4A14 14 0 0 1 4 38V18A14 14 0 0 1 18 4Z" fill="#fff"/>
-    <path d="M32 13.5 L35.7 22.9 L45.79 23.52 L37.99 29.95 L40.52 39.73 L32 34.3 L23.48 39.73 L26.01 29.95 L18.21 23.52 L28.3 22.9Z" fill="#1F9958" stroke="#1F9958" stroke-width="1.6" stroke-linejoin="round"/>
-    <circle cx="50.5" cy="13.5" r="4.6" fill="#38A6E8" stroke="#fff" stroke-width="2.2"/>
+    <path d="M32 13.5 L35.7 22.9 L45.79 23.52 L37.99 29.95 L40.52 39.73 L32 34.3 L23.48 39.73 L26.01 29.95 L18.21 23.52 L28.3 22.9Z" fill="#5844E0" stroke="#5844E0" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="50.5" cy="13.5" r="4.6" fill="#F5A524" stroke="#fff" stroke-width="2.2"/>
   </g>
 </svg>

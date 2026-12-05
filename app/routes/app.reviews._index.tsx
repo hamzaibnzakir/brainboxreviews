@@ -14,7 +14,7 @@ import {
   type ReviewStatus,
 } from "../models/reviews.server";
 import { StatusBadge, Stars, formatDate, withParams } from "../components/ui";
-import { PageHero } from "../components/brand";
+import { Empty } from "../components/brand";
 
 const PER_PAGE = 25;
 
@@ -143,15 +143,14 @@ export default function ReviewsPage() {
     navigate(`/app/reviews${withParams(location.search, { page: null, ...changes })}`);
 
   const tabs = [
-    { key: "", label: "All" },
-    { key: "pending", label: `Pending${d.counts.pending ? ` (${d.counts.pending})` : ""}` },
-    { key: "published", label: "Published" },
-    { key: "rejected", label: "Hidden" },
+    { key: "", label: "All", count: 0 },
+    { key: "pending", label: "Pending", count: d.counts.pending ?? 0 },
+    { key: "published", label: "Published", count: 0 },
+    { key: "rejected", label: "Hidden", count: 0 },
   ];
 
   return (
     <s-page heading="Reviews" inlineSize="large">
-      <PageHero icon="chat" eyebrow={"Reviews"} title={"Every review,"} accent={"one place."} sub={"Approve, reply, feature or hide reviews. Imported reviews keep their source label."} />
       <s-button slot="primary-action" href="/app/reviews/new">
         Add review
       </s-button>
@@ -160,18 +159,15 @@ export default function ReviewsPage() {
       </s-button>
 
       <s-section padding="none">
+        <div className="bb-tabs" role="tablist">
+          {tabs.map((t) => (
+            <button key={t.key} type="button" role="tab" className="bb-tab" aria-selected={d.filters.status === t.key} onClick={() => go({ status: t.key })}>
+              {t.label}
+              {t.count ? <span className="bb-count">{t.count}</span> : null}
+            </button>
+          ))}
+        </div>
         <s-stack direction="block" gap="base" padding="base">
-          <s-stack direction="inline" gap="small-200">
-            {tabs.map((t) => (
-              <s-button
-                key={t.key}
-                variant={d.filters.status === t.key ? "primary" : "secondary"}
-                onClick={() => go({ status: t.key })}
-              >
-                {t.label}
-              </s-button>
-            ))}
-          </s-stack>
 
           <Form method="get">
             <input type="hidden" name="status" value={d.filters.status} />
@@ -219,9 +215,9 @@ export default function ReviewsPage() {
         </s-stack>
 
         {d.reviews.length === 0 ? (
-          <s-box padding="base">
-            <s-paragraph>No reviews match these filters.</s-paragraph>
-          </s-box>
+          <Empty icon="search" title={d.filters.q || d.filters.rating || d.filters.source || d.filters.status ? "No reviews match" : "No reviews yet"}>
+            <p>{d.filters.q || d.filters.rating || d.filters.source || d.filters.status ? "Try other filters or clear the search." : "Import the reviews you already have, or add one by hand."}</p>
+          </Empty>
         ) : (
           <s-table
             paginate
@@ -268,7 +264,7 @@ export default function ReviewsPage() {
                         {r.verified ? " · Verified" : ""}
                         {r.media ? ` · ${r.media} media` : ""}
                         {r.replied ? " · Replied" : ""}
-                        {r.featured ? " · ★ Featured" : ""}
+                        {r.featured ? " · Featured" : ""}
                       </s-text>
                     </s-stack>
                   </s-table-cell>

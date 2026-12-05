@@ -1,6 +1,15 @@
 import { useEffect } from "react";
-import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { useFetcher, useLoaderData, useLocation, useNavigate } from "react-router";
+import type {
+  ActionFunctionArgs,
+  HeadersFunction,
+  LoaderFunctionArgs,
+} from "react-router";
+import {
+  useFetcher,
+  useLoaderData,
+  useLocation,
+  useNavigate,
+} from "react-router";
 import { useAppBridge } from "@shopify/app-bridge-react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
@@ -10,7 +19,7 @@ import { dayKey, getSettings } from "../models/shop.server";
 import { FREE_DAILY_EMAILS, isPro } from "../lib/plans";
 import { emailConfigured } from "../lib/email.server";
 import { RequestBadge, formatDate, withParams } from "../components/ui";
-import { PageHero } from "../components/brand";
+import { Empty } from "../components/brand";
 
 const PER_PAGE = 25;
 
@@ -30,11 +39,18 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       skip: (page - 1) * PER_PAGE,
       take: PER_PAGE,
     }),
-    db.reviewRequest.groupBy({ by: ["status"], where: { shop }, _count: { _all: true } }),
+    db.reviewRequest.groupBy({
+      by: ["status"],
+      where: { shop },
+      _count: { _all: true },
+    }),
     getSettings(shop),
   ]);
-  const counts = Object.fromEntries(grouped.map((g) => [g.status, g._count._all])) as Record<string, number>;
-  const sent = (counts.sent ?? 0) + (counts.reminded ?? 0) + (counts.completed ?? 0);
+  const counts = Object.fromEntries(
+    grouped.map((g) => [g.status, g._count._all]),
+  ) as Record<string, number>;
+  const sent =
+    (counts.sent ?? 0) + (counts.reminded ?? 0) + (counts.completed ?? 0);
 
   return {
     status,
@@ -48,7 +64,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       rate: sent ? Math.round(((counts.completed ?? 0) / sent) * 100) : 0,
     },
     usage: {
-      used: settings.emailMonthKey === dayKey() ? settings.emailsSentThisMonth : 0,
+      used:
+        settings.emailMonthKey === dayKey() ? settings.emailsSentThisMonth : 0,
       limit: isPro(settings.plan) ? null : FREE_DAILY_EMAILS,
     },
     enabled: settings.requestsEnabled,
@@ -58,7 +75,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       order: r.orderName || r.orderId,
       customer: r.customerName || r.customerEmail,
       email: r.customerEmail,
-      products: (JSON.parse(r.productIds) as RequestProduct[]).map((p) => p.title).join(", "),
+      products: (JSON.parse(r.productIds) as RequestProduct[])
+        .map((p) => p.title)
+        .join(", "),
       status: r.status,
       sendAt: r.sendAt.toISOString(),
       sentAt: r.sentAt?.toISOString() ?? null,
@@ -74,7 +93,11 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const intent = String(form.get("intent"));
   if (intent === "cancel") {
     await db.reviewRequest.updateMany({
-      where: { shop: session.shop, id, status: { in: ["scheduled", "sent", "failed", "skipped"] } },
+      where: {
+        shop: session.shop,
+        id,
+        status: { in: ["scheduled", "sent", "failed", "skipped"] },
+      },
       data: { status: "cancelled", remindAt: null },
     });
     return { ok: true, message: "Request cancelled" };
@@ -106,52 +129,95 @@ export default function RequestsPage() {
     navigate(`/app/requests${withParams(location.search, changes)}`);
 
   useEffect(() => {
-    if (fetcher.data?.message) shopify.toast.show(fetcher.data.message, { isError: !fetcher.data.ok });
+    if (fetcher.data?.message)
+      shopify.toast.show(fetcher.data.message, { isError: !fetcher.data.ok });
   }, [fetcher.data, shopify]);
 
   return (
     <s-page heading="Review requests" inlineSize="large">
-      <PageHero icon="mail" eyebrow={"Automation"} title={"Review requests"} accent={"on autopilot."} sub={"Emails go out after an order is fulfilled, with a reminder if the customer has not reviewed yet."} />
       <s-button slot="primary-action" href="/app/settings#emails">
         Email settings
       </s-button>
       {!d.enabled && (
         <s-banner tone="warning" heading="Review request emails are turned off">
-          New orders won’t get emails. <s-link href="/app/settings#emails">Turn them on</s-link>.
+          New orders won’t get emails.{" "}
+          <s-link href="/app/settings#emails">Turn them on</s-link>.
         </s-banner>
       )}
       {!d.emailReady && (
-        <s-banner tone="info" heading="Email sending isn't configured on the server yet">
-          Emails are logged, not delivered, until BREVO_API_KEY and EMAIL_FROM_ADDRESS are set.
+        <s-banner
+          tone="info"
+          heading="Email sending isn't configured on the server yet"
+        >
+          Emails are logged, not delivered, until BREVO_API_KEY and
+          EMAIL_FROM_ADDRESS are set.
         </s-banner>
       )}
       {d.usage.limit !== null && d.usage.used >= d.usage.limit && (
-        <s-banner tone="warning" heading={`You've used today's ${d.usage.limit} free emails`}>
-          The rest go out tomorrow, nothing is lost. <s-link href="/app/plans">Upgrade to Pro</s-link> for
-          unlimited emails.
+        <s-banner
+          tone="warning"
+          heading={`You've used today's ${d.usage.limit} free emails`}
+        >
+          The rest go out tomorrow, nothing is lost.{" "}
+          <s-link href="/app/plans">Upgrade to Pro</s-link> for unlimited
+          emails.
         </s-banner>
       )}
 
-      <s-section>
-        <s-grid gridTemplateColumns="repeat(auto-fit, minmax(150px, 1fr))" gap="base">
-          {[
-            ["Scheduled", d.stats.scheduled],
-            ["Sent", d.stats.sent],
-            ["Turned into reviews", d.stats.reviewed],
-            ["Conversion", `${d.stats.rate}%`],
-            ["Emails today", d.usage.limit === null ? `${d.usage.used} (unlimited)` : `${d.usage.used} of ${d.usage.limit}`],
-          ].map(([label, value]) => (
-            <s-box key={String(label)} padding="base" borderWidth="base" borderRadius="base">
-              <s-text color="subdued">{label}</s-text>
-              <s-heading>{String(value)}</s-heading>
-            </s-box>
-          ))}
-        </s-grid>
-      </s-section>
+      <div className="bb-page">
+        <section className="bb-card bb-card--flush">
+          <div className="bb-metrics">
+            <div className="bb-metric">
+              <span className="bb-metric__label">Scheduled</span>
+              <span className="bb-metric__value">
+                {d.stats.scheduled.toLocaleString()}
+              </span>
+              <span className="bb-metric__hint">
+                Waiting for their send date
+              </span>
+            </div>
+            <div className="bb-metric">
+              <span className="bb-metric__label">Sent</span>
+              <span className="bb-metric__value">
+                {d.stats.sent.toLocaleString()}
+              </span>
+              <span className="bb-metric__hint">
+                {d.stats.reviewed.toLocaleString()} turned into reviews
+              </span>
+            </div>
+            <div className="bb-metric">
+              <span className="bb-metric__label">Email to review rate</span>
+              <span className="bb-metric__value">{d.stats.rate}%</span>
+              <span className="bb-metric__hint">
+                Typical stores see 5 to 15%
+              </span>
+            </div>
+            <div className="bb-metric">
+              <span className="bb-metric__label">Emails today</span>
+              <span className="bb-metric__value">
+                {d.usage.used}
+                <small>
+                  {d.usage.limit === null ? "unlimited" : `of ${d.usage.limit}`}
+                </small>
+              </span>
+              {d.usage.limit !== null && (
+                <div
+                  className={`bb-meter${d.usage.used >= d.usage.limit ? " bb-meter--full" : ""}`}
+                  style={{ marginTop: 8 }}
+                >
+                  <i
+                    style={{
+                      width: `${Math.min(100, (d.usage.used / d.usage.limit) * 100)}%`,
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
 
-      <s-section padding="none">
-        <s-box padding="base">
-          <s-stack direction="inline" gap="small-200">
+        <s-section padding="none">
+          <div className="bb-tabs" role="tablist">
             {[
               ["", "All"],
               ["scheduled", "Scheduled"],
@@ -160,81 +226,107 @@ export default function RequestsPage() {
               ["skipped", "Skipped"],
               ["failed", "Failed"],
             ].map(([key, label]) => (
-              <s-button key={key} variant={d.status === key ? "primary" : "secondary"} onClick={() => go({ status: key, page: null })}>
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                className="bb-tab"
+                aria-selected={d.status === key}
+                onClick={() => go({ status: key, page: null })}
+              >
                 {label}
-                {key && d.counts[key] ? ` (${d.counts[key]})` : ""}
-              </s-button>
+                {key && d.counts[key] ? (
+                  <span className="bb-count">{d.counts[key]}</span>
+                ) : null}
+              </button>
             ))}
-          </s-stack>
-        </s-box>
-        {d.requests.length === 0 ? (
-          <s-box padding="base">
-            <s-paragraph>
-              No review requests yet. One is scheduled automatically each time an order is fulfilled.
-            </s-paragraph>
-          </s-box>
-        ) : (
-          <s-table
-            paginate
-            hasPreviousPage={d.page > 1}
-            hasNextPage={d.page < d.pages}
-            onPreviousPage={() => go({ page: d.page - 1 })}
-            onNextPage={() => go({ page: d.page + 1 })}
-          >
-            <s-table-header-row>
-              <s-table-header listSlot="primary">Order</s-table-header>
-              <s-table-header>Customer</s-table-header>
-              <s-table-header>Products</s-table-header>
-              <s-table-header>Status</s-table-header>
-              <s-table-header>Send date</s-table-header>
-              <s-table-header>Actions</s-table-header>
-            </s-table-header-row>
-            <s-table-body>
-              {d.requests.map((r) => (
-                <s-table-row key={r.id}>
-                  <s-table-cell>{r.order}</s-table-cell>
-                  <s-table-cell>
-                    <s-stack direction="block" gap="small-100">
-                      <s-text>{r.customer}</s-text>
-                      {r.error && <s-text tone="critical">{r.error}</s-text>}
-                    </s-stack>
-                  </s-table-cell>
-                  <s-table-cell>{r.products}</s-table-cell>
-                  <s-table-cell>
-                    <RequestBadge status={r.status} />
-                  </s-table-cell>
-                  <s-table-cell>{formatDate(r.sentAt ?? r.sendAt)}</s-table-cell>
-                  <s-table-cell>
-                    <s-stack direction="inline" gap="small-100">
-                      {["scheduled", "failed", "skipped"].includes(r.status) && (
-                        <s-button
-                          variant="tertiary"
-                          disabled={fetcher.state !== "idle"}
-                          onClick={() => fetcher.submit({ intent: "send", id: r.id }, { method: "post" })}
-                        >
-                          Send now
-                        </s-button>
-                      )}
-                      {["scheduled", "sent", "failed", "skipped"].includes(r.status) && (
-                        <s-button
-                          variant="tertiary"
-                          tone="critical"
-                          disabled={fetcher.state !== "idle"}
-                          onClick={() => fetcher.submit({ intent: "cancel", id: r.id }, { method: "post" })}
-                        >
-                          Cancel
-                        </s-button>
-                      )}
-                    </s-stack>
-                  </s-table-cell>
-                </s-table-row>
-              ))}
-            </s-table-body>
-          </s-table>
-        )}
-      </s-section>
+          </div>
+          {d.requests.length === 0 ? (
+            <Empty icon="mail" title="No review requests here">
+              <p>
+                One is scheduled automatically each time an order is fulfilled.
+              </p>
+            </Empty>
+          ) : (
+            <s-table
+              paginate
+              hasPreviousPage={d.page > 1}
+              hasNextPage={d.page < d.pages}
+              onPreviousPage={() => go({ page: d.page - 1 })}
+              onNextPage={() => go({ page: d.page + 1 })}
+            >
+              <s-table-header-row>
+                <s-table-header listSlot="primary">Order</s-table-header>
+                <s-table-header>Customer</s-table-header>
+                <s-table-header>Products</s-table-header>
+                <s-table-header>Status</s-table-header>
+                <s-table-header>Send date</s-table-header>
+                <s-table-header>Actions</s-table-header>
+              </s-table-header-row>
+              <s-table-body>
+                {d.requests.map((r) => (
+                  <s-table-row key={r.id}>
+                    <s-table-cell>{r.order}</s-table-cell>
+                    <s-table-cell>
+                      <s-stack direction="block" gap="small-100">
+                        <s-text>{r.customer}</s-text>
+                        {r.error && <s-text tone="critical">{r.error}</s-text>}
+                      </s-stack>
+                    </s-table-cell>
+                    <s-table-cell>{r.products}</s-table-cell>
+                    <s-table-cell>
+                      <RequestBadge status={r.status} />
+                    </s-table-cell>
+                    <s-table-cell>
+                      {formatDate(r.sentAt ?? r.sendAt)}
+                    </s-table-cell>
+                    <s-table-cell>
+                      <s-stack direction="inline" gap="small-100">
+                        {["scheduled", "failed", "skipped"].includes(
+                          r.status,
+                        ) && (
+                          <s-button
+                            variant="tertiary"
+                            disabled={fetcher.state !== "idle"}
+                            onClick={() =>
+                              fetcher.submit(
+                                { intent: "send", id: r.id },
+                                { method: "post" },
+                              )
+                            }
+                          >
+                            Send now
+                          </s-button>
+                        )}
+                        {["scheduled", "sent", "failed", "skipped"].includes(
+                          r.status,
+                        ) && (
+                          <s-button
+                            variant="tertiary"
+                            tone="critical"
+                            disabled={fetcher.state !== "idle"}
+                            onClick={() =>
+                              fetcher.submit(
+                                { intent: "cancel", id: r.id },
+                                { method: "post" },
+                              )
+                            }
+                          >
+                            Cancel
+                          </s-button>
+                        )}
+                      </s-stack>
+                    </s-table-cell>
+                  </s-table-row>
+                ))}
+              </s-table-body>
+            </s-table>
+          )}
+        </s-section>
+      </div>
     </s-page>
   );
 }
 
-export const headers: HeadersFunction = (headersArgs) => boundary.headers(headersArgs);
+export const headers: HeadersFunction = (headersArgs) =>
+  boundary.headers(headersArgs);

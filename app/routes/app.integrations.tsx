@@ -16,7 +16,7 @@ import {
   postWebhook,
   validateWebhookUrl,
 } from "../lib/integrations.server";
-import { ExternalLink, Icon, PageHero } from "../components/brand";
+import { ExternalLink, Tile, type IconName } from "../components/brand";
 import { PRO_REQUIRED, ProChip, ProUpsell } from "../components/pro";
 import { isPro, type ProFeature } from "../lib/plans";
 
@@ -111,7 +111,7 @@ function IntegrationCard({
   locked,
   children,
 }: {
-  icon: Parameters<typeof Icon>[0]["name"];
+  icon: IconName;
   title: string;
   sub: string;
   status: "on" | "off" | "info";
@@ -120,26 +120,22 @@ function IntegrationCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="bb-card bb-integration bb-fade">
-      <div className="bb-card__head">
-        <div className="bb-integration__title">
-          <span className="bb-emblem">
-            <Icon name={icon} />
-          </span>
-          <div>
-            <h2 className="bb-card__title">{title}</h2>
-            <p className="bb-card__sub">{sub}</p>
-          </div>
+    <section className="bb-card bb-fade">
+      <div className="bb-int__head">
+        <Tile name={icon} size="lg" />
+        <div>
+          <h2 className="bb-card__title">{title}</h2>
+          <p className="bb-card__sub">{sub}</p>
         </div>
         {locked ? (
           <ProChip />
         ) : (
-          <span className={`bb-chip ${status === "on" ? "bb-chip--published" : status === "info" ? "bb-chip--blue" : "bb-chip--neutral"}`}>
-            {status === "on" ? "Connected" : status === "info" ? "Ready" : "Not connected"}
+          <span className={`bb-pill ${status === "on" ? "bb-pill--on" : status === "info" ? "bb-pill--info" : ""}`}>
+            {status === "on" ? "Connected" : status === "info" ? "Ready" : "Off"}
           </span>
         )}
       </div>
-      {locked ? <ProUpsell feature={locked} /> : children}
+      {locked ? <ProUpsell feature={locked} /> : <s-stack direction="block" gap="base">{children}</s-stack>}
     </section>
   );
 }
@@ -162,14 +158,7 @@ export default function IntegrationsPage() {
 
   return (
     <s-page heading="Integrations" inlineSize="large">
-      <PageHero
-        icon="layout"
-        eyebrow="Integrations"
-        title="Send your reviews"
-        accent="further."
-        sub="Show star ratings in Google Shopping, start Shopify Flow workflows, and use reviews in Klaviyo or any tool that takes a webhook."
-      />
-      <div className="bb-integrations">
+      <div className="bb-grid2">
         <IntegrationCard
           icon="search"
           title="Google Shopping reviews feed"
@@ -178,12 +167,12 @@ export default function IntegrationsPage() {
           locked={!d.pro && "googleFeed"}
         >
           {d.feed ? (
-            <div className="bb-stack bb-stack--tight">
+            <div className="bb-col" style={{ gap: 10 }}>
               <div className="bb-copy">
                 <code>{d.feed.url}</code>
-                <button type="button" className="bb-btn" onClick={() => copy(d.feed!.url)}>
+                <s-button variant="tertiary" icon="clipboard" onClick={() => copy(d.feed!.url)}>
                   Copy
-                </button>
+                </s-button>
               </div>
               <p className="bb-note">
                 {d.feed.reviews} review{d.feed.reviews === 1 ? "" : "s"} in the feed. Google needs at least 50 to show stars. Reviews imported
@@ -197,27 +186,27 @@ export default function IntegrationsPage() {
                 <li>Add a feed, choose &quot;Scheduled fetch&quot;, paste the URL above and pick a daily schedule.</li>
                 <li>Google reviews the feed in a few days. The feed updates on its own.</li>
               </ol>
-              <div className="bb-actions">
+              <s-stack direction="inline" gap="small-200">
                 <Form method="post">
                   <Hidden intent="feed-reset" />
-                  <button className="bb-btn" disabled={busy}>
-                    <Icon name="refresh" /> New URL
-                  </button>
+                  <s-button type="submit" icon="refresh" disabled={busy}>
+                    New URL
+                  </s-button>
                 </Form>
                 <Form method="post">
                   <Hidden intent="feed-off" />
-                  <button className="bb-btn" disabled={busy}>
+                  <s-button type="submit" variant="tertiary" disabled={busy}>
                     Turn off
-                  </button>
+                  </s-button>
                 </Form>
-              </div>
+              </s-stack>
             </div>
           ) : (
             <Form method="post">
               <Hidden intent="feed-on" />
-              <button className="bb-btn bb-btn--primary" disabled={busy}>
-                Create feed URL <Icon name="arrow" />
-              </button>
+              <s-button type="submit" variant="primary" disabled={busy}>
+                Create feed URL
+              </s-button>
             </Form>
           )}
         </IntegrationCard>
@@ -230,11 +219,11 @@ export default function IntegrationsPage() {
           locked={!d.pro && "integrations"}
         >
           {d.klaviyo.connected ? (
-            <div className="bb-stack bb-stack--tight">
+            <div className="bb-col" style={{ gap: 10 }}>
               <p className="bb-note">
                 Private key ending in <b>{d.klaviyo.hint}</b>. Every new review is sent to Klaviyo as the <b>{d.metrics.review}</b> event.
               </p>
-              <Form method="post" className="bb-stack bb-stack--tight">
+              <Form method="post" className="bb-col" style={{ gap: 10 }}>
                 <Hidden intent="klaviyo-channel" />
                 <label className="bb-radio">
                   <input type="radio" name="channel" value="brainbox" defaultChecked={d.klaviyo.channel !== "klaviyo"} />
@@ -246,24 +235,24 @@ export default function IntegrationsPage() {
                   <input type="radio" name="channel" value="klaviyo" defaultChecked={d.klaviyo.channel === "klaviyo"} />
                   <span>
                     <b>My Klaviyo flow sends them.</b> BrainBox sends the <b>{d.metrics.request}</b> event with ready review links
-                    (FirstReviewURL and Products). It doesn&apos;t use your monthly BrainBox email allowance.
+                    (FirstReviewURL and Products). It doesn&apos;t count toward your daily BrainBox email limit.
                   </span>
                 </label>
                 <div>
-                  <button className="bb-btn" disabled={busy}>
+                  <s-button type="submit" disabled={busy}>
                     Save
-                  </button>
+                  </s-button>
                 </div>
               </Form>
               <Form method="post">
                 <Hidden intent="klaviyo-disconnect" />
-                <button className="bb-link bb-link--btn" disabled={busy}>
+                <s-button type="submit" variant="tertiary" tone="critical" disabled={busy}>
                   Disconnect Klaviyo
-                </button>
+                </s-button>
               </Form>
             </div>
           ) : (
-            <Form method="post" className="bb-inline-form">
+            <Form method="post" className="bb-col" style={{ gap: 10 }}>
               <Hidden intent="klaviyo-connect" />
               <s-text-field
                 label="Klaviyo private API key"
@@ -271,15 +260,15 @@ export default function IntegrationsPage() {
                 placeholder="pk_..."
                 details="Klaviyo > Settings > API keys > Create private key with Events (write) and Accounts (read)."
               />
-              <button className="bb-btn bb-btn--primary" disabled={busy}>
+              <s-button type="submit" variant="primary" disabled={busy}>
                 Connect
-              </button>
+              </s-button>
             </Form>
           )}
         </IntegrationCard>
 
         <IntegrationCard
-          icon="refresh"
+          icon="bolt"
           title="Shopify Flow"
           sub="Automate on new reviews: tag customers, alert your team, thank happy buyers."
           status="info"
@@ -289,19 +278,21 @@ export default function IntegrationsPage() {
             In the Flow app, create a workflow and choose the trigger <b>BrainBox Reviews &gt; Review submitted</b>. It gives you the product,
             rating, review text, reviewer name and email, verified buyer and photo flags.
           </p>
-          <ExternalLink href={`https://admin.shopify.com/store/${d.storeHandle}/apps/flow`} className="bb-btn">
-            Open Shopify Flow <Icon name="external" />
-          </ExternalLink>
+          <div>
+            <s-button href={`https://admin.shopify.com/store/${d.storeHandle}/apps/flow`} target="_blank" icon="external">
+              Open Shopify Flow
+            </s-button>
+          </div>
         </IntegrationCard>
 
         <IntegrationCard
-          icon="layout"
+          icon="link"
           title="Webhook"
           sub="Zapier, Make, Google Sheets, Slack or your own system."
           status={d.webhook.url ? "on" : "off"}
           locked={!d.pro && "integrations"}
         >
-          <Form method="post" className="bb-inline-form">
+          <Form method="post" className="bb-col" style={{ gap: 10 }}>
             <Hidden intent="webhook-save" />
             <s-text-field
               label="Endpoint URL (https)"
@@ -310,26 +301,26 @@ export default function IntegrationsPage() {
               placeholder="https://hooks.zapier.com/..."
               details="BrainBox posts JSON for every new review (event review.submitted). Leave empty and save to remove."
             />
-            <button className="bb-btn bb-btn--primary" disabled={busy}>
+            <s-button type="submit" variant="primary" disabled={busy}>
               Save
-            </button>
+            </s-button>
           </Form>
           {d.webhook.url && (
-            <div className="bb-stack bb-stack--tight" style={{ marginTop: 12 }}>
+            <div className="bb-col" style={{ gap: 10, marginTop: 4 }}>
               <div className="bb-copy">
                 <code>Signing secret: {d.webhook.secret}</code>
-                <button type="button" className="bb-btn" onClick={() => copy(d.webhook.secret)}>
+                <s-button variant="tertiary" icon="clipboard" onClick={() => copy(d.webhook.secret)}>
                   Copy
-                </button>
+                </s-button>
               </div>
               <p className="bb-note">
                 Each request has an <code>X-BrainBox-Signature</code> header: the HMAC-SHA256 of the body with this secret, in hex.
               </p>
               <Form method="post">
                 <Hidden intent="webhook-test" />
-                <button className="bb-btn" disabled={busy}>
+                <s-button type="submit" disabled={busy}>
                   Send a test
-                </button>
+                </s-button>
               </Form>
             </div>
           )}

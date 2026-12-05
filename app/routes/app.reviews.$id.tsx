@@ -116,7 +116,7 @@ export default function ReviewDetail() {
   }, [result, shopify]);
 
   return (
-    <s-page heading={review.title || `Review by ${review.authorName}`} inlineSize="large">
+    <s-page heading={`Review by ${review.authorName}`} inlineSize="base">
       <s-link slot="breadcrumb-actions" href="/app/reviews">
         Reviews
       </s-link>
@@ -129,7 +129,8 @@ export default function ReviewDetail() {
             {review.verified && <s-badge tone="success">Verified buyer</s-badge>}
             {review.featured && <s-badge tone="info">Featured</s-badge>}
           </s-stack>
-          <s-paragraph>{review.body}</s-paragraph>
+          {review.title && <s-heading>{review.title}</s-heading>}
+          <p className="bb-quote">{review.body}</p>
           {answers.length > 0 && (
             <s-stack direction="inline" gap="base">
               {answers.map((a) => (
@@ -192,7 +193,7 @@ export default function ReviewDetail() {
             </s-stack>
           </s-stack>
         </Form>
-        <div style={{ marginTop: 12 }}>
+        <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid #ebebeb" }}>
           {!aiReady ? (
             <s-stack direction="inline" gap="small-200" alignItems="center">
               <s-text color="subdued">Draft replies with AI in one click.</s-text>
@@ -249,16 +250,38 @@ export default function ReviewDetail() {
       </s-section>
 
       <s-section slot="aside" heading="Details">
-        <s-stack direction="block" gap="small-200">
-          <s-text>Product: {review.productTitle || review.productId}</s-text>
-          <s-text>Customer: {review.authorName}</s-text>
-          {review.authorEmail && <s-text>Email: {review.authorEmail}</s-text>}
-          {review.authorCountry && <s-text>Country: {review.authorCountry}</s-text>}
-          <s-text>Source: {review.sourceLabel}</s-text>
-          <s-text>Submitted: {formatDate(review.createdAt)}</s-text>
-          <s-text>Helpful votes: {review.helpfulCount}</s-text>
-          {review.reward && <s-text>Reward code: {review.reward.code}</s-text>}
-        </s-stack>
+        <dl className="bb-kv">
+          <dt>Product</dt>
+          <dd>{review.productTitle || review.productId}</dd>
+          <dt>Customer</dt>
+          <dd>{review.authorName}</dd>
+          {review.authorEmail && (
+            <>
+              <dt>Email</dt>
+              <dd>{review.authorEmail}</dd>
+            </>
+          )}
+          {review.authorCountry && (
+            <>
+              <dt>Country</dt>
+              <dd>{review.authorCountry}</dd>
+            </>
+          )}
+          <dt>Source</dt>
+          <dd>{review.sourceLabel}</dd>
+          <dt>Submitted</dt>
+          <dd>{formatDate(review.createdAt)}</dd>
+          <dt>Helpful votes</dt>
+          <dd>{review.helpfulCount}</dd>
+          {review.reward && (
+            <>
+              <dt>Reward code</dt>
+              <dd>
+                <code>{review.reward.code}</code>
+              </dd>
+            </>
+          )}
+        </dl>
       </s-section>
 
       <s-section slot="aside" heading="Danger zone">

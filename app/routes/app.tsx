@@ -15,15 +15,20 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return { apiKey: process.env.SHOPIFY_API_KEY || "" };
 };
 
+const HOME = { rel: "home" } as Record<string, string>;
+
 export default function App() {
   const { apiKey } = useLoaderData<typeof loader>();
 
   return (
     <AppProvider apiKey={apiKey}>
       <s-app-nav>
-        <s-link href="/app">Dashboard</s-link>
+        {/* rel="home" marks the app's home link; App Bridge reads it but the types don't list it. */}
+        <s-link href="/app" {...HOME}>
+          Home
+        </s-link>
         <s-link href="/app/reviews">Reviews</s-link>
-        <s-link href="/app/questions">Q&amp;A</s-link>
+        <s-link href="/app/questions">Questions</s-link>
         <s-link href="/app/requests">Review requests</s-link>
         <s-link href="/app/import">Import &amp; export</s-link>
         <s-link href="/app/groups">Product groups</s-link>

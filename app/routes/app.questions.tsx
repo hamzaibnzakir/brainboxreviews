@@ -9,7 +9,7 @@ import { answerQuestion, deleteQuestions, setQuestionStatus } from "../models/qu
 import { getSettings } from "../models/shop.server";
 import { clean } from "../lib/moderation";
 import { StatusBadge, formatDate, withParams } from "../components/ui";
-import { PageHero } from "../components/brand";
+import { Empty } from "../components/brand";
 
 const PER_PAGE = 20;
 
@@ -85,50 +85,53 @@ export default function QuestionsPage() {
 
   return (
     <s-page heading="Questions & answers" inlineSize="large">
-      <PageHero icon="chat" eyebrow={"Q&A"} title={"Answer once,"} accent={"convince everyone."} sub={"Questions shoppers ask on your product pages. Published answers show for every visitor."} />
       {!d.qaEnabled && (
         <s-banner tone="warning" heading="Q&A is turned off">
           Customers can’t ask questions right now. <s-link href="/app/settings">Turn it on in Settings</s-link>.
         </s-banner>
       )}
-      <s-section>
-        <s-stack direction="block" gap="base">
-          <s-stack direction="inline" gap="small-200">
-            {[
-              ["unanswered", `Unanswered${d.unanswered ? ` (${d.unanswered})` : ""}`],
-              ["answered", "Answered"],
-              ["hidden", "Hidden"],
-              ["all", "All"],
-            ].map(([key, label]) => (
-              <s-button
-                key={key}
-                variant={d.filter === key ? "primary" : "secondary"}
-                onClick={() => go({ filter: key, page: null })}
-              >
-                {label}
-              </s-button>
-            ))}
-          </s-stack>
-
-          {d.questions.length === 0 && <s-paragraph>No questions here.</s-paragraph>}
-          {d.questions.map((q) => (
-            <QuestionCard key={q.id} q={q} />
+      <s-section padding="none">
+        <div className="bb-tabs" role="tablist">
+          {(
+            [
+              ["unanswered", "Unanswered", d.unanswered],
+              ["answered", "Answered", 0],
+              ["hidden", "Hidden", 0],
+              ["all", "All", 0],
+            ] as const
+          ).map(([key, label, count]) => (
+            <button key={key} type="button" role="tab" className="bb-tab" aria-selected={d.filter === key} onClick={() => go({ filter: key, page: null })}>
+              {label}
+              {count ? <span className="bb-count">{count}</span> : null}
+            </button>
           ))}
-
-          {d.pages > 1 && (
-            <s-stack direction="inline" gap="base" alignItems="center">
+        </div>
+        {d.questions.length === 0 ? (
+          <Empty icon="question" title={d.filter === "unanswered" ? "All caught up" : "No questions here"}>
+            <p>{d.filter === "unanswered" ? "New questions from shoppers show up here for you to answer." : "Nothing in this list yet."}</p>
+          </Empty>
+        ) : (
+          <div>
+            {d.questions.map((q) => (
+              <QuestionCard key={q.id} q={q} />
+            ))}
+          </div>
+        )}
+        {d.pages > 1 && (
+          <div className="bb-card__foot">
+            <span>
+              Page {d.page} of {d.pages}
+            </span>
+            <s-stack direction="inline" gap="small-200">
               <s-button disabled={d.page <= 1} onClick={() => go({ page: d.page - 1 })}>
                 Previous
               </s-button>
-              <s-text>
-                Page {d.page} of {d.pages}
-              </s-text>
               <s-button disabled={d.page >= d.pages} onClick={() => go({ page: d.page + 1 })}>
                 Next
               </s-button>
             </s-stack>
-          )}
-        </s-stack>
+          </div>
+        )}
       </s-section>
     </s-page>
   );
@@ -150,50 +153,43 @@ function QuestionCard({ q }: { q: Q }) {
     fetcher.submit({ intent, id: q.id, ...extra }, { method: "post" });
 
   return (
-    <s-box padding="base" borderWidth="base" borderRadius="base">
-      <s-stack direction="block" gap="small-200">
-        <s-stack direction="inline" gap="base" alignItems="center">
-          <s-text type="strong">{q.product}</s-text>
-          <StatusBadge status={q.status} />
-          <s-text color="subdued">
-            {q.asker}
-            {q.email ? ` (${q.email})` : ""} · {formatDate(q.createdAt)}
-          </s-text>
-        </s-stack>
-        <s-paragraph>{q.body}</s-paragraph>
-        <s-text-area
-          label="Answer"
-          labelAccessibilityVisibility="exclusive"
-          rows={3}
-          value={answer}
-          placeholder="Write an answer. Publishing the answer also publishes the question."
-          onInput={(e) => setAnswer(e.currentTarget.value)}
-        />
-        <s-stack direction="inline" gap="small-200">
-          <s-button variant="primary" disabled={busy || !answer.trim()} onClick={() => send("answer", { answer })}>
-            {q.answer ? "Update answer" : "Publish answer"}
+    <div className="bb-qa">
+      <div className="bb-qa__meta">
+        <span className="bb-pill bb-pill--plain">{q.product}</span>
+        <StatusBadge status={q.status} />
+        <span>
+          {q.asker}
+          {q.email ? ` · ${q.email}` : ""} · {formatDate(q.createdAt)}
+        </span>
+      </div>
+      <div className="bb-qa__q">{q.body}</div>
+      <s-text-area
+        label="Answer"
+        labelAccessibilityVisibility="exclusive"
+        rows={2}
+        value={answer}
+        placeholder="Write an answer. Publishing the answer also publishes the question."
+        onInput={(e) => setAnswer(e.currentTarget.value)}
+      />
+      <s-stack direction="inline" gap="small-200">
+        <s-button variant="primary" disabled={busy || !answer.trim()} onClick={() => send("answer", { answer })}>
+          {q.answer ? "Update answer" : "Publish answer"}
+        </s-button>
+        {q.status !== "published" && (
+          <s-button disabled={busy} onClick={() => send("publish")}>
+            Publish without answer
           </s-button>
-          {q.status !== "published" && (
-            <s-button disabled={busy} onClick={() => send("publish")}>
-              Publish without answer
-            </s-button>
-          )}
-          {q.status !== "rejected" && (
-            <s-button disabled={busy} onClick={() => send("hide")}>
-              Hide
-            </s-button>
-          )}
-          <s-button
-            tone="critical"
-            variant="tertiary"
-            disabled={busy}
-            onClick={() => confirm("Delete this question?") && send("delete")}
-          >
-            Delete
+        )}
+        {q.status !== "rejected" && (
+          <s-button disabled={busy} onClick={() => send("hide")}>
+            Hide
           </s-button>
-        </s-stack>
+        )}
+        <s-button tone="critical" variant="tertiary" disabled={busy} onClick={() => confirm("Delete this question?") && send("delete")}>
+          Delete
+        </s-button>
       </s-stack>
-    </s-box>
+    </div>
   );
 }
 

@@ -277,10 +277,10 @@
 
 /* Extras under the summary: AI insight and question answers */
 .bb-extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 28px; }
-.bb-insight { padding: 20px 22px; border: 1px solid var(--bb-line); border-radius: calc(var(--bb-radius) * 1.5); background: linear-gradient(135deg, color-mix(in srgb, #22c55e 7%, transparent), color-mix(in srgb, #0ea5e9 6%, transparent)); }
+.bb-insight { padding: 20px 22px; border: 1px solid var(--bb-line); border-radius: calc(var(--bb-radius) * 1.5); background: linear-gradient(135deg, color-mix(in srgb, #6c5cf6 8%, transparent), color-mix(in srgb, #f5a524 6%, transparent)); }
 .bb-insight__head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .bb-insight__head h3 { margin: 0; font-size: 1rem; }
-.bb-insight__icon { color: #16a34a; font-size: 20px; display: inline-flex; }
+.bb-insight__icon { color: #6c5cf6; font-size: 20px; display: inline-flex; }
 .bb-insight__text { margin: 0 0 12px; line-height: 1.6; }
 .bb-insight__tags { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; padding: 0; }
 .bb-insight__tags li { padding: 4px 10px; border-radius: 999px; background: var(--bb-soft); border: 1px solid var(--bb-line); font-size: 0.85em; }

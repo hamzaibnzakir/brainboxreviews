@@ -1,3 +1,4 @@
+import { Icon } from "./brand";
 import { useState } from "react";
 import { MAX_OPTIONS, MAX_QUESTIONS, QUESTION_PRESETS, type ReviewQuestion } from "../lib/review-questions";
 
@@ -44,11 +45,19 @@ export function QuestionsEditor({ initial, disabled }: { initial: ReviewQuestion
   const used = new Set(items.map((q) => q.label.toLowerCase()));
 
   return (
-    <div className="bb-stack bb-stack--tight">
+    <s-stack direction="block" gap="base">
       <input type="hidden" name="formQuestions" value={JSON.stringify(items.map(toQuestion).filter((q) => q.label))} />
       {items.length === 0 && <p className="bb-note">No questions yet. Shoppers only rate and write.</p>}
       {items.map((q, i) => (
-        <div key={q.id} className="bb-question">
+        <div key={q.id} className="bb-qcard">
+          <div className="bb-qcard__head">
+            <span>Question {i + 1}</span>
+            {!disabled && (
+              <button type="button" className="bb-link" onClick={() => setItems(items.filter((_, j) => j !== i))}>
+                Remove
+              </button>
+            )}
+          </div>
           <s-grid gridTemplateColumns="2fr 1fr" gap="base">
             <s-text-field label="Question" value={q.label} disabled={disabled} placeholder="Fit" onInput={(e: Event) => set(i, { label: val(e) })} />
             <s-select label="Answer type" value={q.type} disabled={disabled} onChange={(e: Event) => set(i, { type: val(e) === "choice" ? "choice" : "scale" })}>
@@ -71,25 +80,20 @@ export function QuestionsEditor({ initial, disabled }: { initial: ReviewQuestion
               onInput={(e: Event) => set(i, { options: val(e) })}
             />
           )}
-          {!disabled && (
-            <button type="button" className="bb-link bb-link--btn" onClick={() => setItems(items.filter((_, j) => j !== i))}>
-              Remove question
-            </button>
-          )}
         </div>
       ))}
       {!disabled && items.length < MAX_QUESTIONS && (
-        <div className="bb-actions">
-          <button type="button" className="bb-btn" onClick={() => add()}>
-            Add question
+        <div className="bb-chips">
+          <button type="button" className="bb-chipbtn" onClick={() => add()}>
+            <Icon name="plus" size={14} /> Custom question
           </button>
           {QUESTION_PRESETS.filter((p) => !used.has(p.label.toLowerCase())).map((p) => (
-            <button key={p.label} type="button" className="bb-btn" onClick={() => add(p)}>
-              + {p.label}
+            <button key={p.label} type="button" className="bb-chipbtn" onClick={() => add(p)}>
+              <Icon name="plus" size={14} /> {p.label}
             </button>
           ))}
         </div>
       )}
-    </div>
+    </s-stack>
   );
 }
