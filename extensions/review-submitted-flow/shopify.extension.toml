@@ -3,7 +3,7 @@ name = "Review submitted"
 type = "flow_trigger"
 handle = "review-submitted"
 uid = "a2162ded-65a7-8c14-1b31-4ebae46673e1d57f1e52"
-description = "Starts when a customer submits a product review in BrainBox Reviews. Use it to tag customers, alert your team about low ratings, or thank happy customers."
+description = "Starts when a customer submits a review. Tag customers, alert your team about low ratings, or thank happy buyers."
 
 [settings]
 
