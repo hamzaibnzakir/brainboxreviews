@@ -112,3 +112,8 @@ Billing uses the Billing API (`BrainBox Pro`). `SHOPIFY_BILLING_TEST=true` makes
 - **Amazon:** the server fetch only sees the reviews on the product page. The extension follows the review pages (sign in to Amazon to get more than the first page).
 - **Temu:** extension only.
 - Marketplaces change their pages often, so the readers in `chrome-extension/extractors.js` and `app/lib/importers/marketplaces.server.ts` will need occasional updates.
+
+## Shopify security settings (Dev Dashboard)
+
+- **IP allowlist is enforced.** Admin API calls are accepted only from the VPS: `169.58.171.152/32` and `2a02:c207:2350:6076::1/128`. Before moving the backend to another server, add its IPs in Dev Dashboard → BrainBox Reviews → Settings → IP allowlist, or every Admin API call will fail with 403.
+- **Network access** is declared in `shopify.app.toml` (`allowed_sources = []`). If storefront code ever loads from or calls an external server, add it there and deploy, or Shopify will reject the deploy.
