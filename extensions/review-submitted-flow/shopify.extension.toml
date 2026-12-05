@@ -20,7 +20,7 @@ description = "Starts when a customer submits a product review in BrainBox Revie
   key = "Review title"
 
   [[settings.fields]]
-  type = "multi_line_text_field"
+  type = "single_line_text_field"
   key = "Review text"
 
   [[settings.fields]]
