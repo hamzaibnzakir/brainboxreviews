@@ -59,7 +59,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       {
         config,
         summary: await getRatingSummary(shop),
-        reviews: rows.map((r) => toPublicReview(r, settings.showImportedLabel)),
+        reviews: rows.map((r) => toPublicReview(r)),
       },
       { headers: cache },
     );
@@ -82,7 +82,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       perPage: Number(url.searchParams.get("per_page")) || settings.reviewsPerPage,
       sort: SORTS.includes(sortParam) ? sortParam : "newest",
       rating: rating && rating >= 1 && rating <= 5 ? rating : undefined,
-      showSource: settings.showImportedLabel,
     }),
     page === 1 ? listPublicMedia(shop, productId) : Promise.resolve([]),
   ]);

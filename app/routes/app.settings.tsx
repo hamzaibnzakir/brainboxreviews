@@ -44,7 +44,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       autoPublish: on(form, "autoPublish"),
       autoPublishMinRating: int(form.get("autoPublishMinRating"), 1, 5, current.autoPublishMinRating),
       profanityFilter: on(form, "profanityFilter"),
-      showImportedLabel: on(form, "showImportedLabel"),
 
       requestsEnabled: on(form, "requestsEnabled"),
       requestDelayDays: int(form.get("requestDelayDays"), 0, 90, current.requestDelayDays),
@@ -113,12 +112,6 @@ export default function SettingsPage() {
                 name="profanityFilter"
                 label="Hold reviews with profanity or spam links for approval"
                 defaultChecked={s.profanityFilter}
-              />
-              <s-checkbox
-                name="showImportedLabel"
-                label='Show where imported reviews came from (e.g. "Imported from AliExpress")'
-                defaultChecked={s.showImportedLabel}
-                details="Recommended: being transparent about imported reviews keeps you in line with consumer protection rules."
               />
             </s-stack>
           </s-section>

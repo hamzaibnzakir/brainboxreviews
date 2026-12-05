@@ -229,39 +229,107 @@
   }
 
   // --------------------------------------------------------------- reviews
+  // Soft, readable avatar colours picked from the reviewer's name.
+  var AVATAR_HUES = [152, 200, 28, 262, 340, 176, 44, 220];
+  function avatarStyle(name) {
+    var n = 0, str = name || "?";
+    for (var i = 0; i < str.length; i++) n = (n * 31 + str.charCodeAt(i)) >>> 0;
+    var hue = AVATAR_HUES[n % AVATAR_HUES.length];
+    return "background:hsl(" + hue + " 55% 92%);color:hsl(" + hue + " 45% 28%)";
+  }
+
+  var ICONS = {
+    thumb: '<path d="M6 9v8H3V9h3Zm2 8V9l3.6-6.2a1.4 1.4 0 0 1 2.6.9L13.5 8H17a1.5 1.5 0 0 1 1.5 1.8l-1.3 6A1.5 1.5 0 0 1 15.7 17H8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
+    check: '<path d="M10 1.5 12.2 3l2.7-.1.9 2.5 2.2 1.6-.8 2.6.8 2.6-2.2 1.6-.9 2.5-2.7-.1L10 18.5 7.8 17l-2.7.1-.9-2.5L2 13l.8-2.6L2 7.8l2.2-1.6.9-2.5 2.7.1L10 1.5Z" fill="currentColor"/><path d="m6.6 10.2 2.2 2.2 4.6-4.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    like: '<path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4h2c.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21Z" fill="currentColor"/>'
+  };
+  function icon(name, cls, box) {
+    var el = h("span", { class: "bb-ico" + (cls ? " " + cls : ""), "aria-hidden": "true" });
+    el.innerHTML = '<svg viewBox="0 0 ' + (box || 20) + ' ' + (box || 20) + '" width="1em" height="1em">' + ICONS[name] + "</svg>";
+    return el;
+  }
+
+  var CLAMP = 320;
+  function reviewBody(text) {
+    if (text.length <= CLAMP + 40) return h("p", { class: "bb-review__body" }, text);
+    var short = text.slice(0, CLAMP).replace(/\s+\S*$/, "") + "…";
+    var p = h("p", { class: "bb-review__body" }, short);
+    var open = false;
+    var btn = h("button", { type: "button", class: "bb-review__more", "aria-expanded": "false", onclick: function () {
+      open = !open;
+      p.textContent = open ? text : short;
+      btn.textContent = open ? t("read_less") : t("read_more");
+      btn.setAttribute("aria-expanded", String(open));
+    } }, t("read_more"));
+    return [p, btn];
+  }
+
   function reviewCard(r, ctx) {
     var media = (r.media || []);
-    var thumbs = media.length ? h("div", { class: "bb-review__media" }, media.map(function (m, idx) {
+    var thumbs = media.length ? h("div", { class: "bb-review__media" }, media.slice(0, 4).map(function (m, idx) {
+      var extra = idx === 3 && media.length > 4 ? h("span", { class: "bb-thumb__more" }, "+" + (media.length - 4)) : null;
       return h("button", { type: "button", class: "bb-thumb" + (m.type === "video" ? " bb-thumb--video" : ""), "aria-label": m.type === "video" ? "Video" : "Photo", onclick: function () { lightbox(media, idx, r, ctx.style); } },
         m.type === "video"
           ? (m.thumb ? h("img", { src: m.thumb, alt: "", loading: "lazy" }) : h("span", { class: "bb-thumb__play" }, "▶"))
-          : h("img", { src: m.url + (m.url.indexOf("?") > -1 ? "&" : "?") + "width=200", alt: "", loading: "lazy" }));
+          : h("img", { src: m.url + (m.url.indexOf("?") > -1 ? "&" : "?") + "width=240", alt: "", loading: "lazy" }),
+        extra);
     })) : null;
 
+    var helpfulCount = h("span", { class: "bb-helpful__n" }, r.helpful ? String(r.helpful) : "");
     var helpful = h("button", { type: "button", class: "bb-helpful", onclick: function () {
       var fd = new FormData(); fd.append("review_id", r.id);
       helpful.disabled = true;
+      helpful.classList.add("is-on");
       helpfulCount.textContent = String((r.helpful || 0) + 1);
       post(ctx.api, "/helpful", fd);
-    } }, "👍 " + t("helpful") + " ", h("span", null, ""));
-    var helpfulCount = helpful.lastChild;
-    helpfulCount.textContent = r.helpful ? String(r.helpful) : "";
+    } },
+      icon("thumb"), t("helpful"), helpfulCount);
 
-    return h("article", { class: "bb-review" + (r.featured ? " bb-review--featured" : "") },
-      h("header", { class: "bb-review__head" },
-        h("span", { class: "bb-avatar", "aria-hidden": "true" }, initials(r.author)),
-        h("div", { class: "bb-review__who" },
-          h("div", { class: "bb-review__name" }, r.author, " ", flag(r.country),
-            r.verified ? h("span", { class: "bb-verified" }, "✔ " + t("verified")) : null),
-          h("div", { class: "bb-review__meta" }, stars(r.rating, "sm"), h("time", { datetime: r.createdAt }, fmtDate(r.createdAt))))),
+    return h("article", { class: "bb-review" + (r.featured ? " bb-review--featured" : "") + (media.length ? " bb-review--media" : "") },
+      h("div", { class: "bb-review__top" },
+        stars(r.rating, "sm"),
+        h("time", { class: "bb-review__date", datetime: r.createdAt }, fmtDate(r.createdAt))),
       ctx.showProduct && r.productHandle ? h("a", { class: "bb-review__product", href: productUrl(ctx.rootUrl, r.productHandle) }, r.productTitle) : null,
       r.title ? h("h3", { class: "bb-review__title" }, r.title) : null,
-      r.body ? h("p", { class: "bb-review__body" }, r.body) : null,
+      r.body ? reviewBody(r.body) : null,
       thumbs,
-      r.reply ? h("div", { class: "bb-reply" }, h("strong", null, t("store_reply")), h("p", null, r.reply)) : null,
+      r.reply ? h("div", { class: "bb-reply" },
+        h("div", { class: "bb-reply__head" }, h("span", { class: "bb-reply__dot", "aria-hidden": "true" }), t("store_reply")),
+        h("p", null, r.reply)) : null,
       h("footer", { class: "bb-review__foot" },
-        r.source ? h("span", { class: "bb-source" }, t("imported_from", { source: r.source })) : h("span"),
+        h("div", { class: "bb-review__author" },
+          h("span", { class: "bb-avatar", "aria-hidden": "true", style: avatarStyle(r.author) }, initials(r.author)),
+          h("div", { class: "bb-review__who" },
+            h("span", { class: "bb-review__name" }, r.author, flag(r.country) ? " " : "", flag(r.country)),
+            r.verified ? h("span", { class: "bb-verified" }, icon("check"), t("verified")) : null)),
         helpful));
+  }
+
+  // Masonry: cards keep reading order left to right, each goes into the shortest column.
+  function Masonry(el) {
+    var cards = [], cols = [], count = 0;
+    function columnsFor(w) { return w >= 900 ? 3 : w >= 560 ? 2 : 1; }
+    function shortest() {
+      var best = cols[0];
+      for (var i = 1; i < cols.length; i++) if (cols[i].offsetHeight < best.offsetHeight - 1) best = cols[i];
+      return best;
+    }
+    function layout() {
+      var n = columnsFor(el.clientWidth || window.innerWidth);
+      if (n === count && cols.length) return;
+      count = n;
+      clear(el);
+      cols = [];
+      for (var i = 0; i < n; i++) { var c = h("div", { class: "bb-masonry__col" }); cols.push(c); el.appendChild(c); }
+      cards.forEach(function (card) { shortest().appendChild(card); });
+    }
+    if (window.ResizeObserver) new ResizeObserver(function () { layout(); }).observe(el);
+    else window.addEventListener("resize", layout);
+    return {
+      add: function (card) { if (!cols.length) layout(); cards.push(card); shortest().appendChild(card); },
+      reset: function () { cards = []; count = 0; cols = []; clear(el); },
+      el: el
+    };
   }
 
   function ReviewsWidget(el, mode, mountOverride) {
@@ -281,7 +349,9 @@
     };
     var state = { page: 1, pages: 1, sort: "newest", rating: 0, cfg: null };
     var perPage = d.perPage || "";
-    var list = h("div", { class: "bb-list" + (d.layout === "grid" ? " bb-list--grid" : "") });
+    var grid = d.layout !== "list";
+    var list = h("div", { class: "bb-list" + (grid ? " bb-list--grid" : "") });
+    var masonry = grid ? Masonry(list) : null;
     var more = h("button", { type: "button", class: "bb-btn bb-more", onclick: function () { load(state.page + 1); } }, t("load_more"));
     var filterNote = h("div", { class: "bb-filter-note" });
     var summaryBox = h("div", { class: "bb-summary" });
@@ -301,26 +371,38 @@
 
     function renderSummary(s) {
       clear(summaryBox);
+      var write = (mode === "product" && d.showForm !== "false") ? h("button", { type: "button", class: "bb-btn bb-btn--primary", onclick: toggleForm }, t("write_review")) : null;
+      if (!s.count) {
+        summaryBox.className = "bb-summary bb-summary--empty";
+        append(summaryBox, h("div", { class: "bb-summary__empty" },
+          h("div", { class: "bb-summary__emptystars", "aria-hidden": "true" }, stars(0, "lg")),
+          h("p", { class: "bb-empty" }, t("no_reviews")), mode === "product" ? h("p", { class: "bb-muted" }, t("be_first")) : null, write));
+        return;
+      }
+      summaryBox.className = "bb-summary";
       var bars = h("div", { class: "bb-bars" }, [5, 4, 3, 2, 1].map(function (n) {
         var c = s.distribution[n] || 0;
         var pct = s.count ? Math.round((c / s.count) * 100) : 0;
-        return h("button", { type: "button", class: "bb-bar" + (state.rating === n ? " is-active" : ""), "aria-label": t("filter_showing", { rating: n }), onclick: function () { setRating(state.rating === n ? 0 : n); } },
-          h("span", { class: "bb-bar__label" }, n + "★"),
+        return h("button", { type: "button", class: "bb-bar" + (state.rating === n ? " is-active" : ""), "aria-pressed": String(state.rating === n), "aria-label": t("filter_showing", { rating: n }), onclick: function () { setRating(state.rating === n ? 0 : n); } },
+          h("span", { class: "bb-bar__label" }, String(n), h("span", { class: "bb-bar__star", "aria-hidden": "true" }, "★")),
           h("span", { class: "bb-bar__track" }, h("span", { class: "bb-bar__fill", style: "width:" + pct + "%" })),
           h("span", { class: "bb-bar__count" }, String(c)));
       }));
-      var write = (mode === "product" && d.showForm !== "false") ? h("button", { type: "button", class: "bb-btn bb-btn--primary", onclick: toggleForm }, t("write_review")) : null;
-      if (!s.count) {
-        append(summaryBox, h("div", { class: "bb-summary__empty" }, h("p", { class: "bb-empty" }, t("no_reviews")), mode === "product" ? h("p", null, t("be_first")) : null, write));
-        return;
-      }
+      var happy = (s.distribution[5] || 0) + (s.distribution[4] || 0);
+      var rec = Math.round((happy / s.count) * 100);
+      var R = 22, C = 2 * Math.PI * R;
+      var ring = h("span", { class: "bb-ring", "aria-hidden": "true" });
+      ring.innerHTML = '<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="' + R + '" class="bb-ring__bg"/><circle cx="26" cy="26" r="' + R + '" class="bb-ring__fg" stroke-dasharray="' + (C * rec / 100).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg>';
+      append(ring, icon("like", "bb-ring__icon", 24));
       append(summaryBox, [
         h("div", { class: "bb-summary__score" },
-          h("span", { class: "bb-summary__avg" }, s.average.toFixed(1)),
+          h("span", { class: "bb-summary__avg" }, s.average.toFixed(1), h("small", null, "/5")),
           stars(s.average, "lg"),
           h("span", { class: "bb-summary__count" }, plural("based_on", s.count))),
         bars,
-        h("div", { class: "bb-summary__cta" }, write)
+        h("div", { class: "bb-summary__side" },
+          h("div", { class: "bb-summary__rec" }, ring, h("span", null, t("recommend", { percent: rec }))),
+          write)
       ]);
     }
 
@@ -338,13 +420,22 @@
       ]);
     }
 
+    var chips = h("div", { class: "bb-chips", role: "group", "aria-label": t("filter_clear") });
+    function renderChips() {
+      clear(chips);
+      [0, 5, 4, 3, 2, 1].forEach(function (n) {
+        append(chips, h("button", { type: "button", class: "bb-chipbtn" + (state.rating === n ? " is-active" : ""), "aria-pressed": String(state.rating === n), onclick: function () { setRating(n); } },
+          n ? [String(n), h("span", { class: "bb-chipbtn__star", "aria-hidden": "true" }, "★")] : t("all_ratings")));
+      });
+    }
     function renderToolbar() {
       clear(toolbar);
       var sel = h("select", { class: "bb-select", "aria-label": t("sort_label"), onchange: function () { state.sort = sel.value; load(1); } },
         ["newest", "highest", "lowest", "media", "helpful"].map(function (k) {
           return h("option", { value: k, selected: state.sort === k }, t("sort_" + k));
         }));
-      append(toolbar, [h("label", { class: "bb-sort" }, h("span", null, t("sort_label")), sel)]);
+      renderChips();
+      append(toolbar, [chips, h("label", { class: "bb-sort" }, h("span", null, t("sort_label")), sel)]);
     }
 
     function setRating(n) {
@@ -370,9 +461,13 @@
           if (ssr) { ssr.remove(); ssr = null; }
           renderSummary(res.summary);
           if (res.gallery) renderGallery(res.gallery);
-          clear(list);
+          if (masonry) masonry.reset(); else clear(list);
+          renderChips();
         }
-        res.reviews.forEach(function (r) { list.appendChild(reviewCard(r, ctx)); });
+        res.reviews.forEach(function (r) {
+          var card = reviewCard(r, ctx);
+          if (masonry) masonry.add(card); else list.appendChild(card);
+        });
         clear(filterNote);
         if (state.rating) append(filterNote, [t("filter_showing", { rating: state.rating }), " ", h("button", { type: "button", class: "bb-link", onclick: function () { setRating(0); } }, t("filter_clear"))]);
         toolbar.hidden = !res.summary.count;
@@ -382,7 +477,7 @@
         append(footer, watermark(res.config));
       }).catch(function () {
         more.disabled = false;
-        if (page === 1) { clear(list); list.appendChild(h("p", { class: "bb-error" }, t("error"))); }
+        if (page === 1) { if (masonry) masonry.reset(); clear(list); list.appendChild(h("p", { class: "bb-error" }, t("error"))); }
       });
     }
 

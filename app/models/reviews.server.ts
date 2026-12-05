@@ -167,7 +167,6 @@ export async function listPublicReviews(opts: {
   perPage?: number;
   sort?: SortKey;
   rating?: number;
-  showSource: boolean;
 }) {
   const perPage = Math.min(50, Math.max(1, opts.perPage ?? 5));
   const page = Math.max(1, opts.page ?? 1);
@@ -195,7 +194,7 @@ export async function listPublicReviews(opts: {
     total,
     page,
     pages: Math.max(1, Math.ceil(total / perPage)),
-    reviews: rows.map((r) => toPublicReview(r, opts.showSource)),
+    reviews: rows.map((r) => toPublicReview(r)),
   };
 }
 
@@ -217,10 +216,8 @@ export async function listPublicMedia(shop: string, productId?: string, take = 2
   return rows;
 }
 
-export function toPublicReview(
-  r: Prisma.ReviewGetPayload<{ include: { media: true } }>,
-  showSource: boolean,
-) {
+/** Storefront shape. Never includes where a review came from: the source stays in the admin. */
+export function toPublicReview(r: Prisma.ReviewGetPayload<{ include: { media: true } }>) {
   return {
     id: r.id,
     rating: r.rating,
@@ -230,10 +227,6 @@ export function toPublicReview(
     country: r.authorCountry,
     verified: r.verified,
     featured: r.featured,
-    source:
-      showSource && IMPORTED_SOURCES.includes(r.source)
-        ? SOURCE_LABELS[r.source] ?? "Imported"
-        : null,
     reply: r.reply,
     helpful: r.helpfulCount,
     productTitle: r.productTitle,
