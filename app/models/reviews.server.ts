@@ -168,8 +168,9 @@ export async function listPublicReviews(opts: {
   sort?: SortKey;
   rating?: number;
 }) {
-  const perPage = Math.min(50, Math.max(1, opts.perPage ?? 5));
-  const page = Math.max(1, opts.page ?? 1);
+  // Query params can be fractional, huge or Infinity; Prisma needs safe integers.
+  const perPage = Math.min(50, Math.max(1, Math.floor(opts.perPage ?? 5) || 5));
+  const page = Math.min(10_000, Math.max(1, Math.floor(opts.page ?? 1) || 1));
   const sort = opts.sort ?? "newest";
   const where: Prisma.ReviewWhereInput = {
     shop: opts.shop,
@@ -291,6 +292,30 @@ export async function syncProductRating(shop: string, productId: string) {
   try {
     const { admin } = await unauthenticated.admin(shop);
     const ownerId = productGid(productId);
+    if (!count) {
+      // A rating value must sit inside its 1.0-5.0 scale, so "0.0" is rejected.
+      // With no published reviews left, remove the metafields instead.
+      const res = await admin.graphql(
+        `#graphql
+        mutation BrainBoxClearRating($metafields: [MetafieldIdentifierInput!]!) {
+          metafieldsDelete(metafields: $metafields) {
+            userErrors { field message }
+          }
+        }`,
+        {
+          variables: {
+            metafields: [
+              { ownerId, namespace: "reviews", key: "rating" },
+              { ownerId, namespace: "reviews", key: "rating_count" },
+            ],
+          },
+        },
+      );
+      const json = await res.json();
+      const errors = json.data?.metafieldsDelete?.userErrors ?? [];
+      if (errors.length) console.warn(`[sync] ${shop} ${productId}`, errors);
+      return;
+    }
     const res = await admin.graphql(
       `#graphql
       mutation BrainBoxSyncRating($metafields: [MetafieldsSetInput!]!) {
@@ -307,7 +332,7 @@ export async function syncProductRating(shop: string, productId: string) {
               key: "rating",
               type: "rating",
               value: JSON.stringify({
-                value: (count ? average : 0).toFixed(1),
+                value: Math.min(5, Math.max(1, average)).toFixed(1),
                 scale_min: "1.0",
                 scale_max: "5.0",
               }),
@@ -495,7 +520,14 @@ export async function processPendingMedia(shop: string, batch = 25) {
       preview?: { image?: { url?: string } | null } | null;
       sources?: Array<{ url: string; mimeType: string; height: number }>;
     } | null;
-    const nodes = ((await res.json()).data?.nodes ?? []) as Node[];
+    const data = (await res.json()).data;
+    if (!Array.isArray(data?.nodes)) return; // API error or throttled: retry next run
+    const nodes = data.nodes as Node[];
+    // Files deleted in Shopify come back as null: drop them so they don't
+    // stay "processing" forever and crowd out other work.
+    const returned = new Set(nodes.map((n) => n?.id).filter(Boolean));
+    const gone = toResolve.map((m) => m.fileId!).filter((id) => !returned.has(id));
+    if (gone.length) await db.reviewMedia.deleteMany({ where: { fileId: { in: gone } } });
     for (const node of nodes) {
       if (!node?.id) continue;
       if (node.fileStatus === "FAILED") {

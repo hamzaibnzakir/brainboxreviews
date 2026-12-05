@@ -8,6 +8,8 @@ import { clean, isEmail } from "../lib/moderation";
 import { verifyToken } from "../lib/token.server";
 import { clientIp, rateLimited } from "../lib/rate-limit.server";
 
+const MAX_REQUEST_BYTES = 120 * 1024 * 1024;
+
 const fail = (error: string, status = 400) => Response.json({ ok: false, error }, { status });
 
 // POST /apps/brainbox/submit (multipart/form-data)
@@ -21,6 +23,12 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const ip = clientIp(request);
   if (rateLimited(`review:${shop}:${ip}`, 6, 10 * 60 * 1000)) {
     return fail("Too many reviews submitted. Please try again later.", 429);
+  }
+
+  // Up to MAX_MEDIA files plus text; refuse obviously oversized bodies before
+  // buffering them in memory.
+  if (Number(request.headers.get("content-length")) > MAX_REQUEST_BYTES) {
+    return fail("Your photos or videos are too large. Please send smaller files.", 413);
   }
 
   let form: FormData;
@@ -37,7 +45,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const body = clean(form.get("body"), 5000);
   const title = clean(form.get("title"), 150);
   const authorName = clean(form.get("name"), 80);
-  const authorEmail = clean(form.get("email"), 200).toLowerCase();
+  let authorEmail = clean(form.get("email"), 200).toLowerCase();
   const locale = clean(form.get("locale"), 10) || null;
   let productId = clean(form.get("product_id"), 40).replace(/\D/g, "");
   let productTitle = clean(form.get("product_title"), 255);
@@ -53,7 +61,17 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const items = req ? (JSON.parse(req.productIds) as RequestProduct[]) : [];
     const item = items.find((p) => p.id === token.p);
     if (req && item) {
+      // One verified review per product per order: the emailed link must not be
+      // reusable to post many "Verified buyer" reviews.
+      const already = await db.review.findFirst({
+        where: { shop, orderId: req.orderId, productId: item.id },
+        select: { id: true },
+      });
+      if (already) return fail("You have already reviewed this product. Thank you!", 409);
       verified = true;
+      // The verified review belongs to the order's buyer (also keeps GDPR
+      // redaction by email working), whatever the form says.
+      authorEmail = req.customerEmail;
       orderId = req.orderId;
       requestId = req.id;
       productId = item.id;

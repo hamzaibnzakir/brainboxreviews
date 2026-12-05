@@ -57,8 +57,9 @@ export async function listPublicQuestions(opts: {
   page?: number;
   perPage?: number;
 }) {
-  const perPage = Math.min(20, Math.max(1, opts.perPage ?? 5));
-  const page = Math.max(1, opts.page ?? 1);
+  // Query params can be fractional, huge or Infinity; Prisma needs safe integers.
+  const perPage = Math.min(20, Math.max(1, Math.floor(opts.perPage ?? 5) || 5));
+  const page = Math.min(10_000, Math.max(1, Math.floor(opts.page ?? 1) || 1));
   const where: Prisma.QuestionWhereInput = {
     shop: opts.shop,
     productId: numericId(opts.productId),

@@ -52,7 +52,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const rows = await db.review.findMany({
       where: { shop, status: "published", rating: { gte: minRating }, body: { not: "" } },
       orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
-      take: Math.min(30, Number(url.searchParams.get("limit")) || 12),
+      take: Math.min(30, Math.max(1, Math.floor(Number(url.searchParams.get("limit")) || 12))),
       include: { media: { where: { url: { not: "" } }, orderBy: { position: "asc" } } },
     });
     return Response.json(
@@ -70,16 +70,16 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     return Response.json({ error: "Missing product_id" }, { status: 400 });
   }
 
-  const page = Number(url.searchParams.get("page")) || 1;
+  const page = Math.max(1, Math.floor(Number(url.searchParams.get("page")) || 1));
   const sortParam = url.searchParams.get("sort") as SortKey;
-  const rating = Number(url.searchParams.get("rating")) || undefined;
+  const rating = Math.floor(Number(url.searchParams.get("rating"))) || undefined;
   const [summary, list, gallery] = await Promise.all([
     getRatingSummary(shop, productId),
     listPublicReviews({
       shop,
       productId,
       page,
-      perPage: Number(url.searchParams.get("per_page")) || settings.reviewsPerPage,
+      perPage: Math.floor(Number(url.searchParams.get("per_page")) || settings.reviewsPerPage),
       sort: SORTS.includes(sortParam) ? sortParam : "newest",
       rating: rating && rating >= 1 && rating <= 5 ? rating : undefined,
     }),

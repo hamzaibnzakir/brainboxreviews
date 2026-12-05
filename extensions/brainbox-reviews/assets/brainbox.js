@@ -61,7 +61,7 @@
 
   function stars(rating, size) {
     var pct = Math.max(0, Math.min(100, (Number(rating) || 0) * 20));
-    return h("span", { class: "bb-stars" + (size ? " bb-stars--" + size : ""), role: "img", "aria-label": t("stars_label", { rating: rating }) },
+    return h("span", { class: "bb-stars" + (size ? " bb-stars--" + size : ""), role: "img", "aria-label": t("stars_label", { rating: Math.round((Number(rating) || 0) * 10) / 10 }) },
       h("span", { class: "bb-stars__base", "aria-hidden": "true" }, "★★★★★"),
       h("span", { class: "bb-stars__fill", "aria-hidden": "true", style: "width:" + pct + "%" }, "★★★★★"));
   }
@@ -161,8 +161,24 @@
     show();
   }
 
+  // Picks black or white text for the accent colour so buttons stay readable on any theme.
+  function setOnAccent(el) {
+    try {
+      var c = getComputedStyle(el).getPropertyValue("--bb-accent").trim();
+      var m = /^#?([0-9a-f]{6})$/i.exec(c) || /^#?([0-9a-f]{3})$/i.exec(c);
+      if (!m) return;
+      var hex = m[1].length === 3 ? m[1].replace(/./g, "$&$&") : m[1];
+      var rgb = [0, 2, 4].map(function (i) {
+        var v = parseInt(hex.substr(i, 2), 16) / 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      });
+      var lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+      el.style.setProperty("--bb-on-accent", lum > 0.45 ? "#111" : "#fff");
+    } catch (e) { /* keep default */ }
+  }
+
   function styleOf(el) {
-    return ["--bb-star", "--bb-accent", "--bb-radius"].map(function (v) {
+    return ["--bb-star", "--bb-accent", "--bb-radius", "--bb-on-accent"].map(function (v) {
       var val = el.style.getPropertyValue(v);
       return val ? v + ":" + val : "";
     }).filter(Boolean).join(";");
@@ -420,7 +436,7 @@
       ]);
     }
 
-    var chips = h("div", { class: "bb-chips", role: "group", "aria-label": t("filter_clear") });
+    var chips = h("div", { class: "bb-chips", role: "group" });
     function renderChips() {
       clear(chips);
       [0, 5, 4, 3, 2, 1].forEach(function (n) {
@@ -529,8 +545,8 @@
     function item(q) {
       var helpful = h("button", { type: "button", class: "bb-helpful", onclick: function () {
         var fd = new FormData(); fd.append("question_id", q.id);
-        helpful.disabled = true; post(api_, "/helpful", fd);
-      } }, "👍 " + t("helpful"));
+        helpful.disabled = true; helpful.classList.add("is-on"); post(api_, "/helpful", fd);
+      } }, icon("thumb"), t("helpful"));
       return h("div", { class: "bb-qa__item" },
         h("p", { class: "bb-qa__q" }, h("span", { class: "bb-qa__mark" }, "Q"), h("span", null, q.body)),
         h("p", { class: "bb-qa__meta" }, q.author + " · " + fmtDate(q.createdAt)),
@@ -632,6 +648,7 @@
   function start(el) {
     var fn = WIDGETS[el.getAttribute("data-bb-widget")];
     if (fn) {
+      setOnAccent(el);
       try { fn(el); } catch (e) { if (window.console) console.error("[BrainBox]", e); }
     }
   }

@@ -25,8 +25,19 @@ export async function runBackgroundJobs() {
   try {
     results.imports = await runQueuedImports();
 
+    // Uninstalled shops can't be processed; skip them so they don't fill the batch.
+    const uninstalled = (
+      await db.shopSettings.findMany({
+        where: { uninstalledAt: { not: null } },
+        select: { shop: true },
+      })
+    ).map((s) => s.shop);
     const shops = await db.reviewMedia.findMany({
-      where: { url: "" },
+      where: {
+        url: "",
+        OR: [{ fileId: { not: null } }, { sourceUrl: { not: null } }],
+        review: { shop: { notIn: uninstalled } },
+      },
       select: { review: { select: { shop: true } } },
       distinct: ["reviewId"],
       take: 200,

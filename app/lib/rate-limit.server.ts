@@ -16,7 +16,10 @@ export function rateLimited(key: string, max: number, windowMs: number) {
 }
 
 export function clientIp(request: Request) {
+  // The reverse proxy copies Shopify's original X-Forwarded-For (shopper IP first) into
+  // X-BB-Client-IP; plain X-Forwarded-For only holds Shopify's server address there.
   return (
+    request.headers.get("x-bb-client-ip")?.split(",")[0]?.trim() ||
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     request.headers.get("x-real-ip") ||
     "unknown"

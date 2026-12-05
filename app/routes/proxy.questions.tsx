@@ -17,7 +17,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const list = await listPublicQuestions({
     shop,
     productId,
-    page: Number(url.searchParams.get("page")) || 1,
+    page: Math.max(1, Math.floor(Number(url.searchParams.get("page")) || 1)),
   });
   return Response.json(
     { enabled: true, ...list },

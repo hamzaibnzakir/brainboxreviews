@@ -193,30 +193,40 @@ function buildEmail(
   return { subject, html, text };
 }
 
-/** Per-shop monthly counter. Free stores get FREE_MONTHLY_EMAILS, Pro is unlimited. */
-async function shopHasQuota(settings: ShopSettings) {
+/**
+ * Per-shop monthly counter. Free stores get FREE_MONTHLY_EMAILS, Pro is unlimited.
+ * Atomically takes one send from this month's allowance (no check-then-increment
+ * race between the scheduler, "Send now" and other app instances).
+ */
+async function reserveShopEmail(settings: ShopSettings) {
   if (isPro(settings.plan)) return true;
-  const used = settings.emailMonthKey === monthKey() ? settings.emailsSentThisMonth : 0;
-  return used < FREE_MONTHLY_EMAILS;
+  const key = monthKey();
+  const sameMonth = await db.shopSettings.updateMany({
+    where: { shop: settings.shop, emailMonthKey: key, emailsSentThisMonth: { lt: FREE_MONTHLY_EMAILS } },
+    data: { emailsSentThisMonth: { increment: 1 } },
+  });
+  if (sameMonth.count) return true;
+  // First email of a new month: reset the counter (only one caller wins).
+  const newMonth = await db.shopSettings.updateMany({
+    where: { shop: settings.shop, emailMonthKey: { not: key } },
+    data: { emailMonthKey: key, emailsSentThisMonth: 1 },
+  });
+  return newMonth.count === 1;
 }
 
-async function countShopEmail(settings: ShopSettings) {
-  const key = monthKey();
-  await db.shopSettings.update({
-    where: { shop: settings.shop },
-    data:
-      settings.emailMonthKey === key
-        ? { emailsSentThisMonth: { increment: 1 } }
-        : { emailMonthKey: key, emailsSentThisMonth: 1 },
+/** Give a monthly send back when the email could not be delivered. */
+async function releaseShopEmail(settings: ShopSettings) {
+  if (isPro(settings.plan)) return;
+  await db.shopSettings.updateMany({
+    where: { shop: settings.shop, emailMonthKey: monthKey(), emailsSentThisMonth: { gt: 0 } },
+    data: { emailsSentThisMonth: { decrement: 1 } },
   });
-  settings.emailsSentThisMonth =
-    settings.emailMonthKey === key ? settings.emailsSentThisMonth + 1 : 1;
-  settings.emailMonthKey = key;
 }
 
 type Outcome = "sent" | "busy" | "cancelled" | "completed" | "skipped" | "deferred" | "failed";
 
 async function deliver(request: ReviewRequest, isReminder: boolean): Promise<Outcome> {
+  if (request.status === "sending") return "busy";
   // Claim the row first so two app instances never send the same email.
   const claimed = await db.reviewRequest.updateMany({
     where: { id: request.id, status: request.status },
@@ -226,6 +236,21 @@ async function deliver(request: ReviewRequest, isReminder: boolean): Promise<Out
   const finish = (data: Partial<ReviewRequest>) =>
     db.reviewRequest.update({ where: { id: request.id }, data });
 
+  try {
+    return await deliverClaimed(request, isReminder, finish);
+  } catch (error) {
+    // Never leave a row stuck in "sending" (it would never be picked up again).
+    console.error(`[requests] delivery crashed for ${request.id}`, error);
+    await finish({ status: "failed", lastError: String(error).slice(0, 500) }).catch(() => {});
+    return "failed";
+  }
+}
+
+async function deliverClaimed(
+  request: ReviewRequest,
+  isReminder: boolean,
+  finish: (data: Partial<ReviewRequest>) => Promise<unknown>,
+): Promise<Outcome> {
   const settings = await getSettings(request.shop);
   if (settings.uninstalledAt || !settings.requestsEnabled) {
     await finish({ status: "cancelled" });
@@ -246,7 +271,7 @@ async function deliver(request: ReviewRequest, isReminder: boolean): Promise<Out
     return "completed";
   }
 
-  if (!(await shopHasQuota(settings))) {
+  if (!(await reserveShopEmail(settings))) {
     await finish({
       status: isReminder ? "sent" : "skipped",
       remindAt: null,
@@ -257,6 +282,7 @@ async function deliver(request: ReviewRequest, isReminder: boolean): Promise<Out
 
   // App-wide daily budget (Brevo free plan). Out of budget: try again tomorrow.
   if (!(await reserveDailySend())) {
+    await releaseShopEmail(settings);
     await finish({ status: request.status });
     return "deferred";
   }
@@ -264,6 +290,7 @@ async function deliver(request: ReviewRequest, isReminder: boolean): Promise<Out
   const products = await loadProductDetails(request.shop, pending);
   if (!products.length) {
     await releaseDailySend();
+    await releaseShopEmail(settings);
     await finish({ status: "cancelled" });
     return "cancelled";
   }
@@ -280,11 +307,11 @@ async function deliver(request: ReviewRequest, isReminder: boolean): Promise<Out
   } catch (error) {
     console.error(`[requests] send failed for ${request.id}`, error);
     await releaseDailySend();
+    await releaseShopEmail(settings);
     await finish({ status: "failed", lastError: String(error).slice(0, 500) });
     return "failed";
   }
 
-  await countShopEmail(settings);
   const now = new Date();
   await finish(
     isReminder
@@ -349,5 +376,6 @@ export async function processDueRequests(limit = 200) {
 export async function sendRequestNow(shop: string, id: string) {
   const request = await db.reviewRequest.findFirst({ where: { shop, id } });
   if (!request) return "not_found";
+  if (request.status === "completed") return "completed";
   return deliver(request, false);
 }

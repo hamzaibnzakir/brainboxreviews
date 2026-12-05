@@ -255,8 +255,9 @@ export async function runQueuedImports(limit = 3) {
       data: { status: "running" },
     });
     if (!claimed.count) continue;
-    const options = JSON.parse(job.options) as ImportFilters & { handle?: string };
     try {
+      // Parsed inside the try so a bad row fails the job instead of leaving it "running".
+      const options = JSON.parse(job.options) as ImportFilters & { handle?: string };
       const max = Math.min(MAX_PER_JOB, options.maxReviews || MAX_PER_JOB);
       // Fetch extra so filters still leave enough reviews.
       const fetched = await fetchMarketplace(job.type as never, job.sourceUrl!, Math.min(MAX_PER_JOB, max * 3));

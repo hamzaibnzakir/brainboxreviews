@@ -7,13 +7,19 @@ import db from "../db.server";
 // so it can be supplied on request (reviews are also visible in the admin).
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { shop, payload } = await authenticate.webhook(request);
-  const customer = (payload as { customer?: { id?: number; email?: string } }).customer;
-  const email = customer?.email?.toLowerCase();
+  const data = payload as {
+    customer?: { id?: number | string; email?: string };
+    orders_requested?: Array<number | string>;
+  };
+  const customer = data.customer;
+  const email = customer?.email?.trim().toLowerCase();
   const customerId = customer?.id ? String(customer.id) : undefined;
+  const orderIds = (data.orders_requested ?? []).map(String).filter(Boolean);
 
   const or = [
     ...(email ? [{ authorEmail: email }] : []),
     ...(customerId ? [{ customerId }] : []),
+    ...(orderIds.length ? [{ orderId: { in: orderIds } }] : []),
   ];
   const reviews = or.length
     ? await db.review.findMany({

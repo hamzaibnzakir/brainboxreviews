@@ -37,7 +37,7 @@
 
 /* Buttons and fields */
 .bb-btn { appearance: none; border: 1px solid var(--bb-accent); background: transparent; color: inherit; padding: 12px 22px; border-radius: var(--bb-radius); font: inherit; font-weight: 600; cursor: pointer; line-height: 1.2; transition: opacity 0.15s, transform 0.15s; }
-.bb-btn--primary { background: var(--bb-accent); color: #fff; }
+.bb-btn--primary { background: var(--bb-accent); color: var(--bb-on-accent, #fff); }
 .bb-btn:hover { opacity: 0.88; }
 .bb-btn:disabled { opacity: 0.5; cursor: default; }
 .bb-btn:focus-visible, .bb-bar:focus-visible, .bb-thumb:focus-visible, .bb-helpful:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
@@ -119,7 +119,7 @@
 .bb-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .bb-chipbtn { display: inline-flex; align-items: center; gap: 4px; padding: 7px 14px; border: 1px solid var(--bb-edge); border-radius: 99px; background: transparent; color: inherit; font: inherit; font-size: 0.85em; font-weight: 600; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
 .bb-chipbtn:hover { border-color: color-mix(in srgb, currentColor 35%, transparent); }
-.bb-chipbtn.is-active { background: var(--bb-accent); border-color: var(--bb-accent); color: #fff; }
+.bb-chipbtn.is-active { background: var(--bb-accent); border-color: var(--bb-accent); color: var(--bb-on-accent, #fff); }
 .bb-chipbtn__star { color: var(--bb-star); font-family: Arial, sans-serif; }
 .bb-chipbtn.is-active .bb-chipbtn__star { color: inherit; }
 .bb-sort { display: flex; align-items: center; gap: 8px; font-size: 0.88em; }
@@ -200,7 +200,7 @@
 .bb-qa__q { font-weight: 600; }
 .bb-qa__a { margin-top: 10px; }
 .bb-qa__a p { margin: 2px 0 0; white-space: pre-line; }
-.bb-qa__mark { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--bb-accent); color: #fff; font-size: 12px; font-weight: 700; }
+.bb-qa__mark { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--bb-accent); color: var(--bb-on-accent, #fff); font-size: 12px; font-weight: 700; }
 .bb-qa__mark--a { background: var(--bb-soft); color: inherit; }
 .bb-qa__meta { margin: 4px 0 0 34px; font-size: 0.8em; opacity: 0.7; }
 
@@ -239,7 +239,7 @@
 
 /* Floating tab */
 .bb-floating { position: fixed; z-index: 2147482000; }
-.bb-floating__btn { border: 0; background: var(--bb-accent); color: #fff; font: inherit; font-size: 14px; font-weight: 600; padding: 10px 16px; cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2); }
+.bb-floating__btn { border: 0; background: var(--bb-accent); color: var(--bb-on-accent, #fff); font: inherit; font-size: 14px; font-weight: 600; padding: 10px 16px; cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2); }
 .bb-floating--right { right: 0; top: 50%; transform: translateY(-50%); }
 .bb-floating--right .bb-floating__btn { writing-mode: vertical-rl; transform: rotate(180deg); border-radius: 0 8px 8px 0; padding: 16px 10px; }
 .bb-floating--left { left: 0; top: 50%; transform: translateY(-50%); }

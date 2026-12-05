@@ -3,5 +3,8 @@
 	request_body {
 		max_size 120MB
 	}
-	reverse_proxy app:3000
+	reverse_proxy app:3000 {
+		# Shopify's app proxy sends the shopper IP in X-Forwarded-For; keep it for rate limiting.
+		header_up X-BB-Client-IP {http.request.header.X-Forwarded-For}
+	}
 }

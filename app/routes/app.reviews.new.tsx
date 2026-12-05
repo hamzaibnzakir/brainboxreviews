@@ -30,10 +30,14 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   const errors: string[] = [];
   if (!/^\d+$/.test(productId)) errors.push("Choose a product");
-  if (!(rating >= 1 && rating <= 5)) errors.push("Choose a rating");
+  if (!(Number.isInteger(rating) && rating >= 1 && rating <= 5)) errors.push("Choose a rating");
   if (!body) errors.push("Write the review text");
   if (!authorName) errors.push("Enter the customer's name");
   if (authorEmail && !isEmail(authorEmail)) errors.push("The email isn't valid");
+  const createdAt = date ? new Date(date) : undefined;
+  if (createdAt && (Number.isNaN(createdAt.getTime()) || createdAt.getTime() > Date.now() + 86_400_000)) {
+    errors.push("The review date isn't valid");
+  }
   if (errors.length) return { errors };
 
   const review = await createReview({
@@ -48,7 +52,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     authorEmail: authorEmail || null,
     source: "manual",
     status: form.get("publish") === "on" ? "published" : "pending",
-    createdAt: date ? new Date(date) : undefined,
+    createdAt,
     mediaUrls,
   });
   return redirect(`/app/reviews/${review.id}`);
