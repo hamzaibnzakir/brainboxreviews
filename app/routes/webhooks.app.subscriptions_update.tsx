@@ -2,7 +2,6 @@ import type { ActionFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { isProPlanName } from "../lib/plans";
-import { isTestBilling } from "../lib/billing.server";
 
 // Keeps the cached plan in sync when a merchant approves, cancels or lets a
 // subscription lapse, including changes made outside the app.
@@ -23,6 +22,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       const res = await admin.graphql(`#graphql
         query BrainBoxActiveSubscriptions {
           currentAppInstallation { activeSubscriptions { name status test } }
+          shop { plan { partnerDevelopment publicDisplayName } }
         }`);
       const json = await res.json();
       const active = (json.data?.currentAppInstallation?.activeSubscriptions ?? []) as Array<{
@@ -30,9 +30,13 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         status: string;
         test: boolean;
       }>;
-      plan = active.some(
-        (s) => isProPlanName(s.name) && s.status === "ACTIVE" && (isTestBilling() || !s.test),
-      )
+      // Test subscriptions only count on stores that can't be billed (development, staff).
+      const shopPlan = json.data?.shop?.plan as { partnerDevelopment?: boolean; publicDisplayName?: string } | undefined;
+      const testStore =
+        process.env.SHOPIFY_BILLING_TEST === "true" ||
+        Boolean(shopPlan?.partnerDevelopment) ||
+        /development|staff|affiliate/i.test(shopPlan?.publicDisplayName ?? "");
+      plan = active.some((s) => isProPlanName(s.name) && s.status === "ACTIVE" && (testStore || !s.test))
         ? "pro"
         : "free";
     } catch (error) {

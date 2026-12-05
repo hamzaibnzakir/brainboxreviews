@@ -34,6 +34,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return {
     pro: isPro(settings.plan),
     appUrl: process.env.SHOPIFY_APP_URL ?? "",
+    // Chrome Web Store listing, once published. Until then the zip is installed by hand.
+    storeUrl: process.env.CHROME_EXTENSION_URL ?? "",
     keyHint: settings.extensionKeyHint,
     jobs: jobs.map((j) => ({
       id: j.id,
@@ -69,6 +71,11 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const shop = session.shop;
   const form = await request.formData();
   const intent = String(form.get("intent"));
+
+  const SAME_PRODUCT = "Confirm the reviews are for the same product you sell. Reviews of a different product can't be imported.";
+  if ((intent === "link" || intent === "bulk") && form.get("sameProduct") !== "on") {
+    return { ok: false, message: SAME_PRODUCT };
+  }
 
   if (intent === "link") {
     const url = String(form.get("url") ?? "").trim();
@@ -366,6 +373,11 @@ export default function ImportPage() {
                   </s-button>
                   {product ? <s-text>Reviews go to: {product.title}</s-text> : <s-text color="subdued">Which of your products gets these reviews?</s-text>}
                 </s-stack>
+                <s-checkbox
+                  name="sameProduct"
+                  label="These reviews are for the same product I sell"
+                  details="Only import reviews of the identical item, for example from your supplier's listing. Shoppers see them as regular reviews without a Verified buyer badge."
+                />
                 <FilterFields />
                 <s-text color="subdued">
                   {d.pro
@@ -395,6 +407,11 @@ export default function ImportPage() {
                   placeholder={"https://www.aliexpress.com/item/1005001234567890.html, blue-hoodie\nhttps://www.amazon.com/dp/B0ABC12345, red-mug"}
                   details="The handle is the end of your product URL: yourstore.com/products/blue-hoodie is blue-hoodie. Up to 200 lines."
                 />
+                <s-checkbox
+                  name="sameProduct"
+                  label="All these reviews are for the same products I sell"
+                  details="Only import reviews of the identical item, for example from your supplier's listing. Shoppers see them as regular reviews without a Verified buyer badge."
+                />
                 <FilterFields />
                 <div>
                   <s-button type="submit" variant="primary" disabled={busy}>
@@ -409,29 +426,50 @@ export default function ImportPage() {
         {method === "extension" && (
           <Card title="BrainBox Chrome extension" sub="Imports from the product page open in your browser. Marketplaces often block servers, never your browser." className="bb-fade">
             <s-stack direction="block" gap="base">
-              <ol className="bb-steps">
-                <li>
-                  <span>
-                    <s-link href="/brainbox-extension.zip" target="_blank">
-                      Download the extension
-                    </s-link>{" "}
-                    and unzip it.
-                  </span>
-                </li>
-                <li>
-                  <span>
-                    In Chrome open <b>chrome://extensions</b>, turn on Developer mode, click Load unpacked and choose the folder.
-                  </span>
-                </li>
-                <li>
-                  <span>
-                    Open the extension and paste the app address <b>{d.appUrl}</b> and the connection key below.
-                  </span>
-                </li>
-                <li>
-                  <span>Open a product on AliExpress, Amazon or Temu and click Import to BrainBox.</span>
-                </li>
-              </ol>
+              {d.storeUrl ? (
+                <ol className="bb-steps">
+                  <li>
+                    <span>
+                      <s-link href={d.storeUrl} target="_blank">
+                        Add BrainBox Importer to Chrome
+                      </s-link>{" "}
+                      from the Chrome Web Store.
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      Open the extension and paste the connection key below.
+                    </span>
+                  </li>
+                  <li>
+                    <span>Open a product on AliExpress, Amazon or Temu and click Find reviews on this page.</span>
+                  </li>
+                </ol>
+              ) : (
+                <ol className="bb-steps">
+                  <li>
+                    <span>
+                      <s-link href="/brainbox-extension.zip" target="_blank">
+                        Download the extension
+                      </s-link>{" "}
+                      and unzip it.
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      In Chrome open <b>chrome://extensions</b>, turn on Developer mode, click Load unpacked and choose the folder.
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      Open the extension and paste the app address <b>{d.appUrl}</b> and the connection key below.
+                    </span>
+                  </li>
+                  <li>
+                    <span>Open a product on AliExpress, Amazon or Temu and click Find reviews on this page.</span>
+                  </li>
+                </ol>
+              )}
               {result && "key" in result && result.key ? (
                 <s-banner tone="success" heading="Your connection key (shown only once)">
                   <div className="bb-copy" style={{ marginTop: 6 }}>

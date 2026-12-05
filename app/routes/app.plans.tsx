@@ -4,7 +4,8 @@ import { Form, useLoaderData, useNavigation } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
-import { isTestBilling, syncPlan } from "../lib/billing.server";
+import { syncPlan, testBillingFor } from "../lib/billing.server";
+import { aiConfigured } from "../lib/ai.server";
 import {
   PLAN_FEATURES,
   PRO_ANNUAL_PLAN,
@@ -21,13 +22,15 @@ import { Icon } from "../components/brand";
 const ANNUAL_SAVING = Math.round((1 - PRO_ANNUAL_PRICE / (PRO_PRICE * 12)) * 100);
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { session, billing } = await authenticate.admin(request);
-  const { plan, subscription } = await syncPlan(session.shop, billing);
-  return { plan, subscription, test: isTestBilling() };
+  const { session, billing, admin } = await authenticate.admin(request);
+  const test = await testBillingFor(session.shop, admin);
+  const { plan, subscription } = await syncPlan(session.shop, billing, test);
+  return { plan, subscription, test, aiReady: aiConfigured() };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { session, billing } = await authenticate.admin(request);
+  const { session, billing, admin } = await authenticate.admin(request);
+  const isTest = await testBillingFor(session.shop, admin);
   const form = await request.formData();
   const intent = String(form.get("intent"));
   const store = session.shop.replace(".myshopify.com", "");
@@ -36,15 +39,15 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     // Redirects the merchant to Shopify's approval page; returns to the plans page.
     await billing.request({
       plan: form.get("billing") === "annual" ? PRO_ANNUAL_PLAN : PRO_PLAN,
-      isTest: isTestBilling(),
+      isTest,
       returnUrl: `https://admin.shopify.com/store/${store}/apps/${process.env.SHOPIFY_API_KEY}/app/plans`,
     });
   }
 
   if (intent === "cancel") {
-    const { subscription } = await syncPlan(session.shop, billing);
+    const { subscription } = await syncPlan(session.shop, billing, isTest);
     if (subscription) {
-      await billing.cancel({ subscriptionId: subscription.id, isTest: isTestBilling(), prorate: true });
+      await billing.cancel({ subscriptionId: subscription.id, isTest, prorate: true });
       await db.shopSettings.update({ where: { shop: session.shop }, data: { plan: "free" } });
     }
   }
@@ -52,12 +55,16 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 };
 
 export default function PlansPage() {
-  const { plan, subscription, test } = useLoaderData<typeof loader>();
+  const { plan, subscription, test, aiReady } = useLoaderData<typeof loader>();
   const nav = useNavigation();
   const busy = nav.state !== "idle";
   const pro = isPro(plan);
   const [yearly, setYearly] = useState(true);
   const free = PLAN_FEATURES.free;
+  // AI is listed only once it is switched on for the server.
+  const paidFeatures = aiReady
+    ? [PLAN_FEATURES.pro.features[0], "AI review summaries and AI reply drafts", ...PLAN_FEATURES.pro.features.slice(1)]
+    : PLAN_FEATURES.pro.features;
   const paid = PLAN_FEATURES.pro;
 
   return (
@@ -65,7 +72,7 @@ export default function PlansPage() {
       <div className="bb-page">
         {test && (
           <s-banner tone="info" heading="Test billing">
-            Charges on this server are test charges, so nobody is billed.
+            This is a development store, so upgrading creates a free test charge.
           </s-banner>
         )}
 
@@ -138,7 +145,7 @@ export default function PlansPage() {
               </div>
             </div>
             <ul>
-              {paid.features.map((f) => (
+              {paidFeatures.map((f) => (
                 <li key={f}>
                   <Icon name="check" />
                   {f}

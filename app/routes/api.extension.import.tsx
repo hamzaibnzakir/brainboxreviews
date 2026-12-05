@@ -16,6 +16,8 @@ interface Body {
     countries?: string[];
     maxReviews?: number;
     publish?: boolean;
+    /** The merchant confirmed the reviews are for the same product they sell. */
+    sameProduct?: boolean;
   };
 }
 
@@ -38,6 +40,10 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   if (!productId) return json(request, { ok: false, error: "Choose a product first" }, 400);
   if (!Array.isArray(body.reviews) || !body.reviews.length) {
     return json(request, { ok: false, error: "No reviews found on this page" }, 400);
+  }
+
+  if (body.filters?.sameProduct !== true) {
+    return json(request, { ok: false, error: "Confirm the reviews are for the same product you sell" }, 400);
   }
 
   const products = await resolveProducts(settings.shop, [productId], []);

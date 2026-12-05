@@ -1,5 +1,6 @@
 import type { ReviewRequest, ShopSettings } from "@prisma/client";
 import db from "../db.server";
+import { isOptedOut, unsubscribeUrl } from "../lib/unsubscribe.server";
 import { unauthenticated } from "../shopify.server";
 import { FREE_DAILY_EMAILS, isPro, showWatermark } from "../lib/plans";
 import {
@@ -145,6 +146,7 @@ function buildEmail(
     ? `Reminder: ${fillTemplate(settings.emailSubject, vars)}`
     : fillTemplate(settings.emailSubject, vars);
   const heading = fillTemplate(settings.emailHeading, vars);
+  const unsubscribe = unsubscribeUrl(request.shop, request.customerEmail);
   const body = fillTemplate(settings.emailBody, vars);
   const star = settings.starColor || "#FFB400";
 
@@ -178,7 +180,7 @@ function buildEmail(
         <h1 style="font-size:22px;margin:0 0 12px">${escapeHtml(heading)}</h1>
         <p style="font-size:15px;line-height:1.55;margin:0 0 16px">${escapeHtml(body)}</p>
         <table role="presentation" width="100%">${items}</table>`,
-    footer: `You're receiving this because you ordered ${escapeHtml(request.orderName || "from us")} at ${escapeHtml(shopName)}.`,
+    footer: `You're receiving this because you ordered ${escapeHtml(request.orderName || "from us")} at ${escapeHtml(shopName)}. <a href="${escapeHtml(unsubscribe)}" style="color:#999">Unsubscribe from review emails</a>`,
   });
 
   const text = [
@@ -189,9 +191,16 @@ function buildEmail(
     ...products.map(
       (p) => `${p.title}: ${writeReviewUrl(request.shop, request.id, p.id)}`,
     ),
+    "",
+    `Unsubscribe from review emails: ${unsubscribe}`,
   ].join("\n");
 
-  return { subject, html, text };
+  return {
+    subject,
+    html,
+    text,
+    headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+  };
 }
 
 /**
@@ -256,6 +265,10 @@ async function deliverClaimed(
   const settings = await getSettings(request.shop);
   if (settings.uninstalledAt || !settings.requestsEnabled) {
     await finish({ status: "cancelled" });
+    return "cancelled";
+  }
+  if (await isOptedOut(request.shop, request.customerEmail)) {
+    await finish({ status: "cancelled", remindAt: null, lastError: "The customer unsubscribed from review emails" });
     return "cancelled";
   }
 

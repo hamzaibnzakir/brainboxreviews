@@ -1,8 +1,7 @@
 import { useEffect } from "react";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
-import { Form, redirect, useLoaderData, useNavigate } from "react-router";
+import { redirect, useNavigate } from "react-router";
 
-import { login } from "../../shopify.server";
 import { Icon, Logo } from "../../components/brand";
 import adminStyles from "../../styles/admin.css?url";
 import styles from "./styles.module.css";
@@ -11,7 +10,7 @@ export const links = () => [{ rel: "stylesheet", href: adminStyles }];
 
 export const meta: MetaFunction = () => [
   { title: "BrainBox Reviews" },
-  { name: "description", content: "Product reviews for Shopify. Every feature free." },
+  { name: "description", content: "Photo reviews, review imports, Q&A and Google stars for Shopify, with a generous free plan." },
 ];
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -27,11 +26,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     throw redirect("/app");
   }
 
-  return { showForm: Boolean(login) };
+  return null;
 };
 
 export default function Index() {
-  const { showForm } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
 
   // Inside the Shopify admin iframe the dashboard is the only page that makes sense.
@@ -62,19 +60,9 @@ export default function Index() {
           Learn more <Icon name="arrow" />
         </a>
 
-        {showForm && (
-          <Form className={styles.form} method="post" action="/auth/login">
-            <label className={styles.label} htmlFor="shop">
-              Already installed? Open your store
-            </label>
-            <div className={styles.row}>
-              <input className={styles.input} id="shop" type="text" name="shop" placeholder="your-store.myshopify.com" />
-              <button className="bb-btn" type="submit">
-                Open app
-              </button>
-            </div>
-          </Form>
-        )}
+        <p className={styles.text} style={{ marginTop: 16, textAlign: "center" }}>
+          Already installed? Open BrainBox Reviews from Apps in your Shopify admin.
+        </p>
       </div>
     </main>
   );

@@ -280,3 +280,13 @@ model EmailDay {
   day   String @id // "YYYY-MM-DD"
   count Int    @default(0)
 }
+
+/// Customers who unsubscribed from a shop's review request emails. Only a hash of the
+/// email is kept, so honouring the opt-out doesn't mean storing the address.
+model EmailOptOut {
+  shop      String
+  emailHash String
+  createdAt DateTime @default(now())
+
+  @@id([shop, emailHash])
+}

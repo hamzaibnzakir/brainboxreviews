@@ -153,6 +153,7 @@ async function searchProducts() {
 
 $("import").addEventListener("click", async () => {
   if (!product) return;
+  if (!$("sameProduct").checked) return message("msg", "Confirm the reviews are for the same product you sell.", "err");
   $("import").disabled = true;
   message("msg", "Importing…");
   const filters = {
@@ -161,6 +162,7 @@ $("import").addEventListener("click", async () => {
     withTextOnly: $("textOnly").checked,
     countries: $("countries").value.split(/[\s,]+/).map((c) => c.trim().toUpperCase()).filter((c) => /^[A-Z]{2}$/.test(c)),
     publish: $("publish").checked,
+    sameProduct: true,
   };
   const res = await send({ type: "import", tabId: tab.id, productId: product.id, filters });
   $("import").disabled = false;

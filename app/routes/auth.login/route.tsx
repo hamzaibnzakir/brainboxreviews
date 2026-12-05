@@ -1,49 +1,20 @@
-import { useState } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { Form, useActionData, useLoaderData } from "react-router";
+import { redirect } from "react-router";
 
 import { login } from "../../shopify.server";
-import { loginErrorMessage } from "./error.server";
 
-export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const errors = loginErrorMessage(await login(request));
+// Merchants install and open the app from Shopify, so there is no form asking for a shop
+// domain. Requests that carry ?shop= (sent by Shopify's own redirects) still start OAuth;
+// anything else goes to the website.
 
-  return { errors };
-};
+const SITE = process.env.MARKETING_URL || "https://reviews.brainboxecomlab.com";
 
-export const action = async ({ request }: ActionFunctionArgs) => {
-  const errors = loginErrorMessage(await login(request));
-
-  return {
-    errors,
-  };
-};
-
-export default function Auth() {
-  const loaderData = useLoaderData<typeof loader>();
-  const actionData = useActionData<typeof action>();
-  const [shop, setShop] = useState("");
-  const { errors } = actionData || loaderData;
-
-  return (
-    <>
-      <script src="https://cdn.shopify.com/shopifycloud/polaris.js" />
-      <s-page>
-        <Form method="post">
-        <s-section heading="Log in">
-          <s-text-field
-            name="shop"
-            label="Shop domain"
-            details="example.myshopify.com"
-            value={shop}
-            onChange={(e) => setShop(e.currentTarget.value)}
-            autocomplete="on"
-            error={errors.shop}
-          ></s-text-field>
-          <s-button type="submit">Log in</s-button>
-        </s-section>
-        </Form>
-      </s-page>
-    </>
-  );
+async function handle(request: Request) {
+  if (!new URL(request.url).searchParams.get("shop")) throw redirect(SITE);
+  // With a valid shop, login() throws the redirect into Shopify's install/OAuth flow.
+  await login(request);
+  throw redirect(SITE);
 }
+
+export const loader = ({ request }: LoaderFunctionArgs) => handle(request);
+export const action = ({ request }: ActionFunctionArgs) => handle(request);

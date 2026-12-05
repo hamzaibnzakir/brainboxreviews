@@ -16,6 +16,8 @@ export interface OutgoingEmail {
   text: string;
   fromName?: string | null;
   replyTo?: string | null;
+  /** Extra headers, e.g. List-Unsubscribe. */
+  headers?: Record<string, string>;
 }
 
 export function emailConfigured() {
@@ -81,6 +83,7 @@ export async function sendEmail(email: OutgoingEmail) {
       htmlContent: email.html,
       textContent: email.text,
       ...(email.replyTo ? { replyTo: { email: email.replyTo } } : {}),
+      ...(email.headers ? { headers: email.headers } : {}),
     }),
   });
   if (!res.ok) {

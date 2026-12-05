@@ -13,11 +13,18 @@ import { ProChip, ProUpsell } from "../components/pro";
 import { QuestionsEditor } from "../components/questions-editor";
 import { parseQuestions } from "../lib/review-questions";
 import { aiConfigured } from "../lib/ai.server";
+import { checkoutPromptLive } from "../lib/features.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
   const s = await getSettings(session.shop);
-  return { s, pro: isPro(s.plan), questions: parseQuestions(s.formQuestions), aiReady: aiConfigured() };
+  return {
+    s,
+    pro: isPro(s.plan),
+    questions: parseQuestions(s.formQuestions),
+    aiReady: aiConfigured(),
+    promptLive: checkoutPromptLive(),
+  };
 };
 
 const int = (v: FormDataEntryValue | null, min: number, max: number, fallback: number) => {
@@ -81,7 +88,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       widgetHeading: clean(form.get("widgetHeading"), 80) || current.widgetHeading,
       reviewsPerPage: int(form.get("reviewsPerPage"), 3, 30, current.reviewsPerPage),
 
-      checkoutPrompt: on(form, "checkoutPrompt"),
+      checkoutPrompt: checkoutPromptLive() ? on(form, "checkoutPrompt") : current.checkoutPrompt,
       formQuestions,
       aiSummaries: pro ? on(form, "aiSummaries") : current.aiSummaries,
     },
@@ -90,7 +97,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 };
 
 export default function SettingsPage() {
-  const { s, pro, questions, aiReady } = useLoaderData<typeof loader>();
+  const { s, pro, questions, aiReady, promptLive } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const nav = useNavigation();
   const shopify = useAppBridge();
@@ -142,6 +149,7 @@ export default function SettingsPage() {
               </s-section>
             </Annotated>
 
+            {promptLive && (
             <Annotated
               title="Checkout review prompt"
               sub="Ask for a review on the thank-you and order status pages, so customers can review the moment their order arrives."
@@ -155,6 +163,7 @@ export default function SettingsPage() {
                 </s-stack>
               </s-section>
             </Annotated>
+            )}
 
             <Annotated id="rewards" title="Review rewards" sub="A one-time discount code as a thank-you. Rewarding photos and videos gets you the reviews that sell best.">
               <s-section>
@@ -251,25 +260,21 @@ export default function SettingsPage() {
               </s-section>
             </Annotated>
 
-            <Annotated
-              title="AI review summaries"
-              badge={
-                <>
-                  <ProChip /> {!aiReady && <span className="bb-pill bb-pill--info bb-pill--plain">Coming soon</span>}
-                </>
-              }
-              sub={'A short "Customers say" summary above the reviews of products with 3 or more reviews, refreshed as new reviews arrive.'}
-            >
-              <s-section>
-                {!aiReady ? (
-                  <s-text color="subdued">AI summaries and AI reply drafts are coming soon to Pro. Nothing to set up: they will appear here.</s-text>
-                ) : pro ? (
-                  <s-switch name="aiSummaries" label="Show AI summaries on product pages" defaultChecked={s.aiSummaries} />
-                ) : (
-                  <ProUpsell feature="ai" />
-                )}
-              </s-section>
-            </Annotated>
+            {aiReady && (
+              <Annotated
+                title="AI review summaries"
+                badge={<ProChip />}
+                sub={'A short "Customers say" summary above the reviews of products with 3 or more reviews, refreshed as new reviews arrive.'}
+              >
+                <s-section>
+                  {pro ? (
+                    <s-switch name="aiSummaries" label="Show AI summaries on product pages" defaultChecked={s.aiSummaries} />
+                  ) : (
+                    <ProUpsell feature="ai" />
+                  )}
+                </s-section>
+              </Annotated>
+            )}
           </div>
 
           <s-stack direction="inline" gap="base" justifyContent="end">

@@ -193,21 +193,14 @@ export default function ReviewDetail() {
             </s-stack>
           </s-stack>
         </Form>
-        <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid #ebebeb" }}>
-          {!aiReady ? (
-            <s-stack direction="inline" gap="small-200" alignItems="center">
-              <s-text color="subdued">Draft replies with AI in one click.</s-text>
-              <s-badge tone="info">Coming soon</s-badge>
-            </s-stack>
-          ) : pro ? (
-            (
-              <Form method="post">
-                <input type="hidden" name="intent" value="ai-draft" />
-                <s-button type="submit" icon="wand" disabled={busy}>
-                  {busy ? "Writing…" : "Draft reply with AI"}
-                </s-button>
-              </Form>
-            )
+        <div style={aiReady ? { marginTop: 16, paddingTop: 16, borderTop: "1px solid #ebebeb" } : { display: "none" }}>
+          {!aiReady ? null : pro ? (
+            <Form method="post">
+              <input type="hidden" name="intent" value="ai-draft" />
+              <s-button type="submit" icon="wand" disabled={busy}>
+                {busy ? "Writing…" : "Draft reply with AI"}
+              </s-button>
+            </Form>
           ) : (
             <s-stack direction="inline" gap="small-200" alignItems="center">
               <s-text color="subdued">Draft replies with AI in one click.</s-text>

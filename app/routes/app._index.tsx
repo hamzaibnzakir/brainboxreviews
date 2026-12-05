@@ -6,7 +6,7 @@ import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { getRatingSummary } from "../models/reviews.server";
 import { dayKey, getSettings } from "../models/shop.server";
-import { syncPlan } from "../lib/billing.server";
+import { syncPlan, testBillingFor } from "../lib/billing.server";
 import { FREE_DAILY_EMAILS, PRO_ANNUAL_MONTHLY, PRO_TRIAL_DAYS, isPro } from "../lib/plans";
 import { emailConfigured } from "../lib/email.server";
 import { recentProductHandles } from "../lib/products.server";
@@ -19,7 +19,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session, billing, admin } = await authenticate.admin(request);
   const shop = session.shop;
   const [{ plan }, settings, [productHandle]] = await Promise.all([
-    syncPlan(shop, billing),
+    testBillingFor(shop, admin).then((test) => syncPlan(shop, billing, test)),
     getSettings(shop),
     recentProductHandles(admin, 1),
   ]);

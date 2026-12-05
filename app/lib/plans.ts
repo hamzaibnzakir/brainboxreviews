@@ -24,7 +24,7 @@ export type PlanName = "free" | "pro";
 /** Features only Pro stores get. Used for gates in the admin and on the server. */
 export const PRO_ONLY = {
   googleFeed: "Google Shopping reviews feed",
-  ai: "AI review summaries and AI reply drafts (coming soon)",
+  ai: "AI review summaries and AI reply drafts",
   integrations: "Klaviyo, Shopify Flow and webhooks",
   productGroups: "Product groups",
   reviewQuestions: "Custom review questions",
@@ -38,11 +38,10 @@ export const PLAN_FEATURES: Record<PlanName, { label: string; price: string; fea
     features: [
       "Unlimited reviews, photo and video reviews",
       `${FREE_DAILY_EMAILS} review request emails a day, with reminders`,
-      "Review prompt on the thank-you and order status pages",
       "Every widget: reviews, star badges, carousel, all-reviews page, floating tab, trust badge",
       "Questions & answers",
       "Discount rewards for photo and video reviews",
-      "Unlimited CSV imports: switch from Judge.me, Loox, Yotpo in minutes",
+      "Unlimited CSV imports: switch from your old review app in minutes",
       `AliExpress, Amazon and Temu imports, ${FREE_IMPORT_LIMIT} reviews per product`,
       "Google rich snippets (stars in search results)",
       "Verified buyer badges, auto-publish rules, spam filter, merchant replies",
@@ -55,7 +54,6 @@ export const PLAN_FEATURES: Record<PlanName, { label: string; price: string; fea
     features: [
       "Everything in Free, plus:",
       "Star ratings in Google Shopping ads and listings",
-      "AI review summaries and AI reply drafts (coming soon)",
       "Unlimited review request emails and reminders",
       `Marketplace imports up to ${PRO_IMPORT_LIMIT.toLocaleString("en-US")} reviews per product`,
       "Custom review questions (fit, size, quality...)",

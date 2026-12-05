@@ -13,6 +13,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     db.reviewRequest.deleteMany({ where: { shop } }),
     db.productGroup.deleteMany({ where: { shop } }),
     db.productInsight.deleteMany({ where: { shop } }),
+    db.emailOptOut.deleteMany({ where: { shop } }),
     db.shopSettings.deleteMany({ where: { shop } }),
     db.session.deleteMany({ where: { shop } }),
   ]);
