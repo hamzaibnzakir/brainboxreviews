@@ -513,9 +513,10 @@ export async function processPendingMedia(shop: string, batch = 25) {
       const fileId = await createShopifyFile(admin, m.sourceUrl!, m.type as "image" | "video");
       await db.reviewMedia.update({ where: { id: m.id }, data: { fileId } });
     } catch (error) {
-      console.warn(`[media] copy failed, using source url for ${m.id}`, error);
-      // Fall back to the original URL so the review still shows its photo.
-      await db.reviewMedia.update({ where: { id: m.id }, data: { url: m.sourceUrl! } });
+      console.warn(`[media] copy failed, dropping ${m.id}`, error);
+      // Never hotlink the original: storefronts only load media from Shopify's CDN,
+      // which keeps the app inside its declared network access (allowed_sources = []).
+      await db.reviewMedia.delete({ where: { id: m.id } });
     }
   }
 
