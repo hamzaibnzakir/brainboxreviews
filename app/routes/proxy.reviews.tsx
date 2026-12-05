@@ -9,7 +9,10 @@ import {
   type SortKey,
 } from "../models/reviews.server";
 import { getSettings } from "../models/shop.server";
-import { showWatermark } from "../lib/plans";
+import { isPro, showWatermark } from "../lib/plans";
+import { reviewScope } from "../models/groups.server";
+import { getInsight } from "../models/insights.server";
+import { parseQuestions, summarizeAnswers } from "../lib/review-questions";
 
 const SORTS: SortKey[] = ["newest", "highest", "lowest", "media", "helpful"];
 
@@ -25,7 +28,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   const settings = await getSettings(shop);
   const mode = url.searchParams.get("mode");
+  const pro = isPro(settings.plan);
+  const questions = pro ? parseQuestions(settings.formQuestions) : [];
   const config = {
+    questions,
     starColor: settings.starColor,
     accentColor: settings.accentColor,
     heading: settings.widgetHeading,
@@ -44,7 +50,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const cache = { "Cache-Control": "public, max-age=30" };
 
   if (mode === "summary") {
-    return Response.json({ config, summary: await getRatingSummary(shop) }, { headers: cache });
+    // Store-wide summary for the floating tab and the trust badge.
+    const [summary, verified] = await Promise.all([
+      getRatingSummary(shop),
+      db.review.count({ where: { shop, status: "published", verified: true } }),
+    ]);
+    const verifiedPercent = summary.count ? Math.round((verified / summary.count) * 100) : 0;
+    return Response.json({ config, summary: { ...summary, verifiedPercent } }, { headers: cache });
   }
 
   if (mode === "carousel") {
@@ -70,21 +82,34 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     return Response.json({ error: "Missing product_id" }, { status: 400 });
   }
 
+  // Product groups (Pro) share one set of reviews across products.
+  const scope = productId ? await reviewScope(shop, productId) : null;
+  const ids = scope?.productIds;
   const page = Math.max(1, Math.floor(Number(url.searchParams.get("page")) || 1));
   const sortParam = url.searchParams.get("sort") as SortKey;
   const rating = Math.floor(Number(url.searchParams.get("rating"))) || undefined;
-  const [summary, list, gallery] = await Promise.all([
-    getRatingSummary(shop, productId),
+  const [summary, list, gallery, insight, answerRows] = await Promise.all([
+    getRatingSummary(shop, ids),
     listPublicReviews({
       shop,
-      productId,
+      productId: ids,
       page,
       perPage: Math.floor(Number(url.searchParams.get("per_page")) || settings.reviewsPerPage),
       sort: SORTS.includes(sortParam) ? sortParam : "newest",
       rating: rating && rating >= 1 && rating <= 5 ? rating : undefined,
     }),
-    page === 1 ? listPublicMedia(shop, productId) : Promise.resolve([]),
+    page === 1 ? listPublicMedia(shop, ids) : Promise.resolve([]),
+    page === 1 && productId && pro && settings.aiSummaries ? getInsight(shop, productId) : Promise.resolve(null),
+    page === 1 && ids && questions.length
+      ? db.review.findMany({
+          where: { shop, status: "published", productId: { in: ids }, attributes: { not: null } },
+          select: { attributes: true },
+          orderBy: { createdAt: "desc" },
+          take: 1000,
+        })
+      : Promise.resolve([]),
   ]);
+  const answers = answerRows.length ? summarizeAnswers(questions, answerRows.map((r) => r.attributes)) : [];
 
-  return Response.json({ config, summary, gallery, ...list }, { headers: cache });
+  return Response.json({ config, summary, gallery, insight, answers, ...list }, { headers: cache });
 };

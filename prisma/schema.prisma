@@ -35,97 +35,119 @@ model Session {
 
 /// One row per installed shop: preferences, plan and usage counters.
 model ShopSettings {
-  shop                 String    @id
-  plan                 String    @default("free") // "free" | "pro"
-  installedAt          DateTime  @default(now())
-  uninstalledAt        DateTime?
-  shopName             String?
-  shopEmail            String?
-  currencyCode         String    @default("USD")
+  shop          String    @id
+  plan          String    @default("free") // "free" | "pro"
+  installedAt   DateTime  @default(now())
+  uninstalledAt DateTime?
+  shopName      String?
+  shopEmail     String?
+  currencyCode  String    @default("USD")
 
   // Moderation
-  autoPublish          Boolean   @default(true)
-  autoPublishMinRating Int       @default(4) // lower ratings wait for approval
-  profanityFilter      Boolean   @default(true)
-  showImportedLabel    Boolean   @default(true) // "Imported from AliExpress" etc.
+  autoPublish          Boolean @default(true)
+  autoPublishMinRating Int     @default(4) // lower ratings wait for approval
+  profanityFilter      Boolean @default(true)
+  showImportedLabel    Boolean @default(true) // "Imported from AliExpress" etc.
 
   // Review request emails
-  requestsEnabled      Boolean   @default(true)
-  requestDelayDays     Int       @default(7) // days after fulfillment
-  reminderEnabled      Boolean   @default(true)
-  reminderDelayDays    Int       @default(7) // days after the first email
-  emailSenderName      String?
-  emailReplyTo         String?
-  emailSubject         String    @default("How did you like your order from {shop_name}?")
-  emailHeading         String    @default("We'd love your feedback")
-  emailBody            String    @default("Hi {customer_name}, thanks for shopping with {shop_name}! Could you take a moment to review what you bought? It really helps us and other shoppers.")
-  emailsSentThisMonth  Int       @default(0)
-  emailMonthKey        String    @default("") // "YYYY-MM" the counter belongs to
+  requestsEnabled     Boolean @default(true)
+  requestDelayDays    Int     @default(7) // days after fulfillment
+  reminderEnabled     Boolean @default(true)
+  reminderDelayDays   Int     @default(7) // days after the first email
+  emailSenderName     String?
+  emailReplyTo        String?
+  emailSubject        String  @default("How did you like your order from {shop_name}?")
+  emailHeading        String  @default("We'd love your feedback")
+  emailBody           String  @default("Hi {customer_name}, thanks for shopping with {shop_name}! Could you take a moment to review what you bought? It really helps us and other shoppers.")
+  emailsSentThisMonth Int     @default(0)
+  emailMonthKey       String  @default("") // "YYYY-MM" the counter belongs to
 
   // Rewards: a discount code for customers who leave a review
-  rewardEnabled        Boolean   @default(false)
-  rewardTrigger        String    @default("media") // "any" | "media" (photo or video) | "video"
-  rewardType           String    @default("percentage") // "percentage" | "fixed"
-  rewardValue          Float     @default(10)
-  rewardExpiryDays     Int       @default(30)
+  rewardEnabled    Boolean @default(false)
+  rewardTrigger    String  @default("media") // "any" | "media" (photo or video) | "video"
+  rewardType       String  @default("percentage") // "percentage" | "fixed"
+  rewardValue      Float   @default(10)
+  rewardExpiryDays Int     @default(30)
 
   // Merchant alerts
-  alertsEnabled        Boolean   @default(true)
-  alertEmail           String?
-  alertMaxRating       Int       @default(3) // alert for reviews at or below this rating
-  alertOnQuestion      Boolean   @default(true)
+  alertsEnabled   Boolean @default(true)
+  alertEmail      String?
+  alertMaxRating  Int     @default(3) // alert for reviews at or below this rating
+  alertOnQuestion Boolean @default(true)
 
   // Questions & answers
-  qaEnabled            Boolean   @default(true)
-  qaAutoPublish        Boolean   @default(false) // questions without answers stay hidden unless true
+  qaEnabled     Boolean @default(true)
+  qaAutoPublish Boolean @default(false) // questions without answers stay hidden unless true
 
   // Widget look (defaults; each theme block can override)
-  starColor            String    @default("#FFB400")
-  accentColor          String    @default("#111111")
-  widgetHeading        String    @default("Customer Reviews")
-  reviewsPerPage       Int       @default(5)
+  starColor      String @default("#FFB400")
+  accentColor    String @default("#111111")
+  widgetHeading  String @default("Customer Reviews")
+  reviewsPerPage Int    @default(5)
+
+  // Review form: extra questions shoppers answer (fit, size, quality...).
+  // JSON array of { id, label, type: "scale" | "choice", low?, high?, options? }
+  formQuestions String @default("[]")
+
+  // Collecting reviews
+  checkoutPrompt Boolean @default(true) // review prompt on thank-you / order status pages
+
+  // AI
+  aiSummaries Boolean @default(true) // "Customers say" summary on product pages
+
+  // Integrations
+  feedToken      String? @unique // secret part of the Google Shopping feed URL
+  klaviyoKey     String? // Klaviyo private API key, never shown again after saving
+  webhookUrl     String? // POST on review submitted (Zapier, Make, custom)
+  webhookSecret  String? // signs webhook bodies (X-BrainBox-Signature)
+  requestChannel String  @default("brainbox") // "brainbox" emails, or "klaviyo" (a Klaviyo flow sends them)
 
   // Chrome extension connection (sha256 of the key; the key is shown once)
-  extensionKeyHash     String?   @unique
-  extensionKeyHint     String? // last 4 characters, to recognise it
+  extensionKeyHash String? @unique
+  extensionKeyHint String? // last 4 characters, to recognise it
 
-  updatedAt            DateTime  @updatedAt
+  updatedAt DateTime @updatedAt
 }
 
 model Review {
-  id            String    @id @default(cuid())
+  id            String        @id @default(cuid())
   shop          String
   productId     String // numeric Shopify product id, e.g. "8123456789"
-  productTitle  String    @default("")
-  productHandle String    @default("")
+  productTitle  String        @default("")
+  productHandle String        @default("")
   rating        Int
-  title         String    @default("")
+  title         String        @default("")
   body          String
   authorName    String
   authorEmail   String?
   authorCountry String? // ISO country code, mostly for imported reviews
   customerId    String?
   orderId       String?
-  verified      Boolean   @default(false)
-  status        String    @default("pending") // "pending" | "published" | "rejected"
-  featured      Boolean   @default(false)
+  verified      Boolean       @default(false)
+  status        String        @default("pending") // "pending" | "published" | "rejected"
+  featured      Boolean       @default(false)
   // web | email | manual | csv | aliexpress | amazon | temu | other
-  source        String    @default("web")
+  source        String        @default("web")
   externalId    String? // id at the source, prevents importing the same review twice
   reply         String?
   repliedAt     DateTime?
-  helpfulCount  Int       @default(0)
+  helpfulCount  Int           @default(0)
   locale        String?
   ip            String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
   media         ReviewMedia[]
   reward        RewardCode?
+
+  /// Answers to the shop's extra review questions, JSON { questionId: value }.
+  attributes String?
 
   @@unique([shop, source, externalId])
   @@index([shop, productId, status])
   @@index([shop, status, createdAt])
   @@index([shop, authorEmail])
+  @@index([shop, orderId])
+  @@index([shop, customerId])
 }
 
 model ReviewMedia {
@@ -168,17 +190,18 @@ model Question {
 
 /// Discount codes given to reviewers as a thank-you.
 model RewardCode {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   shop       String
-  reviewId   String   @unique
-  review     Review   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  reviewId   String    @unique
+  review     Review    @relation(fields: [reviewId], references: [id], onDelete: Cascade)
   code       String
   discountId String?
   email      String
   emailedAt  DateTime?
-  createdAt  DateTime @default(now())
+  createdAt  DateTime  @default(now())
 
   @@index([shop])
+  @@index([shop, email])
 }
 
 /// A scheduled "please review your purchase" email for one order.
@@ -204,6 +227,31 @@ model ReviewRequest {
   @@index([status, sendAt])
   @@index([status, remindAt])
   @@index([shop, customerEmail])
+  @@index([shop, customerId])
+}
+
+/// Products that share one set of reviews (colours, sizes or bundles sold as separate products).
+model ProductGroup {
+  id         String   @id @default(cuid())
+  shop       String
+  name       String
+  productIds String // JSON array of { id, title, handle }
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([shop])
+}
+
+/// Cached AI summary of a product's reviews ("Customers say...").
+model ProductInsight {
+  shop        String
+  productId   String // product id, or "group:<id>" for a product group
+  summary     String
+  highlights  String   @default("[]") // JSON array of short phrases
+  reviewCount Int
+  generatedAt DateTime @default(now())
+
+  @@id([shop, productId])
 }
 
 /// Imports from CSV files, marketplace links and the Chrome extension.

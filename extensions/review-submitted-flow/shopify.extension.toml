@@ -1,0 +1,45 @@
+[[extensions]]
+name = "Review submitted"
+type = "flow_trigger"
+handle = "review-submitted"
+description = "Starts when a customer submits a product review in BrainBox Reviews. Use it to tag customers, alert your team about low ratings, or thank happy customers."
+
+[settings]
+
+  [[settings.fields]]
+  type = "product_reference"
+
+  [[settings.fields]]
+  type = "number_integer"
+  key = "Rating"
+  description = "Star rating from 1 to 5"
+
+  [[settings.fields]]
+  type = "single_line_text_field"
+  key = "Review title"
+
+  [[settings.fields]]
+  type = "multi_line_text_field"
+  key = "Review text"
+
+  [[settings.fields]]
+  type = "single_line_text_field"
+  key = "Reviewer name"
+
+  [[settings.fields]]
+  type = "single_line_text_field"
+  key = "Reviewer email"
+  description = "Empty when the reviewer didn't give an email"
+
+  [[settings.fields]]
+  type = "boolean"
+  key = "Verified buyer"
+
+  [[settings.fields]]
+  type = "boolean"
+  key = "Has photos or videos"
+
+  [[settings.fields]]
+  type = "single_line_text_field"
+  key = "Review status"
+  description = "published or pending (waiting for your approval)"

@@ -4,7 +4,17 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { isTestBilling, syncPlan } from "../lib/billing.server";
-import { PLAN_FEATURES, PRO_PLAN, PRO_PRICE, PRO_TRIAL_DAYS, isPro } from "../lib/plans";
+import {
+  PLAN_FEATURES,
+  PRO_ANNUAL_PLAN,
+  PRO_ANNUAL_PRICE,
+  PRO_PLAN,
+  PRO_PRICE,
+  PRO_TRIAL_DAYS,
+  isPro,
+} from "../lib/plans";
+
+const ANNUAL_SAVING = Math.round((1 - PRO_ANNUAL_PRICE / (PRO_PRICE * 12)) * 100);
 import { Icon, PageHero } from "../components/brand";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -22,7 +32,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   if (intent === "upgrade") {
     // Redirects the merchant to Shopify's approval page; returns to the plans page.
     await billing.request({
-      plan: PRO_PLAN,
+      plan: form.get("billing") === "annual" ? PRO_ANNUAL_PLAN : PRO_PLAN,
       isTest: isTestBilling(),
       returnUrl: `https://admin.shopify.com/store/${store}/apps/${process.env.SHOPIFY_API_KEY}/app/plans`,
     });
@@ -79,7 +89,15 @@ export default function PlansPage() {
                     {isProCard ? `$${PRO_PRICE}` : "$0"}
                     <small> / month</small>
                   </div>
-                  <div className="bb-price__note">{p.price}</div>
+                  <div className="bb-price__note">
+                    {isProCard ? (
+                      <>
+                        or <b>${PRO_ANNUAL_PRICE}/year</b> <span className="bb-chip bb-chip--published">Save {ANNUAL_SAVING}%</span>
+                      </>
+                    ) : (
+                      p.price
+                    )}
+                  </div>
                 </div>
                 <ul className="bb-checks">
                   {p.features.map((f) => (
@@ -91,12 +109,22 @@ export default function PlansPage() {
                 </ul>
                 <div>
                   {isProCard && !pro && (
-                    <Form method="post">
-                      <input type="hidden" name="intent" value="upgrade" />
-                      <button type="submit" className="bb-btn bb-btn--primary bb-btn--block" disabled={busy}>
-                        Start {PRO_TRIAL_DAYS}-day free trial <Icon name="arrow" />
-                      </button>
-                    </Form>
+                    <div className="bb-stack bb-stack--tight">
+                      <Form method="post">
+                        <input type="hidden" name="intent" value="upgrade" />
+                        <input type="hidden" name="billing" value="annual" />
+                        <button type="submit" className="bb-btn bb-btn--primary bb-btn--block" disabled={busy}>
+                          Yearly: ${PRO_ANNUAL_PRICE}/year, {PRO_TRIAL_DAYS} days free <Icon name="arrow" />
+                        </button>
+                      </Form>
+                      <Form method="post">
+                        <input type="hidden" name="intent" value="upgrade" />
+                        <input type="hidden" name="billing" value="monthly" />
+                        <button type="submit" className="bb-btn bb-btn--block" disabled={busy}>
+                          Monthly: ${PRO_PRICE}/month, {PRO_TRIAL_DAYS} days free
+                        </button>
+                      </Form>
+                    </div>
                   )}
                   {isProCard && pro && subscription && (
                     <Form

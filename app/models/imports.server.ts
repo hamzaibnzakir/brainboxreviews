@@ -11,6 +11,7 @@ import {
   type ImportedReview,
 } from "../lib/importers/types";
 import { fetchMarketplace, ImportBlockedError } from "../lib/importers/marketplaces.server";
+import { FREE_IMPORT_LIMIT, PRO_IMPORT_LIMIT, isPro } from "../lib/plans";
 import { createReview, numericId, syncAllRatings } from "./reviews.server";
 
 export interface ProductRef {
@@ -242,6 +243,24 @@ export async function queueLinkImport(opts: {
 }
 
 /** Runs a few queued link imports. Called by the background scheduler. */
+const MARKETPLACES = ["aliexpress", "amazon", "temu", "other"];
+
+/**
+ * How many more marketplace reviews this product may get. Free stores get
+ * FREE_IMPORT_LIMIT per product in total (re-importing doesn't reset it); Pro gets PRO_IMPORT_LIMIT per import.
+ */
+export async function marketplaceAllowance(shop: string, productId: string) {
+  const settings = await db.shopSettings.findUnique({ where: { shop }, select: { plan: true } });
+  if (isPro(settings?.plan)) return { allowed: PRO_IMPORT_LIMIT, pro: true };
+  const existing = await db.review.count({ where: { shop, productId, source: { in: MARKETPLACES } } });
+  return { allowed: Math.max(0, FREE_IMPORT_LIMIT - existing), pro: false };
+}
+
+const limitNote = (pro: boolean, cut: number) =>
+  !pro && cut > 0
+    ? `Free plan: ${FREE_IMPORT_LIMIT} marketplace reviews per product. ${cut} more were found; upgrade to Pro to import up to ${PRO_IMPORT_LIMIT}.`
+    : null;
+
 export async function runQueuedImports(limit = 3) {
   const jobs = await db.importJob.findMany({
     where: { status: "queued" },
@@ -258,10 +277,18 @@ export async function runQueuedImports(limit = 3) {
     try {
       // Parsed inside the try so a bad row fails the job instead of leaving it "running".
       const options = JSON.parse(job.options) as ImportFilters & { handle?: string };
-      const max = Math.min(MAX_PER_JOB, options.maxReviews || MAX_PER_JOB);
+      const allowance = await marketplaceAllowance(job.shop, job.productId!);
+      const wanted = Math.min(MAX_PER_JOB, options.maxReviews || MAX_PER_JOB);
+      const max = Math.min(wanted, allowance.allowed);
       // Fetch extra so filters still leave enough reviews.
-      const fetched = await fetchMarketplace(job.type as never, job.sourceUrl!, Math.min(MAX_PER_JOB, max * 3));
-      const rows = applyFilters(fetched, { ...options, maxReviews: max });
+      const fetched = max
+        ? await fetchMarketplace(job.type as never, job.sourceUrl!, Math.min(MAX_PER_JOB, Math.max(max, 10) * 3))
+        : [];
+      const matching = applyFilters(fetched, { ...options, maxReviews: wanted });
+      const rows = matching.slice(0, max);
+      const note = max === 0 && !allowance.pro
+        ? `Free plan: this product already has ${FREE_IMPORT_LIMIT} marketplace reviews. Upgrade to Pro to import up to ${PRO_IMPORT_LIMIT}.`
+        : limitNote(allowance.pro, matching.length - rows.length);
       const { imported, skipped } = await saveImportedReviews({
         shop: job.shop,
         source: job.type,
@@ -276,7 +303,7 @@ export async function runQueuedImports(limit = 3) {
           total: fetched.length,
           imported,
           skipped: skipped + (fetched.length - rows.length),
-          error: fetched.length ? null : "No reviews were found on that page.",
+          error: note ?? (fetched.length ? null : "No reviews were found on that page."),
           finishedAt: new Date(),
         },
       });
@@ -330,7 +357,10 @@ export async function importFromExtension(opts: {
   filters: ImportFilters;
 }) {
   const source = detectSource(opts.pageUrl) ?? "other";
-  const rows = applyFilters(opts.reviews, opts.filters);
+  const allowance = await marketplaceAllowance(opts.shop, opts.product.id);
+  const matching = applyFilters(opts.reviews, opts.filters);
+  const rows = matching.slice(0, allowance.allowed);
+  const note = limitNote(allowance.pro, matching.length - rows.length);
   const job = await db.importJob.create({
     data: {
       shop: opts.shop,
@@ -356,8 +386,9 @@ export async function importFromExtension(opts: {
       status: "done",
       imported,
       skipped: skipped + (opts.reviews.length - rows.length),
+      error: note,
       finishedAt: new Date(),
     },
   });
-  return { imported, skipped: skipped + (opts.reviews.length - rows.length) };
+  return { imported, skipped: skipped + (opts.reviews.length - rows.length), note };
 }

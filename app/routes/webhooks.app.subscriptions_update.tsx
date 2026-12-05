@@ -1,7 +1,7 @@
 import type { ActionFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
-import { PRO_PLAN } from "../lib/plans";
+import { isProPlanName } from "../lib/plans";
 import { isTestBilling } from "../lib/billing.server";
 
 // Keeps the cached plan in sync when a merchant approves, cancels or lets a
@@ -15,9 +15,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const { shop, payload, admin } = await authenticate.webhook(request);
   const sub = (payload as { app_subscription?: { name?: string; status?: string } })
     .app_subscription;
-  if (sub?.name !== PRO_PLAN) return new Response();
+  if (!isProPlanName(sub?.name)) return new Response();
 
-  let plan: "pro" | "free" = sub.status === "ACTIVE" ? "pro" : "free";
+  let plan: "pro" | "free" = sub?.status === "ACTIVE" ? "pro" : "free";
   if (admin) {
     try {
       const res = await admin.graphql(`#graphql
@@ -31,7 +31,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
         test: boolean;
       }>;
       plan = active.some(
-        (s) => s.name === PRO_PLAN && s.status === "ACTIVE" && (isTestBilling() || !s.test),
+        (s) => isProPlanName(s.name) && s.status === "ACTIVE" && (isTestBilling() || !s.test),
       )
         ? "pro"
         : "free";

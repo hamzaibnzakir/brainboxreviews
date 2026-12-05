@@ -26,6 +26,8 @@ export default function App() {
         <s-link href="/app/questions">Q&amp;A</s-link>
         <s-link href="/app/requests">Review requests</s-link>
         <s-link href="/app/import">Import &amp; export</s-link>
+        <s-link href="/app/groups">Product groups</s-link>
+        <s-link href="/app/integrations">Integrations</s-link>
         <s-link href="/app/settings">Settings</s-link>
         <s-link href="/app/plans">Plans</s-link>
       </s-app-nav>

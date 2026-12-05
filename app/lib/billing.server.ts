@@ -1,5 +1,5 @@
 import db from "../db.server";
-import { PRO_PLAN } from "./plans";
+import { PRO_PLANS } from "./plans";
 
 /** Test charges are free and required on development stores. */
 export function isTestBilling() {
@@ -20,7 +20,7 @@ type Billing = {
 /** Ask Shopify for the real plan and cache it for webhooks and jobs. */
 export async function syncPlan(shop: string, billing: Billing) {
   const { hasActivePayment, appSubscriptions } = await billing.check({
-    plans: [PRO_PLAN] as const,
+    plans: [...PRO_PLANS],
     isTest: isTestBilling(),
   });
   const plan = hasActivePayment ? "pro" : "free";

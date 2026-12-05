@@ -9,11 +9,15 @@ import { getSettings } from "../models/shop.server";
 import { clean, isEmail } from "../lib/moderation";
 import { FREE_MONTHLY_EMAILS, isPro } from "../lib/plans";
 import { PageHero } from "../components/brand";
+import { ProChip, ProUpsell } from "../components/pro";
+import { QuestionsEditor } from "../components/questions-editor";
+import { parseQuestions } from "../lib/review-questions";
+import { aiConfigured } from "../lib/ai.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
   const s = await getSettings(session.shop);
-  return { s, pro: isPro(s.plan) };
+  return { s, pro: isPro(s.plan), questions: parseQuestions(s.formQuestions), aiReady: aiConfigured() };
 };
 
 const int = (v: FormDataEntryValue | null, min: number, max: number, fallback: number) => {
@@ -37,6 +41,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   const rewardType = form.get("rewardType") === "fixed" ? "fixed" : "percentage";
   const trigger = String(form.get("rewardTrigger"));
+  const pro = isPro(current.plan);
+  // Pro-only settings keep their saved value on the Free plan.
+  const formQuestions = pro ? JSON.stringify(parseQuestions(String(form.get("formQuestions") ?? "[]"))) : current.formQuestions;
 
   await db.shopSettings.update({
     where: { shop: session.shop },
@@ -73,13 +80,17 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       accentColor: color(form.get("accentColor"), current.accentColor),
       widgetHeading: clean(form.get("widgetHeading"), 80) || current.widgetHeading,
       reviewsPerPage: int(form.get("reviewsPerPage"), 3, 30, current.reviewsPerPage),
+
+      checkoutPrompt: on(form, "checkoutPrompt"),
+      formQuestions,
+      aiSummaries: pro ? on(form, "aiSummaries") : current.aiSummaries,
     },
   });
   return { ok: true, message: "Settings saved" };
 };
 
 export default function SettingsPage() {
-  const { s, pro } = useLoaderData<typeof loader>();
+  const { s, pro, questions, aiReady } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const nav = useNavigation();
   const shopify = useAppBridge();
@@ -130,6 +141,12 @@ export default function SettingsPage() {
                 <s-number-field label="Reminder after (days)" name="reminderDelayDays" defaultValue={String(s.reminderDelayDays)} min={1} max={60} />
               </s-grid>
               <s-checkbox name="reminderEnabled" label="Send one reminder if they haven't reviewed" defaultChecked={s.reminderEnabled} />
+              <s-checkbox
+                name="checkoutPrompt"
+                label="Ask for a review on the thank-you and order status pages"
+                defaultChecked={s.checkoutPrompt}
+                details="Add the BrainBox block in Settings > Checkout > Customize (Thank you and Order status pages). Shoppers can review as soon as their order arrives."
+              />
               <s-grid gridTemplateColumns="1fr 1fr" gap="base">
                 <s-text-field label="Sender name" name="emailSenderName" defaultValue={s.emailSenderName ?? ""} placeholder={s.shopName ?? "Your store"} />
                 <s-email-field label="Reply-to email" name="emailReplyTo" defaultValue={s.emailReplyTo ?? ""} placeholder={s.shopEmail ?? ""} />
@@ -169,6 +186,32 @@ export default function SettingsPage() {
               <s-text color="subdued">
                 Codes are single-use, created in Shopify Discounts, and given once per customer email.
               </s-text>
+            </s-stack>
+          </s-section>
+
+          <s-section heading="Custom review questions">
+            <s-stack direction="block" gap="base">
+              <s-stack direction="inline" gap="small-200" alignItems="center">
+                <s-text>Ask about fit, size, quality and more. Answers show on each review and as a summary above your reviews.</s-text>
+                <ProChip />
+              </s-stack>
+              {!pro && <ProUpsell feature="reviewQuestions" />}
+              <QuestionsEditor initial={questions} disabled={!pro} />
+            </s-stack>
+          </s-section>
+
+          <s-section heading="AI review summaries">
+            <s-stack direction="block" gap="base">
+              <s-stack direction="inline" gap="small-200" alignItems="center">
+                <s-text>A short &quot;Customers say&quot; summary above the reviews of products with 3 or more reviews, refreshed as new reviews arrive.</s-text>
+                <ProChip />
+              </s-stack>
+              {pro ? (
+                <s-checkbox name="aiSummaries" label="Show AI summaries on product pages" defaultChecked={s.aiSummaries} />
+              ) : (
+                <ProUpsell feature="ai" />
+              )}
+              {pro && !aiReady && <s-banner tone="warning">AI is being set up for your store. Summaries start appearing within a day.</s-banner>}
             </s-stack>
           </s-section>
 

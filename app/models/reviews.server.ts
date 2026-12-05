@@ -3,6 +3,8 @@ import db from "../db.server";
 import { unauthenticated } from "../shopify.server";
 import { containsProfanity, looksLikeSpam } from "../lib/moderation";
 import { getSettings } from "./shop.server";
+import { reviewScope } from "./groups.server";
+import { parseAnswers } from "../lib/review-questions";
 
 export type ReviewStatus = "pending" | "published" | "rejected";
 export type SortKey = "newest" | "highest" | "lowest" | "media" | "helpful";
@@ -51,6 +53,8 @@ export interface NewReviewInput {
   reply?: string | null;
   /** External image/video URLs (imports). Shopify copies them into Files. */
   mediaUrls?: Array<{ url: string; type?: "image" | "video" }>;
+  /** Answers to the store's custom review questions (Pro). */
+  attributes?: Record<string, string | number> | null;
   skipSync?: boolean;
 }
 
@@ -93,6 +97,7 @@ export async function createReview(input: NewReviewInput) {
       externalId: input.externalId ?? null,
       ip: input.ip ?? null,
       locale: input.locale ?? null,
+      attributes: input.attributes ? JSON.stringify(input.attributes) : null,
       status,
       reply: input.reply ?? null,
       repliedAt: input.reply ? new Date() : null,
@@ -119,11 +124,21 @@ export async function createReview(input: NewReviewInput) {
 // Reading reviews (storefront)
 // ---------------------------------------------------------------------------
 
-export async function getRatingSummary(shop: string, productId?: string) {
+/** One product id, or several (a product group). */
+type ProductScope = string | string[] | undefined;
+function productWhere(scope: ProductScope): Prisma.ReviewWhereInput {
+  if (!scope || (Array.isArray(scope) && !scope.length)) return {};
+  if (Array.isArray(scope)) {
+    return scope.length === 1 ? { productId: numericId(scope[0]) } : { productId: { in: scope.map(numericId) } };
+  }
+  return { productId: numericId(scope) };
+}
+
+export async function getRatingSummary(shop: string, productId?: ProductScope) {
   const where: Prisma.ReviewWhereInput = {
     shop,
     status: "published",
-    ...(productId ? { productId: numericId(productId) } : {}),
+    ...productWhere(productId),
   };
   const groups = await db.review.groupBy({
     by: ["rating"],
@@ -162,7 +177,7 @@ const READY_MEDIA = { url: { not: "" } };
 
 export async function listPublicReviews(opts: {
   shop: string;
-  productId?: string;
+  productId?: ProductScope;
   page?: number;
   perPage?: number;
   sort?: SortKey;
@@ -175,7 +190,7 @@ export async function listPublicReviews(opts: {
   const where: Prisma.ReviewWhereInput = {
     shop: opts.shop,
     status: "published",
-    ...(opts.productId ? { productId: numericId(opts.productId) } : {}),
+    ...productWhere(opts.productId),
     ...(opts.rating ? { rating: opts.rating } : {}),
     ...(sort === "media" ? { media: { some: READY_MEDIA } } : {}),
   };
@@ -200,14 +215,14 @@ export async function listPublicReviews(opts: {
 }
 
 /** Customer photos and videos for a product, newest first (gallery strip). */
-export async function listPublicMedia(shop: string, productId?: string, take = 24) {
+export async function listPublicMedia(shop: string, productId?: ProductScope, take = 24) {
   const rows = await db.reviewMedia.findMany({
     where: {
       ...READY_MEDIA,
       review: {
         shop,
         status: "published",
-        ...(productId ? { productId: numericId(productId) } : {}),
+        ...productWhere(productId),
       },
     },
     orderBy: { createdAt: "desc" },
@@ -230,6 +245,7 @@ export function toPublicReview(r: Prisma.ReviewGetPayload<{ include: { media: tr
     featured: r.featured,
     reply: r.reply,
     helpful: r.helpfulCount,
+    answers: parseAnswers(r.attributes),
     productTitle: r.productTitle,
     productHandle: r.productHandle,
     createdAt: r.createdAt.toISOString(),
@@ -287,8 +303,14 @@ export async function setReply(shop: string, id: string, reply: string) {
 // Product metafield sync (reviews.rating / reviews.rating_count)
 // ---------------------------------------------------------------------------
 
+/** Sync the rating metafields; products in a group (Pro) all get the group's combined rating. */
 export async function syncProductRating(shop: string, productId: string) {
-  const { average, count } = await getRatingSummary(shop, productId);
+  const scope = await reviewScope(shop, productId);
+  const summary = await getRatingSummary(shop, scope.productIds);
+  for (const id of scope.productIds) await writeRatingMetafields(shop, id, summary.average, summary.count);
+}
+
+async function writeRatingMetafields(shop: string, productId: string, average: number, count: number) {
   try {
     const { admin } = await unauthenticated.admin(shop);
     const ownerId = productGid(productId);

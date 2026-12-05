@@ -1,50 +1,75 @@
-// Pricing model: every feature is free. Free stores show a small
-// "Powered by BrainBox Reviews" watermark on storefront widgets and emails.
-// Pro removes the watermark. Keep this in sync with the App Store listing.
+// Pricing model: a free plan that is more generous than any competitor's, and a low-priced
+// Pro plan for the features that make a store money once it grows (Google Shopping stars,
+// AI, integrations, unlimited emails and imports, no watermark).
+// Keep this in sync with the App Store listing and the landing page.
 export const PRO_PLAN = "BrainBox Pro";
-export const PRO_PRICE = 12;
+export const PRO_ANNUAL_PLAN = "BrainBox Pro Annual";
+/** Every billing plan that unlocks Pro. */
+export const PRO_PLANS = [PRO_PLAN, PRO_ANNUAL_PLAN] as const;
+export const PRO_PRICE = 9;
+/** Billed yearly: $7 a month. */
+export const PRO_ANNUAL_PRICE = 84;
+export const PRO_ANNUAL_MONTHLY = 7;
 export const PRO_TRIAL_DAYS = 30;
 
 /** Review request emails per store per calendar month on the Free plan. */
-export const FREE_MONTHLY_EMAILS = 10;
+export const FREE_MONTHLY_EMAILS = 250;
+/** Reviews per marketplace import (AliExpress, Amazon, Temu, Chrome extension) on the Free plan. */
+export const FREE_IMPORT_LIMIT = 30;
+/** Most reviews one marketplace import can bring in on Pro. */
+export const PRO_IMPORT_LIMIT = 2000;
 
 export type PlanName = "free" | "pro";
 
-export const PLAN_FEATURES: Record<
-  PlanName,
-  { label: string; price: string; features: string[] }
-> = {
+/** Features only Pro stores get. Used for gates in the admin and on the server. */
+export const PRO_ONLY = {
+  googleFeed: "Google Shopping reviews feed",
+  ai: "AI review summaries and AI reply drafts",
+  integrations: "Klaviyo, Shopify Flow and webhooks",
+  productGroups: "Product groups",
+  reviewQuestions: "Custom review questions",
+} as const;
+export type ProFeature = keyof typeof PRO_ONLY;
+
+export const PLAN_FEATURES: Record<PlanName, { label: string; price: string; features: string[] }> = {
   free: {
     label: "Free",
     price: "$0 forever",
     features: [
-      "Every feature included",
-      "Unlimited reviews and photo reviews",
-      "Unlimited CSV review imports (from any review app)",
-      `${FREE_MONTHLY_EMAILS} review request emails per month`,
-      "Reviews widget, star badges, carousel, floating tab, all-reviews page",
-      "Questions & answers, photo and video reviews",
-      "Import from AliExpress, Amazon, Temu and CSV",
-      "Discount rewards for reviews, merchant alerts",
-      "Google rich snippets (SEO star ratings)",
-      "Verified buyer badges, auto-publish rules, spam filter",
-      "Merchant replies, featured reviews, CSV export",
+      "Unlimited reviews, photo and video reviews",
+      `${FREE_MONTHLY_EMAILS} review request emails a month, with reminders`,
+      "Review prompt on the thank-you and order status pages",
+      "Every widget: reviews, star badges, carousel, all-reviews page, floating tab, trust badge",
+      "Questions & answers",
+      "Discount rewards for photo and video reviews",
+      "Unlimited CSV imports: switch from Judge.me, Loox, Yotpo in minutes",
+      `AliExpress, Amazon and Temu imports, ${FREE_IMPORT_LIMIT} reviews per product`,
+      "Google rich snippets (stars in search results)",
+      "Verified buyer badges, auto-publish rules, spam filter, merchant replies",
       "Small \"Powered by BrainBox Reviews\" watermark",
     ],
   },
   pro: {
     label: "Pro",
-    price: `$${PRO_PRICE}/month after a ${PRO_TRIAL_DAYS}-day free trial`,
+    price: `$${PRO_PRICE}/month, or $${PRO_ANNUAL_MONTHLY}/month billed yearly`,
     features: [
-      "Everything in Free",
+      "Everything in Free, plus:",
+      "Star ratings in Google Shopping ads and listings",
+      "AI review summaries on product pages and AI reply drafts",
       "Unlimited review request emails and reminders",
-      "No BrainBox watermark on widgets",
-      "No BrainBox watermark in emails",
-      "Fully white-label: your brand only",
+      `Marketplace imports up to ${PRO_IMPORT_LIMIT.toLocaleString("en-US")} reviews per product`,
+      "Custom review questions (fit, size, quality...)",
+      "Product groups: share reviews across variants and bundles",
+      "Klaviyo, Shopify Flow and webhook integrations",
+      "No BrainBox watermark on widgets and emails",
       "Priority support",
     ],
   },
 };
+
+export function isProPlanName(name: string | null | undefined) {
+  return (PRO_PLANS as readonly string[]).includes(name ?? "");
+}
 
 export function isPro(plan: string | null | undefined) {
   return plan === "pro";
@@ -53,4 +78,8 @@ export function isPro(plan: string | null | undefined) {
 /** Free stores always show the watermark. */
 export function showWatermark(plan: string | null | undefined) {
   return !isPro(plan);
+}
+
+export function importLimit(plan: string | null | undefined) {
+  return isPro(plan) ? PRO_IMPORT_LIMIT : FREE_IMPORT_LIMIT;
 }

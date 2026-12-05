@@ -7,7 +7,7 @@ import {
 } from "@shopify/shopify-app-react-router/server";
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
 import prisma from "./db.server";
-import { PRO_PLAN, PRO_PRICE, PRO_TRIAL_DAYS } from "./lib/plans";
+import { PRO_ANNUAL_PLAN, PRO_ANNUAL_PRICE, PRO_PLAN, PRO_PRICE, PRO_TRIAL_DAYS } from "./lib/plans";
 import { onShopInstalled } from "./models/shop.server";
 
 const shopify = shopifyApp({
@@ -27,6 +27,16 @@ const shopify = shopifyApp({
           amount: PRO_PRICE,
           currencyCode: "USD",
           interval: BillingInterval.Every30Days,
+        },
+      ],
+    },
+    [PRO_ANNUAL_PLAN]: {
+      trialDays: PRO_TRIAL_DAYS,
+      lineItems: [
+        {
+          amount: PRO_ANNUAL_PRICE,
+          currencyCode: "USD",
+          interval: BillingInterval.Annual,
         },
       ],
     },

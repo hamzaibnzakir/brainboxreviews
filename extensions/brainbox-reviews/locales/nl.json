@@ -59,6 +59,11 @@
     "load_more_questions": "Meer vragen tonen",
     "floating_tab": "Beoordelingen",
     "about_product": "Over [product]",
-    "powered_by": "Beoordelingen door BrainBox Reviews"
+    "powered_by": "Beoordelingen door BrainBox Reviews",
+    "optional": "optioneel",
+    "q_middle": "Precies goed",
+    "customers_say": "Klanten zeggen",
+    "ai_note": "Door AI gegenereerd uit de tekst van klantreviews",
+    "trust_verified": "[percent]% geverifieerde kopers"
   }
 }

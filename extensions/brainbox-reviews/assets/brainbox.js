@@ -184,6 +184,72 @@
     }).filter(Boolean).join(";");
   }
 
+  // ------------------------------------------------- custom review questions
+  // Scale questions are 1-5 pill pickers labelled low...high; choice questions are pills too.
+  function questionInputs(questions) {
+    if (!questions || !questions.length) return null;
+    return h("div", { class: "bb-qs" }, questions.map(function (q) {
+      var values = q.type === "scale" ? [1, 2, 3, 4, 5] : q.options;
+      return h("fieldset", { class: "bb-q" },
+        h("legend", null, q.label, " ", h("span", { class: "bb-muted" }, "(" + t("optional") + ")")),
+        h("div", { class: "bb-q__pills" }, values.map(function (v) {
+          return h("label", { class: "bb-q__pill" },
+            h("input", { type: "radio", name: "q_" + q.id, value: String(v) }),
+            h("span", null, String(v)));
+        })),
+        q.type === "scale" ? h("div", { class: "bb-q__ends", "aria-hidden": "true" }, h("span", null, q.low), h("span", null, q.high)) : null);
+    }));
+  }
+
+  function answerText(q, v) {
+    if (q.type !== "scale") return String(v);
+    var n = Number(v);
+    return n <= 2 ? q.low : n >= 4 ? q.high : t("q_middle");
+  }
+
+  function reviewAnswers(r, ctx) {
+    var qs = ctx.questions || [];
+    var a = r.answers || {};
+    var items = qs.filter(function (q) { return a[q.id] != null && a[q.id] !== ""; });
+    if (!items.length) return null;
+    return h("dl", { class: "bb-review__answers" }, items.map(function (q) {
+      return h("div", null, h("dt", null, q.label), h("dd", null, answerText(q, a[q.id])));
+    }));
+  }
+
+  // Store-wide answer summary: a marker on a low...high track for scales, top share for choices.
+  function answersSummary(list) {
+    if (!list || !list.length) return null;
+    return h("div", { class: "bb-answers" }, list.map(function (s) {
+      if (s.type === "scale") {
+        var pos = ((s.average - 1) / 4) * 100;
+        return h("div", { class: "bb-answer" },
+          h("div", { class: "bb-answer__label" }, s.label),
+          h("div", { class: "bb-answer__track", role: "img", "aria-label": s.label + ": " + s.average.toFixed(1) + "/5 (" + s.low + " – " + s.high + ")" },
+            h("span", { class: "bb-answer__dot", style: "left:" + pos.toFixed(1) + "%" })),
+          h("div", { class: "bb-answer__ends", "aria-hidden": "true" }, h("span", null, s.low), h("span", null, s.high)));
+      }
+      var keys = Object.keys(s.counts).filter(function (k) { return s.counts[k] > 0; })
+        .sort(function (x, y) { return s.counts[y] - s.counts[x]; }).slice(0, 4);
+      return h("div", { class: "bb-answer" },
+        h("div", { class: "bb-answer__label" }, s.label),
+        h("ul", { class: "bb-answer__choices" }, keys.map(function (k) {
+          var pct = Math.round((s.counts[k] / s.count) * 100);
+          return h("li", null, h("span", null, k), h("span", { class: "bb-answer__bar" }, h("span", { style: "width:" + pct + "%" })), h("span", { class: "bb-muted" }, pct + "%"));
+        })));
+    }));
+  }
+
+  // "Customers say": AI summary of the reviews (Pro), always labelled as AI-generated.
+  function insightBox(ins) {
+    if (!ins || !ins.summary) return null;
+    return h("section", { class: "bb-insight", "aria-label": t("customers_say") },
+      h("div", { class: "bb-insight__head" }, icon("spark", "bb-insight__icon", 24), h("h3", null, t("customers_say"))),
+      h("p", { class: "bb-insight__text" }, ins.summary),
+      ins.highlights && ins.highlights.length ? h("ul", { class: "bb-insight__tags" }, ins.highlights.map(function (x) { return h("li", null, x); })) : null,
+      h("p", { class: "bb-insight__note" }, t("ai_note")));
+  }
+
   // ------------------------------------------------------------ review form
   function reviewForm(ctx, cfg, onDone) {
     var msg = h("div", { class: "bb-form__msg", role: "status" });
@@ -205,6 +271,7 @@
       h("fieldset", { class: "bb-form__rating" }, h("legend", null, t("your_rating")), h("div", { class: "bb-pick" }, starInputs)),
       h("label", { class: "bb-field" }, h("span", null, t("review_title")), h("input", { type: "text", name: "title", maxlength: "150" })),
       h("label", { class: "bb-field" }, h("span", null, t("review_body")), h("textarea", { name: "body", rows: "4", maxlength: "5000", required: true })),
+      questionInputs(cfg && cfg.questions),
       h("div", { class: "bb-form__row" },
         h("label", { class: "bb-field" }, h("span", null, t("your_name")), h("input", { type: "text", name: "name", maxlength: "80", required: true, autocomplete: "name", value: ctx.customerName || null })),
         h("label", { class: "bb-field" }, h("span", null, t("your_email")), h("input", { type: "email", name: "email", maxlength: "200", autocomplete: "email", required: !!(cfg && cfg.reward), value: ctx.customerEmail || null }))),
@@ -257,7 +324,8 @@
   var ICONS = {
     thumb: '<path d="M6 9v8H3V9h3Zm2 8V9l3.6-6.2a1.4 1.4 0 0 1 2.6.9L13.5 8H17a1.5 1.5 0 0 1 1.5 1.8l-1.3 6A1.5 1.5 0 0 1 15.7 17H8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
     check: '<path d="M10 1.5 12.2 3l2.7-.1.9 2.5 2.2 1.6-.8 2.6.8 2.6-2.2 1.6-.9 2.5-2.7-.1L10 18.5 7.8 17l-2.7.1-.9-2.5L2 13l.8-2.6L2 7.8l2.2-1.6.9-2.5 2.7.1L10 1.5Z" fill="currentColor"/><path d="m6.6 10.2 2.2 2.2 4.6-4.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
-    like: '<path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4h2c.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21Z" fill="currentColor"/>'
+    like: '<path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4h2c.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21Z" fill="currentColor"/>',
+    spark: '<path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9L12 2.5Z" fill="currentColor"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8L19 15Z" fill="currentColor" opacity=".6"/>'
   };
   function icon(name, cls, box) {
     var el = h("span", { class: "bb-ico" + (cls ? " " + cls : ""), "aria-hidden": "true" });
@@ -308,6 +376,7 @@
       ctx.showProduct && r.productHandle ? h("a", { class: "bb-review__product", href: productUrl(ctx.rootUrl, r.productHandle) }, r.productTitle) : null,
       r.title ? h("h3", { class: "bb-review__title" }, r.title) : null,
       r.body ? reviewBody(r.body) : null,
+      reviewAnswers(r, ctx),
       thumbs,
       r.reply ? h("div", { class: "bb-reply" },
         h("div", { class: "bb-reply__head" }, h("span", { class: "bb-reply__dot", "aria-hidden": "true" }), t("store_reply")),
@@ -372,6 +441,7 @@
     var filterNote = h("div", { class: "bb-filter-note" });
     var summaryBox = h("div", { class: "bb-summary" });
     var galleryBox = h("div", { class: "bb-gallery" });
+    var extrasBox = h("div", { class: "bb-extras" });
     var toolbar = h("div", { class: "bb-toolbar" });
     var formBox = h("div", { class: "bb-form-box" });
     var footer = h("div");
@@ -473,9 +543,13 @@
         state.page = res.page;
         state.pages = res.pages;
         state.cfg = res.config;
+        ctx.questions = (res.config && res.config.questions) || [];
         if (page === 1) {
           if (ssr) { ssr.remove(); ssr = null; }
           renderSummary(res.summary);
+          clear(extrasBox);
+          append(extrasBox, [insightBox(res.insight), answersSummary(res.answers)]);
+          extrasBox.hidden = !extrasBox.firstChild;
           if (res.gallery) renderGallery(res.gallery);
           if (masonry) masonry.reset(); else clear(list);
           renderChips();
@@ -499,7 +573,7 @@
 
     renderToolbar();
     clear(mount);
-    append(mount, [summaryBox, formBox, galleryBox, toolbar, filterNote, list, more, footer]);
+    append(mount, [summaryBox, formBox, extrasBox, galleryBox, toolbar, filterNote, list, more, footer]);
     more.hidden = true;
     return load(1);
   }
@@ -636,6 +710,29 @@
     });
   }
 
+  // ------------------------------------------------------------ trust badge
+  // Store-wide rating, review count and share of verified buyers, e.g. for the footer or cart.
+  function TrustBadge(el) {
+    var d = el.dataset;
+    var mount = el.querySelector(".bb-mount") || el;
+    api(d.bbApi || "/apps/brainbox", "/reviews", { mode: "summary" }).then(function (res) {
+      var s = res.summary;
+      if (!s || !s.count) { el.hidden = true; return; }
+      var minRating = Number(d.minRating) || 0;
+      if (s.average < minRating) { el.hidden = true; return; }
+      clear(mount);
+      var inner = [
+        h("span", { class: "bb-trust__score" }, s.average.toFixed(1)),
+        h("span", { class: "bb-trust__body" },
+          stars(s.average, "sm"),
+          h("span", { class: "bb-trust__count" }, plural("based_on", s.count)),
+          d.showVerified !== "false" && s.verifiedPercent > 0 ? h("span", { class: "bb-trust__verified" }, icon("check"), t("trust_verified", { percent: s.verifiedPercent })) : null)
+      ];
+      var badge = d.link ? h("a", { class: "bb-trust", href: d.link }, inner) : h("div", { class: "bb-trust" }, inner);
+      append(mount, [badge, watermark(res.config)]);
+    }).catch(function () { el.hidden = true; });
+  }
+
   // ------------------------------------------------------------------- boot
   var WIDGETS = {
     reviews: function (el) { return ReviewsWidget(el, "product"); },
@@ -643,6 +740,7 @@
     questions: QuestionsWidget,
     carousel: Carousel,
     floating: Floating,
+    trust: TrustBadge,
   };
 
   function start(el) {

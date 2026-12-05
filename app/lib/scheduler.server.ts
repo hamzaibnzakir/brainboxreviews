@@ -2,6 +2,7 @@ import db from "../db.server";
 import { processDueRequests } from "../models/requests.server";
 import { processPendingMedia } from "../models/reviews.server";
 import { runQueuedImports } from "../models/imports.server";
+import { processInsights } from "../models/insights.server";
 
 // In-process background worker. Every minute it:
 //  - runs queued review imports
@@ -10,6 +11,9 @@ import { runQueuedImports } from "../models/imports.server";
 // Also exposed as POST /jobs/run for an external cron (see README).
 
 const INTERVAL_MS = 60 * 1000;
+/** AI summaries refresh at most this often. */
+const INSIGHTS_EVERY_MS = 10 * 60 * 1000;
+let lastInsights = 0;
 
 declare global {
   // eslint-disable-next-line no-var
@@ -47,6 +51,11 @@ export async function runBackgroundJobs() {
     results.mediaShops = uniqueShops.length;
 
     results.emails = await processDueRequests();
+
+    if (Date.now() - lastInsights > INSIGHTS_EVERY_MS) {
+      lastInsights = Date.now();
+      results.insights = await processInsights();
+    }
   } catch (error) {
     console.error("[jobs] run failed", error);
     results.error = String(error);

@@ -12,6 +12,7 @@ import {
 } from "../lib/email.server";
 import { signToken } from "../lib/token.server";
 import { getSettings, monthKey } from "./shop.server";
+import { KLAVIYO_REQUEST_METRIC, klaviyoEvent } from "../lib/integrations.server";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -269,6 +270,48 @@ async function deliverClaimed(
   if (!pending.length) {
     await finish({ status: "completed" });
     return "completed";
+  }
+
+  // The merchant sends review requests from their own Klaviyo flow: hand over the links
+  // instead of emailing. Doesn't use the BrainBox email allowance.
+  if (settings.requestChannel === "klaviyo" && settings.klaviyoKey && isPro(settings.plan)) {
+    const products = await loadProductDetails(request.shop, pending);
+    if (!products.length) {
+      await finish({ status: "cancelled" });
+      return "cancelled";
+    }
+    await klaviyoEvent({
+      key: settings.klaviyoKey,
+      metric: KLAVIYO_REQUEST_METRIC,
+      email: request.customerEmail,
+      firstName: request.customerName || null,
+      uniqueId: `request-${request.id}-${isReminder ? "reminder" : "first"}`,
+      properties: {
+        IsReminder: isReminder,
+        OrderName: request.orderName,
+        ShopName: settings.shopName || request.shop,
+        Products: products.map((p) => ({
+          ProductID: p.id,
+          ProductName: p.title,
+          ImageURL: p.image ?? null,
+          ReviewURL: writeReviewUrl(request.shop, request.id, p.id),
+        })),
+        FirstReviewURL: writeReviewUrl(request.shop, request.id, products[0].id),
+        FirstProductName: products[0].title,
+      },
+    });
+    const now = new Date();
+    await finish(
+      isReminder
+        ? { status: "reminded", remindedAt: now, lastError: null }
+        : {
+            status: "sent",
+            sentAt: now,
+            lastError: null,
+            remindAt: settings.reminderEnabled ? new Date(now.getTime() + settings.reminderDelayDays * DAY) : null,
+          },
+    );
+    return "sent";
   }
 
   if (!(await reserveShopEmail(settings))) {

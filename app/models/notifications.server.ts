@@ -11,6 +11,7 @@ import {
 } from "../lib/email.server";
 import { showWatermark } from "../lib/plans";
 import { getSettings } from "./shop.server";
+import { emitReviewSubmitted } from "../lib/integrations.server";
 
 /**
  * Runs after a customer submits a review (and its media is attached):
@@ -46,6 +47,8 @@ export async function afterReviewSubmitted(reviewId: string) {
   } catch (error) {
     console.error(`[alert] ${review.shop} review ${reviewId}`, error);
   }
+
+  await emitReviewSubmitted(review, settings);
 
   return { reward };
 }

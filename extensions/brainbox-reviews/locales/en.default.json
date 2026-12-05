@@ -59,6 +59,11 @@
     "load_more_questions": "Show more questions",
     "floating_tab": "Reviews",
     "about_product": "About [product]",
-    "powered_by": "Powered by BrainBox Reviews"
+    "powered_by": "Powered by BrainBox Reviews",
+    "optional": "optional",
+    "q_middle": "Just right",
+    "customers_say": "Customers say",
+    "ai_note": "AI-generated from the text of customer reviews",
+    "trust_verified": "[percent]% verified buyers"
   }
 }

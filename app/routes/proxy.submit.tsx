@@ -7,6 +7,9 @@ import { afterReviewSubmitted } from "../models/notifications.server";
 import { clean, isEmail } from "../lib/moderation";
 import { verifyToken } from "../lib/token.server";
 import { clientIp, rateLimited } from "../lib/rate-limit.server";
+import { getSettings } from "../models/shop.server";
+import { isPro } from "../lib/plans";
+import { parseQuestions, readAnswers } from "../lib/review-questions";
 
 const MAX_REQUEST_BYTES = 120 * 1024 * 1024;
 
@@ -94,6 +97,12 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     if (duplicate) return fail("You have already reviewed this product. Thank you!", 409);
   }
 
+  // Custom review questions are a Pro feature; answers to unknown questions are dropped.
+  const settings = await getSettings(shop);
+  const attributes = isPro(settings.plan)
+    ? readAnswers(parseQuestions(settings.formQuestions), (n) => form.get(n))
+    : null;
+
   const files = form
     .getAll("media")
     .concat(form.getAll("photos"))
@@ -116,6 +125,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     source: verified ? "email" : "web",
     ip,
     locale,
+    attributes,
   });
 
   let rejectedFiles = 0;
