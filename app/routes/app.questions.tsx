@@ -84,7 +84,7 @@ export default function QuestionsPage() {
     navigate(`/app/questions${withParams(location.search, changes)}`);
 
   return (
-    <s-page heading="Questions & answers">
+    <s-page heading="Questions & answers" inlineSize="large">
       <PageHero icon="chat" eyebrow={"Q&A"} title={"Answer once,"} accent={"convince everyone."} sub={"Questions shoppers ask on your product pages. Published answers show for every visitor."} />
       {!d.qaEnabled && (
         <s-banner tone="warning" heading="Q&A is turned off">

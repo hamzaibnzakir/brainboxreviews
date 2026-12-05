@@ -109,7 +109,7 @@ export default function RequestsPage() {
   }, [fetcher.data, shopify]);
 
   return (
-    <s-page heading="Review requests">
+    <s-page heading="Review requests" inlineSize="large">
       <PageHero icon="mail" eyebrow={"Automation"} title={"Review requests"} accent={"on autopilot."} sub={"Emails go out after an order is fulfilled, with a reminder if the customer has not reviewed yet."} />
       <s-button slot="primary-action" href="/app/settings#emails">
         Email settings

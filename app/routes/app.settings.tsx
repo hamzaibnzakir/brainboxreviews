@@ -90,7 +90,7 @@ export default function SettingsPage() {
   }, [result, shopify]);
 
   return (
-    <s-page heading="Settings">
+    <s-page heading="Settings" inlineSize="large">
       <PageHero icon="settings" eyebrow={"Settings"} title={"Make it"} accent={"yours."} sub={"Emails, rewards, moderation and how the widgets look on your store."} />
       <Form method="post">
         <s-stack direction="block" gap="base">

@@ -85,6 +85,21 @@ const ICONS: Record<string, ReactNode> = {
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   chat: <path d="M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />,
+  refresh: (
+    <>
+      <path d="M20 11a8 8 0 0 0-14.6-4.5L4 8" />
+      <path d="M4 4v4h4" />
+      <path d="M4 13a8 8 0 0 0 14.6 4.5L20 16" />
+      <path d="M20 20v-4h-4" />
+    </>
+  ),
+  gift: (
+    <>
+      <rect x="4" y="9" width="16" height="11" rx="1.5" />
+      <path d="M3.5 9h17v3.5h-17zM12 9v11" />
+      <path d="M12 9c-2.5 0-4-1-4-2.5S9.5 4 12 9zM12 9c2.5 0 4-1 4-2.5S14.5 4 12 9z" />
+    </>
+  ),
   download: (
     <>
       <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5" />
@@ -399,6 +414,48 @@ export function MockAddProduct() {
         <L w="40%" />
       </div>
       <div style={{ height: 9, borderRadius: 3, background: "#22A565", width: "34%", justifySelf: "end" }} />
+    </Browser>
+  );
+}
+
+export function MockImport() {
+  return (
+    <Browser>
+      <div className="mk-txt">
+        <b>Import reviews</b>
+      </div>
+      <div className="mk-hl" style={{ padding: 4, display: "grid", gap: 3 }}>
+        {[5, 5, 4].map((r, i) => (
+          <div key={i} style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: 4, alignItems: "center" }}>
+            <Stars rating={r} size="xs" />
+            <L w={`${90 - i * 15}%`} />
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 3 }}>
+        {["CSV", "AliExpress", "Amazon"].map((t) => (
+          <span key={t} className="mk-txt" style={{ border: "1px solid #E3EAE6", borderRadius: 3, padding: "1px 3px" }}>
+            {t}
+          </span>
+        ))}
+      </div>
+    </Browser>
+  );
+}
+
+export function MockReward() {
+  return (
+    <Browser>
+      <div className="mk-txt">
+        <b>Thanks for your photo review!</b>
+      </div>
+      <div className="mk-hl" style={{ padding: 5, display: "grid", gap: 3, justifyItems: "center" }}>
+        <span className="mk-txt">Here is 10% off your next order</span>
+        <span className="mk-txt" style={{ fontWeight: 700, letterSpacing: 1, color: "#146B42", border: "1px dashed #3CC47A", borderRadius: 3, padding: "1px 6px", background: "#fff" }}>
+          THANKS-7KQ2
+        </span>
+      </div>
+      <L w="60%" />
     </Browser>
   );
 }

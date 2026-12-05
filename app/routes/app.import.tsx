@@ -221,7 +221,7 @@ export default function ImportPage() {
 
 
   return (
-    <s-page heading="Import & export">
+    <s-page heading="Import & export" inlineSize="large">
       <PageHero icon="upload" eyebrow={"Import & export"} title={"Bring your reviews"} accent={"in seconds."} sub={"AliExpress, Amazon, Temu, other review apps or a CSV file. Imported reviews stay labelled with their source."} />
       <div className="bb-methods bb-fade">
         {[

@@ -85,7 +85,7 @@ export default function ReviewDetail() {
   }, [result, shopify]);
 
   return (
-    <s-page heading={review.title || `Review by ${review.authorName}`}>
+    <s-page heading={review.title || `Review by ${review.authorName}`} inlineSize="large">
       <s-link slot="breadcrumb-actions" href="/app/reviews">
         Reviews
       </s-link>

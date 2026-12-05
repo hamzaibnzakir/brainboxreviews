@@ -45,7 +45,7 @@ export default function PlansPage() {
   const pro = isPro(plan);
 
   return (
-    <s-page heading="Plans">
+    <s-page heading="Plans" inlineSize="large">
       <PageHero
         icon="card"
         eyebrow="Plans & billing"
