@@ -4,6 +4,7 @@ api_version = "2026-10"
 [[extensions]]
 name = "Review prompt"
 handle = "review-prompt"
+uid = "9d224418-bca6-04a3-3f34-7c6c248ccd4f42c243cf"
 type = "ui_extension"
 
   # Thank you page: no network call. Tells the buyer they can review once the order arrives.
