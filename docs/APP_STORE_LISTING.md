@@ -34,7 +34,7 @@ Show stars on product and collection pages, a full reviews widget with a photo g
 - Privacy policy: https://reviews.brainboxecomlab.com/privacy
 - Support / FAQ: https://reviews.brainboxecomlab.com/support
 - Marketing site: https://reviews.brainboxecomlab.com
-- Support email: support@brainboxecomlab.com (create this mailbox first)
+- Support email: hamza@brainboxecomlab.com
 
 **Search terms:** product reviews, photo reviews, aliexpress reviews, review import, judge me alternative
 
