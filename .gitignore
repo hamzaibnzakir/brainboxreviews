@@ -35,3 +35,4 @@ pnpm-lock.yaml
 /deploy/.env
 
 .eslintcache
+/chrome-web-store.zip

@@ -5,10 +5,10 @@ Until the extension is published, the Import page offers the zip (`public/brainb
 ## 1. Build the package
 
 ```bash
-node scripts/build-extension.mjs
+node scripts/build-extension.mjs --store
 ```
 
-Upload `public/brainbox-extension.zip`. Bump `version` in `chrome-extension/manifest.json` for every new upload.
+Upload `chrome-web-store.zip` (files at the zip root, which the store requires; the `public/` zip has a folder inside for "Load unpacked" and will be rejected). Bump `version` in `chrome-extension/manifest.json` for every new upload.
 
 ## 2. Developer account
 
