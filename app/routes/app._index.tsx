@@ -152,10 +152,9 @@ export default function Dashboard() {
     { id: "reviews", title: "Bring in your first reviews", desc: "Switch from another app with a CSV, import from your supplier's AliExpress listing, or add one by hand.", href: "/app/import", cta: "Import reviews", done: d.totalReviews > 0 },
     { id: "qa", title: "Add Questions & answers", desc: "Shoppers ask on the product page, you answer once and everyone sees it.", href: d.links.addQa, cta: "Add Q&A block", done: live("questions"), checking, optional: true },
     { id: "carousel", title: "Show a reviews carousel on your homepage", desc: "Your best reviews where new visitors land.", href: d.links.addCarousel, cta: "Add carousel", done: live("reviews-carousel"), checking, optional: true },
-    { id: "reward", title: "Reward photo and video reviews", desc: "Send a one-time discount code to customers who add a photo or video. Photo reviews sell.", href: "/app/settings#rewards", cta: "Set up rewards", done: d.rewardEnabled, optional: true },
   ];
   // Until there is a product, the theme steps cannot work; show only what can be done now.
-  const visible = d.hasProducts ? steps : steps.filter((s) => ["product", "reviews", "reward"].includes(s.id));
+  const visible = d.hasProducts ? steps : steps.filter((s) => ["product", "reviews"].includes(s.id));
   const photoShare = d.totalReviews ? Math.round((d.withPhotos / d.totalReviews) * 100) : 0;
 
   return (

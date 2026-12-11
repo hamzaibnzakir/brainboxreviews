@@ -50,7 +50,7 @@ export default function Index() {
             <Icon name="check" /> Unlimited reviews and CSV imports
           </li>
           <li>
-            <Icon name="check" /> Review request emails and rewards
+            <Icon name="check" /> Review request emails and reminders
           </li>
           <li>
             <Icon name="check" /> Q&amp;A, carousel and Google rich snippets

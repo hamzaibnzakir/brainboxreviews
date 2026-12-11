@@ -1,3 +1,4 @@
+import { REWARDS_ENABLED } from "../lib/plans";
 import { useEffect } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Form, useActionData, useLoaderData, useNavigation } from "react-router";
@@ -69,7 +70,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       emailHeading: clean(form.get("emailHeading"), 150) || current.emailHeading,
       emailBody: clean(form.get("emailBody"), 1500) || current.emailBody,
 
-      rewardEnabled: on(form, "rewardEnabled"),
+      rewardEnabled: REWARDS_ENABLED && on(form, "rewardEnabled"),
       rewardTrigger: ["any", "media", "video"].includes(trigger) ? trigger : "media",
       rewardType,
       rewardValue: Math.min(rewardType === "percentage" ? 100 : 10_000, Math.max(1, Number(form.get("rewardValue")) || 10)),
@@ -165,6 +166,7 @@ export default function SettingsPage() {
             </Annotated>
             )}
 
+            {REWARDS_ENABLED && (
             <Annotated id="rewards" title="Review rewards" sub="A one-time discount code as a thank-you. Rewarding photos and videos gets you the reviews that sell best.">
               <s-section>
                 <s-stack direction="block" gap="base">
@@ -186,6 +188,7 @@ export default function SettingsPage() {
                 </s-stack>
               </s-section>
             </Annotated>
+            )}
 
             <Annotated title="Custom review questions" badge={<ProChip />} sub="Ask about fit, size, quality and more. Answers show on each review and as a summary above your reviews.">
               <s-section>

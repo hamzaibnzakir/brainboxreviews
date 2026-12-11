@@ -1,3 +1,4 @@
+import { REWARDS_ENABLED } from "../lib/plans";
 import type { LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
@@ -37,7 +38,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     heading: settings.widgetHeading,
     watermark: showWatermark(settings.plan),
     qaEnabled: settings.qaEnabled,
-    reward: settings.rewardEnabled
+    reward: (REWARDS_ENABLED && settings.rewardEnabled)
       ? {
           trigger: settings.rewardTrigger,
           label:

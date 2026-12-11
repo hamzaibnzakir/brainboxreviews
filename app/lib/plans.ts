@@ -1,3 +1,7 @@
+// Review rewards (discount codes after a review) are switched off: Shopify App Store
+// rule 1.3.1 treats them as review incentives. Data and code are kept so this can return.
+export const REWARDS_ENABLED = false;
+
 // Pricing model: a free plan that is more generous than any competitor's, and a low-priced
 // Pro plan for the features that make a store money once it grows (Google Shopping stars,
 // AI, integrations, unlimited emails and imports, no watermark).
@@ -40,7 +44,6 @@ export const PLAN_FEATURES: Record<PlanName, { label: string; price: string; fea
       `${FREE_DAILY_EMAILS} review request emails a day, with reminders`,
       "Every widget: reviews, star badges, carousel, all-reviews page, floating tab, trust badge",
       "Questions & answers",
-      "Discount rewards for photo and video reviews",
       "Unlimited CSV imports: switch from your old review app in minutes",
       `Supplier review imports, ${FREE_IMPORT_LIMIT} reviews per product`,
       "Google rich snippets (stars in search results)",

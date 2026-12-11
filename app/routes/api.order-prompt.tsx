@@ -1,3 +1,4 @@
+import { REWARDS_ENABLED } from "../lib/plans";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { authenticate, unauthenticated } from "../shopify.server";
 import db from "../db.server";
@@ -44,7 +45,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   const settings = await getSettings(shop);
   if (!settings.checkoutPrompt || settings.uninstalledAt) return reply({ state: "off" });
-  const reward = settings.rewardEnabled
+  const reward = (REWARDS_ENABLED && settings.rewardEnabled)
     ? settings.rewardType === "fixed"
       ? `${settings.rewardValue.toFixed(2)} ${settings.currencyCode}`
       : `${settings.rewardValue}%`

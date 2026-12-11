@@ -127,7 +127,7 @@ export default function PlansPage() {
                 }}
               >
                 <input type="hidden" name="intent" value="cancel" />
-                <button type="submit" className="bb-cta bb-cta--ghost" disabled={busy}>
+                <button type="submit" className="bb-cta" disabled={busy} style={{ boxShadow: "inset 0 0 0 1px #c9cccf" }}>
                   Downgrade to Free
                 </button>
               </Form>
@@ -147,7 +147,7 @@ export default function PlansPage() {
             </div>
             <div>
               <div className="bb-plan__price">
-                ${yearly && !pro ? PRO_ANNUAL_MONTHLY : PRO_PRICE}
+                ${(pro ? subscription?.name === PRO_ANNUAL_PLAN : yearly) ? PRO_ANNUAL_MONTHLY : PRO_PRICE}
                 <small> / month</small>
               </div>
               <div className="bb-plan__note">

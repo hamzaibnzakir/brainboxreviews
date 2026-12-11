@@ -1,3 +1,4 @@
+import { REWARDS_ENABLED } from "../lib/plans";
 import crypto from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import db from "../db.server";
@@ -57,7 +58,7 @@ type ReviewWithMedia = Prisma.ReviewGetPayload<{ include: { media: true; reward:
 type Settings = Awaited<ReturnType<typeof getSettings>>;
 
 async function maybeReward(review: ReviewWithMedia, settings: Settings) {
-  if (!settings.rewardEnabled || review.reward || !review.authorEmail) return null;
+  if (!REWARDS_ENABLED || !settings.rewardEnabled || review.reward || !review.authorEmail) return null;
   const hasPhoto = review.media.some((m) => m.type === "image");
   const hasVideo = review.media.some((m) => m.type === "video");
   const qualifies =
