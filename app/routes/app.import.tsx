@@ -234,7 +234,7 @@ export default function ImportPage() {
 
   const methods: Array<{ key: Method; icon: IconName; title: string; desc: string }> = [
     { key: "csv", icon: "file", title: "Another review app", desc: "CSV export from any review app" },
-    { key: "link", icon: "link", title: "Marketplace link", desc: "AliExpress and other stores" },
+    { key: "link", icon: "link", title: "Marketplace link", desc: "Your supplier's AliExpress listing" },
     { key: "bulk", icon: "layout", title: "Many links at once", desc: "Up to 200 products" },
     // The Chrome extension option appears once it is published on the Chrome Web Store.
     ...(d.storeUrl
@@ -362,7 +362,7 @@ export default function ImportPage() {
         )}
 
         {method === "link" && (
-          <Card title="Import from a product link" sub="AliExpress, or other stores that show reviews on the product page." className="bb-fade">
+          <Card title="Import from a product link" sub="Your supplier's listing of the same product, for example on AliExpress." className="bb-fade">
             <Form method="post">
               <input type="hidden" name="intent" value="link" />
               <input type="hidden" name="productId" value={product?.id ?? ""} />
