@@ -15,7 +15,7 @@
   style="--bb-accent: {{ block.settings.accent_color }}; --bb-radius: {{ block.settings.radius }}px; padding-top: {{ block.settings.padding_top }}px; padding-bottom: {{ block.settings.padding_bottom }}px;"
   {{ block.shopify_attributes }}
 >
-  <h2 class="bb-title">{{ bb_heading | escape }}</h2>
+  <h2 class="bb-title">{{ bb_heading | escape_once }}</h2>
   <div class="bb-mount" aria-live="polite"></div>
   {% render 'bb-i18n' %}
 </div>

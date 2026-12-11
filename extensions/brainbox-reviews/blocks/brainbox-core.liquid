@@ -45,7 +45,7 @@
     data-bb-widget="floating"
     data-bb-api="{{ routes.root_url | append: '/apps/brainbox' | replace: '//', '/' }}"
     data-root-url="{{ routes.root_url }}"
-    data-label="{{ bb_label | escape }}"
+    data-label="{{ bb_label | escape_once }}"
     style="--bb-star: {{ block.settings.star_color }}; --bb-accent: {{ block.settings.tab_color }}; --bb-radius: 8px;"
   >
     {% render 'bb-i18n' %}

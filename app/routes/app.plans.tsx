@@ -35,8 +35,10 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const intent = String(form.get("intent"));
   const store = session.shop.replace(".myshopify.com", "");
 
-  if (intent === "upgrade") {
+  if (intent === "upgrade" || intent === "switch") {
     // Redirects the merchant to Shopify's approval page; returns to the plans page.
+    // "switch" moves an active Pro subscription between monthly and yearly billing:
+    // approving the new charge replaces the current one.
     await billing.request({
       plan: form.get("billing") === "annual" ? PRO_ANNUAL_PLAN : PRO_PLAN,
       isTest,
@@ -117,9 +119,23 @@ export default function PlansPage() {
                 </li>
               ))}
             </ul>
-            <button type="button" className="bb-cta" disabled style={{ boxShadow: "inset 0 0 0 1px #e3e3e3" }}>
-              {pro ? "Included in Pro" : "Your current plan"}
-            </button>
+            {pro && subscription ? (
+              <Form
+                method="post"
+                onSubmit={(e) => {
+                  if (!confirm("Downgrade to Free? Pro ends now, the watermark comes back and emails drop to the free daily limit.")) e.preventDefault();
+                }}
+              >
+                <input type="hidden" name="intent" value="cancel" />
+                <button type="submit" className="bb-cta bb-cta--ghost" disabled={busy}>
+                  Downgrade to Free
+                </button>
+              </Form>
+            ) : (
+              <button type="button" className="bb-cta" disabled style={{ boxShadow: "inset 0 0 0 1px #e3e3e3" }}>
+                Your current plan
+              </button>
+            )}
           </section>
 
           <section className="bb-upgrade bb-plan bb-plan--pro bb-fade">
@@ -162,15 +178,14 @@ export default function PlansPage() {
               </Form>
             )}
             {pro && subscription && (
-              <Form
-                method="post"
-                onSubmit={(e) => {
-                  if (!confirm("Cancel Pro? The watermark comes back and emails drop to the free daily limit.")) e.preventDefault();
-                }}
-              >
-                <input type="hidden" name="intent" value="cancel" />
-                <button type="submit" className="bb-cta bb-cta--ghost" disabled={busy}>
-                  Cancel Pro
+              <Form method="post">
+                <input type="hidden" name="intent" value="switch" />
+                <input type="hidden" name="billing" value={subscription.name === PRO_ANNUAL_PLAN ? "monthly" : "annual"} />
+                <button type="submit" className="bb-cta" disabled={busy}>
+                  {subscription.name === PRO_ANNUAL_PLAN
+                    ? `Switch to monthly billing ($${PRO_PRICE}/month)`
+                    : `Switch to yearly billing ($${PRO_ANNUAL_PRICE}/year)`}{" "}
+                  <Icon name="arrow" size={16} />
                 </button>
               </Form>
             )}
