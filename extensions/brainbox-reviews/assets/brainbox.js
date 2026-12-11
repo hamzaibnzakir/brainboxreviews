@@ -33,12 +33,18 @@
   }
 
   var STRINGS = null;
+  // Liquid's t filter HTML-escapes translations (It's -> It&#39;s). Every string is set
+  // with textContent, so turn the entities back into plain characters.
+  var ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&#x27;": "'", "&#039;": "'" };
+  function decodeEntities(s) {
+    return typeof s === "string" ? s.replace(/&(?:amp|lt|gt|quot|#39|#x27|#039);/g, function (m) { return ENTITIES[m]; }) : s;
+  }
   function t(key, vars) {
     if (!STRINGS) {
       var node = document.querySelector("[data-bb-i18n]");
       try { STRINGS = node ? JSON.parse(node.textContent) : {}; } catch (e) { STRINGS = {}; }
     }
-    var s = STRINGS[key] || key;
+    var s = decodeEntities(STRINGS[key] || key);
     if (vars) for (var k in vars) s = s.split("[" + k + "]").join(vars[k]);
     return s;
   }
