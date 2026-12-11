@@ -234,9 +234,12 @@ export default function ImportPage() {
 
   const methods: Array<{ key: Method; icon: IconName; title: string; desc: string }> = [
     { key: "csv", icon: "file", title: "Another review app", desc: "CSV export from any review app" },
-    { key: "link", icon: "link", title: "Marketplace link", desc: "AliExpress, Amazon, Temu" },
+    { key: "link", icon: "link", title: "Marketplace link", desc: "AliExpress and other stores" },
     { key: "bulk", icon: "layout", title: "Many links at once", desc: "Up to 200 products" },
-    { key: "extension", icon: "puzzle", title: "Chrome extension", desc: "Most reliable for marketplaces" },
+    // The Chrome extension option appears once it is published on the Chrome Web Store.
+    ...(d.storeUrl
+      ? [{ key: "extension" as Method, icon: "puzzle" as IconName, title: "Chrome extension", desc: "Import from the product page" }]
+      : []),
   ];
 
   return (
@@ -359,7 +362,7 @@ export default function ImportPage() {
         )}
 
         {method === "link" && (
-          <Card title="Import from a product link" sub="AliExpress, Amazon, Temu or most other stores." className="bb-fade">
+          <Card title="Import from a product link" sub="AliExpress, or other stores that show reviews on the product page." className="bb-fade">
             <Form method="post">
               <input type="hidden" name="intent" value="link" />
               <input type="hidden" name="productId" value={product?.id ?? ""} />
@@ -383,7 +386,7 @@ export default function ImportPage() {
                   {d.pro
                     ? `Up to ${PRO_IMPORT_LIMIT.toLocaleString("en-US")} reviews per import. `
                     : `Free plan: up to ${FREE_IMPORT_LIMIT} marketplace reviews per product (Pro: ${PRO_IMPORT_LIMIT.toLocaleString("en-US")}). `}
-                  If a marketplace blocks the import, use the Chrome extension.
+                  {d.storeUrl ? "If a marketplace blocks the import, use the Chrome extension." : ""}
                 </s-text>
                 <div>
                   <s-button type="submit" variant="primary" disabled={busy}>
@@ -423,7 +426,7 @@ export default function ImportPage() {
           </Card>
         )}
 
-        {method === "extension" && (
+        {method === "extension" && d.storeUrl && (
           <Card title="BrainBox Chrome extension" sub="Imports from the product page open in your browser. Marketplaces often block servers, never your browser." className="bb-fade">
             <s-stack direction="block" gap="base">
               {d.storeUrl ? (

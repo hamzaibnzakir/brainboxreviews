@@ -42,7 +42,7 @@ export const PLAN_FEATURES: Record<PlanName, { label: string; price: string; fea
       "Questions & answers",
       "Discount rewards for photo and video reviews",
       "Unlimited CSV imports: switch from your old review app in minutes",
-      `AliExpress, Amazon and Temu imports, ${FREE_IMPORT_LIMIT} reviews per product`,
+      `Supplier review imports, ${FREE_IMPORT_LIMIT} reviews per product`,
       "Google rich snippets (stars in search results)",
       "Verified buyer badges, auto-publish rules, spam filter, merchant replies",
       "Small \"Powered by BrainBox Reviews\" watermark",
