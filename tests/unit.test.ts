@@ -1,6 +1,8 @@
 // Pure-logic tests. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { handleWebhook, verifyWebhook } from "../app/lib/webhook.server";
 import { parseCsv, toCsv } from "../app/lib/csv";
 import { parseReviewsCsv, detectFormat } from "../app/lib/importers/csv-formats";
 import { applyFilters, detectSource, parseDate } from "../app/lib/importers/types";
@@ -123,4 +125,44 @@ test("Amazon and JSON-LD page parsers", () => {
   const [j] = parseJsonLdReviews(ld);
   assert.equal(j.rating, 4);
   assert.equal(j.authorName, "Lee");
+});
+
+function signedWebhook(body: string, headers: Record<string, string> = {}) {
+  return new Request("https://app.example.com/webhooks/shop/redact", {
+    method: "POST",
+    body,
+    headers: {
+      "X-Shopify-Topic": "shop/redact",
+      "X-Shopify-Shop-Domain": "demo.myshopify.com",
+      "X-Shopify-Webhook-Id": "w1",
+      "X-Shopify-Hmac-Sha256": createHmac("sha256", process.env.SHOPIFY_API_SECRET!).update(body).digest("base64"),
+      ...headers,
+    },
+  });
+}
+const rejectsWith = (status: number) => (error: unknown) => error instanceof Response && error.status === status;
+
+test("verifyWebhook accepts a genuine webhook without needing a session", async () => {
+  const hook = await verifyWebhook(signedWebhook('{"shop_domain":"demo.myshopify.com","name":"Zoë"}'));
+  assert.equal(hook.shop, "demo.myshopify.com");
+  assert.equal(hook.topic, "shop/redact");
+  assert.deepEqual(hook.payload, { shop_domain: "demo.myshopify.com", name: "Zoë" });
+});
+
+test("verifyWebhook rejects forged, incomplete and malformed webhooks", async () => {
+  const forged = createHmac("sha256", "wrong-secret").update("{}").digest("base64");
+  await assert.rejects(verifyWebhook(signedWebhook("{}", { "X-Shopify-Hmac-Sha256": forged })), rejectsWith(401));
+  await assert.rejects(verifyWebhook(signedWebhook("{}", { "X-Shopify-Hmac-Sha256": "AAAA" })), rejectsWith(401));
+  await assert.rejects(verifyWebhook(signedWebhook("{}", { "X-Shopify-Hmac-Sha256": "" })), rejectsWith(400));
+  await assert.rejects(verifyWebhook(signedWebhook("{}", { "X-Shopify-Shop-Domain": "evil.example.com" })), rejectsWith(400));
+  await assert.rejects(verifyWebhook(signedWebhook("not json")), rejectsWith(400));
+  await assert.rejects(verifyWebhook(new Request("https://app.example.com/webhooks/shop/redact")), rejectsWith(405));
+});
+
+test("handleWebhook answers 200, or 500 when the handler fails so Shopify retries", async () => {
+  assert.equal((await handleWebhook(signedWebhook("{}"), async () => {})).status, 200);
+  const failed = await handleWebhook(signedWebhook("{}"), async () => {
+    throw new Error("expected in this test");
+  });
+  assert.equal(failed.status, 500);
 });
