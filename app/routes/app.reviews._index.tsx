@@ -151,10 +151,7 @@ export default function ReviewsPage() {
 
   return (
     <s-page heading="Reviews" inlineSize="large">
-      <s-button slot="primary-action" href="/app/reviews/new">
-        Add review
-      </s-button>
-      <s-button slot="secondary-actions" href="/app/import">
+      <s-button slot="primary-action" href="/app/import">
         Import reviews
       </s-button>
 
@@ -191,7 +188,6 @@ export default function ReviewsPage() {
                 <s-option value="">All sources</s-option>
                 <s-option value="web">Website</s-option>
                 <s-option value="email">Review request email</s-option>
-                <s-option value="manual">Added by you</s-option>
                 <s-option value="imported">All imported</s-option>
                 <s-option value="aliexpress">AliExpress</s-option>
                 <s-option value="amazon">Amazon</s-option>

@@ -165,9 +165,6 @@ export default function Dashboard() {
       <s-button slot="secondary-actions" href="/app/import">
         Import reviews
       </s-button>
-      <s-button slot="secondary-actions" href="/app/reviews/new">
-        Add a review
-      </s-button>
 
       <div className="bb-page">
         <section className="bb-card bb-card--flush bb-fade">

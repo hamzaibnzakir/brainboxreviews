@@ -48,7 +48,7 @@ Add later, once live: "AI review summaries and AI reply drafts" (Pro, when DEEPI
 
 **Testing instructions for Shopify reviewers:**
 1. Install the app. Home shows a setup guide. Click "Turn on the BrainBox app embed" and "Add the reviews widget to product pages"; each opens the theme editor with the block placed. Save the theme.
-2. Open a product page on the storefront and submit a review with a photo. It appears in BrainBox Reviews → Reviews, where you can publish it, reply and feature it.
+2. Open a product page on the storefront and submit a review with a photo. It appears in BrainBox Reviews → Reviews, where you can publish it, reply and feature it. Merchants cannot write reviews or change a review's text, rating, name or date: reviews only come from customers (storefront form and review request emails) or from importing a store's own existing reviews. Reviews added by hand in earlier versions are hidden and cannot be published.
 3. Fulfill a test order with your own email address. A review request appears under Review requests; click "Send now". The email has review links and an unsubscribe link.
 4. Import & export: upload a CSV (a sample is available from the "Sample CSV" button), or paste an AliExpress product link, pick a product and tick the same-product confirmation.
 5. Plans: upgrade monthly or yearly. On a development store this is a free test charge with the 30-day trial. Pro unlocks Integrations (Google Shopping feed, Klaviyo, Flow, webhook), Product groups and Custom review questions in Settings.

@@ -74,20 +74,17 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
     return { ok: true, message: "Reply saved" };
   }
   if (intent === "save") {
-    const rating = Math.min(5, Math.max(1, Number(form.get("rating")) || review.rating));
+    // Merchants moderate reviews; they never change what the customer wrote.
     const status = String(form.get("status"));
+    const wanted = ["published", "pending", "rejected"].includes(status) ? status : review.status;
+    // Reviews typed in by a merchant (an old feature, now removed) can't be published.
+    const next = review.source === "manual" && wanted === "published" ? review.status : wanted;
     await db.review.update({
       where: { id },
-      data: {
-        rating,
-        status: ["published", "pending", "rejected"].includes(status) ? status : review.status,
-        title: clean(form.get("title"), 150),
-        body: clean(form.get("body"), 5000) || review.body,
-        authorName: clean(form.get("authorName"), 80) || review.authorName,
-        featured: form.get("featured") === "on",
-      },
+      data: { status: next, featured: form.get("featured") === "on" },
     });
     await syncProductRating(shop, review.productId);
+    if (next !== wanted) return { ok: false, message: "Reviews added by hand can't be published" };
     return { ok: true, message: "Review saved" };
   }
   if (intent === "deleteMedia") {
@@ -211,28 +208,17 @@ export default function ReviewDetail() {
         </div>
       </s-section>
 
-      <s-section heading="Edit">
+      <s-section heading="Moderation">
         <Form method="post">
           <input type="hidden" name="intent" value="save" />
           <s-stack direction="block" gap="base">
-            <s-grid gridTemplateColumns="1fr 1fr" gap="base">
-              <s-select label="Status" name="status" value={review.status}>
-                <s-option value="published">Published</s-option>
-                <s-option value="pending">Pending</s-option>
-                <s-option value="rejected">Hidden</s-option>
-              </s-select>
-              <s-select label="Rating" name="rating" value={String(review.rating)}>
-                {[5, 4, 3, 2, 1].map((n) => (
-                  <s-option key={n} value={String(n)}>
-                    {n} stars
-                  </s-option>
-                ))}
-              </s-select>
-            </s-grid>
-            <s-text-field label="Title" name="title" defaultValue={review.title} />
-            <s-text-area label="Review" name="body" rows={5} defaultValue={review.body} />
-            <s-text-field label="Customer name" name="authorName" defaultValue={review.authorName} />
+            <s-select label="Status" name="status" value={review.status}>
+              <s-option value="published">Published</s-option>
+              <s-option value="pending">Pending</s-option>
+              <s-option value="rejected">Hidden</s-option>
+            </s-select>
             <s-checkbox name="featured" label="Feature this review (shown first and in the carousel)" defaultChecked={review.featured} />
+            <s-text color="subdued">Reviews show exactly as the customer wrote them. You can publish or hide them and reply, but not change them.</s-text>
             <s-stack direction="inline" gap="base">
               <s-button type="submit" variant="primary" disabled={busy}>
                 Save
