@@ -23,6 +23,9 @@
 .bb-stars { position: relative; display: inline-block; line-height: 1; letter-spacing: 2px; font-size: 18px; white-space: nowrap; vertical-align: middle; font-family: Arial, sans-serif; }
 .bb-stars--sm { font-size: 14px; }
 .bb-stars--lg { font-size: 24px; }
+.bb-stars { width: max-content; max-width: none; flex: none; }
+.bb-stars__s { color: rgba(127, 127, 127, 0.35); }
+.bb-stars__s.is-on { color: var(--bb-star); }
 .bb-stars__base { color: rgba(127, 127, 127, 0.35); }
 .bb-stars__fill { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: var(--bb-star); }
 

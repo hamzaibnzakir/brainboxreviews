@@ -39,8 +39,16 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     // Redirects the merchant to Shopify's approval page; returns to the plans page.
     // "switch" moves an active Pro subscription between monthly and yearly billing:
     // approving the new charge replaces the current one.
+    // The billing period must be named explicitly. Never fall back to monthly silently:
+    // a merchant who picked yearly has to be asked to approve the yearly charge.
+    const period = String(form.get("billing"));
+    if (period !== "annual" && period !== "monthly") {
+      console.error(`[billing] ${session.shop} sent an unknown billing period: ${period}`);
+      return { error: "Choose monthly or yearly billing and try again." };
+    }
+    console.info(`[billing] ${session.shop} requested ${intent} on the ${period} plan`);
     await billing.request({
-      plan: form.get("billing") === "annual" ? PRO_ANNUAL_PLAN : PRO_PLAN,
+      plan: period === "annual" ? PRO_ANNUAL_PLAN : PRO_PLAN,
       isTest,
       returnUrl: `https://admin.shopify.com/store/${store}/apps/${process.env.SHOPIFY_API_KEY}/app/plans`,
     });
@@ -171,8 +179,13 @@ export default function PlansPage() {
             {!pro && (
               <Form method="post">
                 <input type="hidden" name="intent" value="upgrade" />
-                <input type="hidden" name="billing" value={yearly ? "annual" : "monthly"} />
-                <button type="submit" className="bb-cta" disabled={busy}>
+                <button
+                  type="submit"
+                  name="billing"
+                  value={yearly ? "annual" : "monthly"}
+                  className="bb-cta"
+                  disabled={busy}
+                >
                   Start {PRO_TRIAL_DAYS}-day free trial <Icon name="arrow" size={16} />
                 </button>
               </Form>
@@ -180,8 +193,13 @@ export default function PlansPage() {
             {pro && subscription && (
               <Form method="post">
                 <input type="hidden" name="intent" value="switch" />
-                <input type="hidden" name="billing" value={subscription.name === PRO_ANNUAL_PLAN ? "monthly" : "annual"} />
-                <button type="submit" className="bb-cta" disabled={busy}>
+                <button
+                  type="submit"
+                  name="billing"
+                  value={subscription.name === PRO_ANNUAL_PLAN ? "monthly" : "annual"}
+                  className="bb-cta"
+                  disabled={busy}
+                >
                   {subscription.name === PRO_ANNUAL_PLAN
                     ? `Switch to monthly billing ($${PRO_PRICE}/month)`
                     : `Switch to yearly billing ($${PRO_ANNUAL_PRICE}/year)`}{" "}

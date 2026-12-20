@@ -1,8 +1,18 @@
 {%- comment -%}
-  Star rating with partial fill. Params: rating (number 0-5), label (string, optional)
+  Star rating. Params: rating (number 0-5), label (string, optional).
+  Whole numbers are drawn star by star, so a theme can never stretch a clipped overlay and
+  show more gold stars than the rating. Averages such as 3.9 use a partly filled overlay.
 {%- endcomment -%}
-{%- assign bb_pct = rating | times: 20 -%}
+{%- assign bb_num = rating | default: 0 | times: 1.0 -%}
+{%- assign bb_floor = bb_num | floor -%}
+{%- assign bb_pct = bb_num | times: 20 -%}
+{%- if bb_num == bb_floor -%}
 <span class="bb-stars" role="img" aria-label="{{ label | default: rating | escape }}">
+  {%- for i in (1..5) -%}<span class="bb-stars__s{% if i <= bb_floor %} is-on{% endif %}" aria-hidden="true">★</span>{%- endfor -%}
+</span>
+{%- else -%}
+<span class="bb-stars bb-stars--avg" role="img" aria-label="{{ label | default: rating | escape }}">
   <span class="bb-stars__base" aria-hidden="true">★★★★★</span>
   <span class="bb-stars__fill" aria-hidden="true" style="width: {{ bb_pct }}%">★★★★★</span>
 </span>
+{%- endif -%}

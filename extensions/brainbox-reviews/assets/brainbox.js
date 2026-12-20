@@ -66,10 +66,21 @@
   }
 
   function stars(rating, size) {
-    var pct = Math.max(0, Math.min(100, (Number(rating) || 0) * 20));
-    return h("span", { class: "bb-stars" + (size ? " bb-stars--" + size : ""), role: "img", "aria-label": t("stars_label", { rating: Math.round((Number(rating) || 0) * 10) / 10 }) },
-      h("span", { class: "bb-stars__base", "aria-hidden": "true" }, "★★★★★"),
-      h("span", { class: "bb-stars__fill", "aria-hidden": "true", style: "width:" + pct + "%" }, "★★★★★"));
+    var value = Math.max(0, Math.min(5, Number(rating) || 0));
+    var pct = value * 20;
+    var cls = "bb-stars" + (size ? " bb-stars--" + size : "");
+    var label = t("stars_label", { rating: Math.round(value * 10) / 10 });
+    // Whole-number ratings (every single review) are drawn star by star, so the number of
+    // gold stars can never depend on a theme's width or overflow rules.
+    if (value === Math.round(value)) {
+      var items = [];
+      for (var i = 1; i <= 5; i++) items.push(h("span", { class: "bb-stars__s" + (i <= value ? " is-on" : ""), "aria-hidden": "true" }, "\u2605"));
+      return h("span", { class: cls, role: "img", "aria-label": label }, items);
+    }
+    // Averages such as 3.9 need a partly filled star, so they use a clipped overlay.
+    return h("span", { class: cls + " bb-stars--avg", role: "img", "aria-label": label },
+      h("span", { class: "bb-stars__base", "aria-hidden": "true" }, "\u2605\u2605\u2605\u2605\u2605"),
+      h("span", { class: "bb-stars__fill", "aria-hidden": "true", style: "width:" + pct + "%" }, "\u2605\u2605\u2605\u2605\u2605"));
   }
 
   function flag(cc) {
