@@ -43,7 +43,7 @@ export default function Index() {
         <Logo size={40} />
         <h1 className={styles.heading}>Product reviews for Shopify, with a generous free plan.</h1>
         <p className={styles.text}>
-          Collect photo and video reviews, import from AliExpress, Amazon and Temu, and show star ratings in Google.
+          Collect photo and video reviews, import from your old review app, and show star ratings in Google.
         </p>
         <ul className={styles.list}>
           <li>

@@ -1,4 +1,5 @@
 import { shopForExtensionKey } from "../models/imports.server";
+import { MARKETPLACE_IMPORTS_ENABLED } from "./plans";
 
 // Helpers for the Chrome extension API (/api/extension/*). The extension sends
 // "Authorization: Bearer bbx_..." with the key the merchant created in
@@ -26,6 +27,8 @@ export function preflight(request: Request) {
 }
 
 export async function authExtension(request: Request) {
+  // Marketplace imports are switched off, so the extension API accepts no keys.
+  if (!MARKETPLACE_IMPORTS_ENABLED) return null;
   const key = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim();
   return shopForExtensionKey(key);
 }

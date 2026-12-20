@@ -16,7 +16,7 @@ import { detectSource, type ImportFilters } from "../lib/importers/types";
 import { numericId } from "../models/reviews.server";
 import { formatDate } from "../components/ui";
 import { Card, Empty, Icon, Tile, type IconName } from "../components/brand";
-import { FREE_IMPORT_LIMIT, PRO_IMPORT_LIMIT, isPro } from "../lib/plans";
+import { FREE_IMPORT_LIMIT, MARKETPLACE_IMPORTS_ENABLED, PRO_IMPORT_LIMIT, isPro } from "../lib/plans";
 import { CSV_COLUMN_GUIDE } from "../lib/importers/csv-sample";
 
 const MAX_CSV_BYTES = 25 * 1024 * 1024;
@@ -35,7 +35,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     pro: isPro(settings.plan),
     appUrl: process.env.SHOPIFY_APP_URL ?? "",
     // Chrome Web Store listing, once published. Until then the zip is installed by hand.
-    storeUrl: process.env.CHROME_EXTENSION_URL ?? "",
+    storeUrl: MARKETPLACE_IMPORTS_ENABLED ? (process.env.CHROME_EXTENSION_URL ?? "") : "",
     keyHint: settings.extensionKeyHint,
     jobs: jobs.map((j) => ({
       id: j.id,
@@ -71,6 +71,10 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const shop = session.shop;
   const form = await request.formData();
   const intent = String(form.get("intent"));
+
+  if (!MARKETPLACE_IMPORTS_ENABLED && (intent === "link" || intent === "bulk" || intent === "extensionKey")) {
+    return { ok: false, message: "Marketplace imports aren't available. Import a CSV export from your review app instead." };
+  }
 
   const SAME_PRODUCT = "Confirm the reviews are for the same product you sell. Reviews of a different product can't be imported.";
   if ((intent === "link" || intent === "bulk") && form.get("sameProduct") !== "on") {
@@ -234,8 +238,13 @@ export default function ImportPage() {
 
   const methods: Array<{ key: Method; icon: IconName; title: string; desc: string }> = [
     { key: "csv", icon: "file", title: "Another review app", desc: "CSV export from any review app" },
-    { key: "link", icon: "link", title: "Marketplace link", desc: "Your supplier's AliExpress listing" },
-    { key: "bulk", icon: "layout", title: "Many links at once", desc: "Up to 200 products" },
+    // Marketplace imports are off (MARKETPLACE_IMPORTS_ENABLED in lib/plans.ts).
+    ...(MARKETPLACE_IMPORTS_ENABLED
+      ? [
+          { key: "link" as Method, icon: "link" as IconName, title: "Marketplace link", desc: "Your supplier's AliExpress listing" },
+          { key: "bulk" as Method, icon: "layout" as IconName, title: "Many links at once", desc: "Up to 200 products" },
+        ]
+      : []),
     // The Chrome extension option appears once it is published on the Chrome Web Store.
     ...(d.storeUrl
       ? [{ key: "extension" as Method, icon: "puzzle" as IconName, title: "Chrome extension", desc: "Import from the product page" }]

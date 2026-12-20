@@ -2,6 +2,12 @@
 // rule 1.3.1 treats them as review incentives. Data and code are kept so this can return.
 export const REWARDS_ENABLED = false;
 
+// Marketplace review imports (AliExpress, Amazon, Temu, bulk links, Chrome extension) are
+// switched off: those reviews aren't tied to purchases in the merchant's store, which risks
+// Shopify App Store rule 1.1.4 (factual information). CSV import of a store's own reviews
+// stays on. Code and data are kept so this can return.
+export const MARKETPLACE_IMPORTS_ENABLED = false;
+
 // Pricing model: a free plan that is more generous than any competitor's, and a low-priced
 // Pro plan for the features that make a store money once it grows (Google Shopping stars,
 // AI, integrations, unlimited emails and imports, no watermark).
@@ -45,7 +51,7 @@ export const PLAN_FEATURES: Record<PlanName, { label: string; price: string; fea
       "Every widget: reviews, star badges, carousel, all-reviews page, floating tab, trust badge",
       "Questions & answers",
       "Unlimited CSV imports: switch from your old review app in minutes",
-      `Supplier review imports, ${FREE_IMPORT_LIMIT} reviews per product`,
+      ...(MARKETPLACE_IMPORTS_ENABLED ? [`Supplier review imports, ${FREE_IMPORT_LIMIT} reviews per product`] : []),
       "Google rich snippets (stars in search results)",
       "Verified buyer badges, auto-publish rules, spam filter, merchant replies",
       "Small \"Powered by BrainBox Reviews\" watermark",
@@ -58,7 +64,7 @@ export const PLAN_FEATURES: Record<PlanName, { label: string; price: string; fea
       "Everything in Free, plus:",
       "Star ratings in Google Shopping ads and listings",
       "Unlimited review request emails and reminders",
-      `Marketplace imports up to ${PRO_IMPORT_LIMIT.toLocaleString("en-US")} reviews per product`,
+      ...(MARKETPLACE_IMPORTS_ENABLED ? [`Marketplace imports up to ${PRO_IMPORT_LIMIT.toLocaleString("en-US")} reviews per product`] : []),
       "Custom review questions (fit, size, quality...)",
       "Product groups: share reviews across variants and bundles",
       "Klaviyo, Shopify Flow and webhook integrations",
