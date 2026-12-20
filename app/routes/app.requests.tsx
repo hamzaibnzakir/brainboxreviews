@@ -189,7 +189,7 @@ export default function RequestsPage() {
               <span className="bb-metric__label">Email to review rate</span>
               <span className="bb-metric__value">{d.stats.rate}%</span>
               <span className="bb-metric__hint">
-                Typical stores see 5 to 15%
+                Reviews received per email sent
               </span>
             </div>
             <div className="bb-metric">
