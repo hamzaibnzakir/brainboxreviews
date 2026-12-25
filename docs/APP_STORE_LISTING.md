@@ -33,7 +33,7 @@ Show stars on product and collection pages, a full reviews widget with a photo g
 
 **Pricing (Partner Dashboard → Pricing):**
 - Free: $0. Unlimited reviews, photo and video reviews, every widget, Q&A, 30 review request emails a day, unlimited CSV imports, rich snippets. "Powered by BrainBox Reviews" branding.
-- Pro: $9/month, or $84/year ($7/month), 30-day free trial. Adds the Google Shopping reviews feed, unlimited review request emails, custom review questions, product groups, Klaviyo, Shopify Flow and webhooks, no branding, priority support.
+- Pro: $9/month, or $84/year ($7/month), 14-day free trial. Adds the Google Shopping reviews feed, unlimited review request emails, custom review questions, product groups, Klaviyo, Shopify Flow and webhooks, no branding, priority support.
 
 Add later, once live: "AI review summaries and AI reply drafts" (Pro, when DEEPINFRA_API_KEY is set) and "Review prompt on the thank-you and order status pages" (Free, when CHECKOUT_PROMPT_LIVE=true).
 
@@ -50,7 +50,7 @@ Add later, once live: "AI review summaries and AI reply drafts" (Pro, when DEEPI
 2. Open a product page on the storefront and submit a review with a photo. It appears in BrainBox Reviews → Reviews, where you can publish it, reply and feature it. Merchants cannot write reviews or change a review's text, rating, name or date: reviews only come from customers (storefront form and review request emails) or from importing a store's own existing reviews. Reviews added by hand in earlier versions are hidden and cannot be published.
 3. Fulfill a test order with your own email address. A review request appears under Review requests; click "Send now". The email has review links and an unsubscribe link.
 4. Import & export: upload a CSV (a sample is available from the "Sample CSV" button). Marketplace imports (AliExpress, Amazon, Temu, Chrome extension) are switched off.
-5. Plans: upgrade monthly or yearly. On a development store this is a free test charge with the 30-day trial. Pro unlocks Integrations (Google Shopping feed, Klaviyo, Flow, webhook), Product groups and Custom review questions in Settings.
+5. Plans: upgrade monthly or yearly. On a development store this is a free test charge with the 14-day trial. Pro unlocks Integrations (Google Shopping feed, Klaviyo, Flow, webhook), Product groups and Custom review questions in Settings.
 6. Uninstalling removes the theme blocks automatically; shop data is deleted on the shop/redact webhook.
 
 Still needed:
