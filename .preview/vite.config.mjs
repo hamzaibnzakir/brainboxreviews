@@ -5,7 +5,7 @@ const root = path.resolve(import.meta.dirname);
 const stubServer = {
   name: "stub-server", enforce: "pre",
   transform(code, id) {
-    if (!id.includes("/app/app/")) return;
+    if (!id.startsWith(path.resolve(root, "../app") + path.sep)) return;
     return code.replace(/import\s+([^;]*?)\s+from\s+"([^"]+)";/g, (all, what, from) => {
       if (!/\.server$|shopify-app-react-router\/server|@prisma\/client/.test(from)) return all;
       if (/^type\s/.test(what)) return "";
