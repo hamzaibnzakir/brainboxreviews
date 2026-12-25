@@ -20,7 +20,7 @@ export const PRO_PRICE = 9;
 /** Billed yearly: $7 a month. */
 export const PRO_ANNUAL_PRICE = 84;
 export const PRO_ANNUAL_MONTHLY = 7;
-export const PRO_TRIAL_DAYS = 30;
+export const PRO_TRIAL_DAYS = 14;
 
 /** Review request emails per store per day (UTC) on the Free plan. Extra requests wait for the next day. */
 export const FREE_DAILY_EMAILS = 30;
