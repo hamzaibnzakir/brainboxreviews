@@ -2,321 +2,237 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>BrainBox Reviews: every review feature, free</title>
-    <meta name="description" content="Photo and video reviews, 30 free review emails a day, Q&A and CSV imports from Judge.me, Loox, Yotpo and Stamped. Pro adds Google Shopping stars, integrations and unlimited emails for $9/month." />
-    <meta property="og:title" content="BrainBox Reviews: every review feature, free" />
-    <meta property="og:description" content="Unlimited reviews, photo reviews and Q&A, free. Pro is $9/month, or $7/month billed yearly." />
-    <meta property="og:image" content="https://reviews.brainboxecomlab.com/logo.png" />
-    <meta name="theme-color" content="#fbf8f2" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>BrainBox Reviews: photo and video reviews for Shopify</title>
+    <meta name="description" content="Photo and video reviews, automatic review emails, Q&A and unlimited CSV imports for Shopify. Try the real widget on this page. Free plan, Pro is $9/month." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://reviews.brainboxecomlab.com/" />
+    <meta property="og:title" content="BrainBox Reviews: turn orders into stars" />
+    <meta property="og:description" content="Photo and video reviews for Shopify. Try the real widget before you install it." />
+    <meta property="og:image" content="https://reviews.brainboxecomlab.com/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#120930" />
+    <link rel="canonical" href="https://reviews.brainboxecomlab.com/" />
     <link rel="icon" href="/logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,600..800&family=Instrument+Sans:wght@400..700&display=swap" />
+    <link rel="stylesheet" href="/widget/brainbox.css" />
+    <link rel="stylesheet" href="/home.css" />
+    <script>
+      document.documentElement.classList.add("js");
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("still");
+    </script>
   </head>
   <body>
-    <header class="nav" id="nav">
-      <div class="wrap">
-        <a class="brand" href="/"><span class="brand-mark">★</span>BrainBox Reviews</a>
-        <nav class="nav-links">
-          <a href="#features">Features</a>
-          <a href="#import">Import</a>
-          <a href="#compare">Compare</a>
-          <a href="#pricing">Pricing</a>
-          <a href="/support">Help</a>
-        </nav>
-        <a class="btn btn-ink btn-sm" href="https://apps.shopify.com/brainbox-reviews">Install free</a>
-      </div>
+    <a class="skip" href="#try">Skip to the demo</a>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="star" viewBox="0 0 32 32"><path d="M16 3.6 20 12.4 29.3 13.4 22.3 19.8 24.3 29 16 24.3 7.7 29 9.7 19.8 2.7 13.4 12 12.4Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round" /></symbol>
+      <symbol id="mark" viewBox="0 0 64 64"><path d="M18 4H46a14 14 0 0 1 14 14v20a14 14 0 0 1-14 14H27l-10.5 8.2c-.9.7-2.2.1-2.2-1V51.4A14 14 0 0 1 4 38V18A14 14 0 0 1 18 4Z" fill="#6c5cf6" /><path d="M32 13.5 35.7 22.9 45.79 23.52 37.99 29.95 40.52 39.73 32 34.3 23.48 39.73 26.01 29.95 18.21 23.52 28.3 22.9Z" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" /></symbol>
+    </svg>
+    <canvas id="scene" aria-hidden="true"></canvas>
+
+    <header class="nav">
+      <a class="brand" href="/"><svg aria-hidden="true"><use href="#mark" /></svg>BrainBox Reviews</a>
+      <nav aria-label="Main">
+        <ul>
+          <li><a href="#story">How it works</a></li>
+          <li><a href="#try">Try it</a></li>
+          <li><a href="#switch">Switch apps</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="/support">Help</a></li>
+        </ul>
+      </nav>
+      <a class="btn btn-gold btn-s" href="https://apps.shopify.com/brainbox-reviews">Install free</a>
     </header>
 
     <main>
-      <!-- HERO -->
-      <section class="hero">
-        <div class="wrap hero-grid">
-          <div>
-            <span class="eyebrow">Product reviews for Shopify</span>
-            <h1 class="display">Every review essential. <span class="hl">Free</span> to start.</h1>
-            <p class="lead">
-              Photo and video reviews, automatic review emails, Q&amp;A and unlimited CSV imports from
-              Judge.me, Loox, Yotpo or Stamped. All on the free plan. Upgrade for Google Shopping stars, integrations and unlimited emails.
-            </p>
-            <div class="cta-row">
-              <a class="btn btn-star" href="https://apps.shopify.com/brainbox-reviews">Install free on Shopify →</a>
-              <a class="btn btn-ghost" href="#pricing">See pricing</a>
-            </div>
-            <div class="assure"><span>Unlimited reviews</span><span>Unlimited imports</span><span>No card to start</span></div>
-          </div>
+      <section class="hero" id="hero">
+        <svg class="flat-star" aria-hidden="true"><use href="#star" /></svg>
+        <div class="wrap" style="width: 100%">
+          <h1>Turn<br />orders<br />into <span class="gold">stars</span>.</h1>
+          <p>Photo and video reviews for Shopify. Customers get an email, tap a star, and their review shows up on your product page.</p>
+          <a class="btn btn-gold" href="https://apps.shopify.com/brainbox-reviews">Install free on Shopify</a>
+        </div>
+      </section>
 
-          <div class="stage" aria-hidden="true">
-            <div class="card product">
-              <div class="product-top">
-                <div class="product-img"></div>
+      <section class="story" id="story" aria-label="How one order becomes a review">
+        <div class="pin">
+          <div class="beat"><div class="wrap"><div class="in">
+            <span class="when">The day you ship</span>
+            <h2>An order goes out.</h2>
+            <p>Mark it fulfilled in Shopify, like you always do. For each order, that's your whole job.</p>
+          </div></div></div>
+          <div class="beat"><div class="wrap"><div class="in">
+            <span class="when">7 days later</span>
+            <h2>We ask how it went.</h2>
+            <p>The email goes out in your store's name. You choose the timing and the words. If they forget, one reminder follows a week later.</p>
+            <div class="slip"><small>From: Your store</small><b>How did you like your order from Your store?</b></div>
+          </div></div></div>
+          <div class="beat"><div class="wrap"><div class="in">
+            <span class="when">One tap</span>
+            <h2>They pick a star.</h2>
+            <p>The stars are right there in the email. One tap sets the rating, then they can add words, photos or a video.</p>
+          </div></div></div>
+          <div class="beat wall"><div class="wrap"><div class="in">
+            <span class="when">Then it's live</span>
+            <h2>It lands on your product page.</h2>
+            <p>With a Verified buyer badge, because the order was real. You decide what publishes by itself and what waits for you.</p>
+            <div class="slip"><span class="st" aria-label="5 out of 5 stars">★★★★★</span><br /><b>Bought it twice.</b> One for home and one for my desk at work.<br /><span class="ok">Tunde A., Verified buyer</span> <small>Sample review</small></div>
+          </div></div></div>
+          <div class="beat"><div class="wrap"><div class="in">
+            <span class="when">After that</span>
+            <h2>Google can show your stars.</h2>
+            <p>Your ratings are marked up the way Google asks, so they can appear under your products in search.</p>
+            <div class="slip"><small>yourstore.com › products › dusk-mug</small><b style="color: #4634b8; font-size: 18px">Dusk Mug</b><br /><span class="st" aria-hidden="true">★★★★★</span> Rating: 4.6, 8 reviews <small>Example. Google decides when to show ratings.</small></div>
+          </div></div></div>
+          <div class="rate" role="group" aria-label="Story steps">
+            <button type="button" aria-label="Step 1: the order"><svg aria-hidden="true"><use href="#star" /></svg></button>
+            <button type="button" aria-label="Step 2: the email"><svg aria-hidden="true"><use href="#star" /></svg></button>
+            <button type="button" aria-label="Step 3: the rating"><svg aria-hidden="true"><use href="#star" /></svg></button>
+            <button type="button" aria-label="Step 4: the product page"><svg aria-hidden="true"><use href="#star" /></svg></button>
+            <button type="button" aria-label="Step 5: Google"><svg aria-hidden="true"><use href="#star" /></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <div class="light first">
+        <section class="sec" id="try">
+          <div class="wrap">
+            <div class="head">
+              <h2>Go on, review this mug.</h2>
+              <p>This is the real BrainBox widget running on a pretend store. Write a review and watch it go live. Nothing you type leaves this page.</p>
+            </div>
+            <div class="shop" id="shop">
+              <div class="tune" role="group" aria-label="Widget style">
+                <b>Match it to your store</b>
+                <div class="ctl"><span>Stars</span><div class="sw" data-var="--bb-star">
+                  <button type="button" style="--c: #ffb400" data-c="#ffb400" aria-label="Gold stars" aria-pressed="true"></button><button type="button" style="--c: #e4572e" data-c="#e4572e" aria-label="Red stars" aria-pressed="false"></button><button type="button" style="--c: #17996a" data-c="#17996a" aria-label="Green stars" aria-pressed="false"></button>
+                </div></div>
+                <div class="ctl"><span>Buttons</span><div class="sw" data-var="--bb-accent">
+                  <button type="button" style="--c: #1a0f3d" data-c="#1a0f3d" aria-label="Dark buttons" aria-pressed="true"></button><button type="button" style="--c: #5844e0" data-c="#5844e0" aria-label="Violet buttons" aria-pressed="false"></button><button type="button" style="--c: #ffd166" data-c="#ffd166" aria-label="Yellow buttons" aria-pressed="false"></button>
+                </div></div>
+                <label class="ctl"><span>Corners</span><input type="range" id="corners" min="0" max="20" value="12" /></label>
+                <label class="ctl"><span>Language</span><select id="lang"><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="pt-BR">Português</option><option value="nl">Nederlands</option></select></label>
+              </div>
+              <div class="pdp">
+                <img src="/shots/product.webp" width="640" height="640" alt="A violet speckled ceramic mug" loading="lazy" />
                 <div>
-                  <div class="rating-line"><span class="stars">★★★★★</span> 4.8 · 1,284 reviews</div>
-                  <h4>Everyday Linen Shirt</h4>
-                  <div style="font-size: 13px; color: var(--muted)">Relaxed fit · 6 colours</div>
-                  <div class="pprice">$48.00</div>
+                  <span class="sample">Pretend product, sample reviews</span>
+                  <h3>Dusk Mug</h3>
+                  <div id="badge"></div>
+                  <p class="price">$24.00</p>
+                  <p class="note">Hand-thrown look, deep violet glaze, 350 ml. You can't buy it, but you can review it.</p>
+                  <div class="acts"><button type="button" class="btn btn-ink" id="write">Review the mug</button></div>
                 </div>
               </div>
-              <div class="summary">
-                <div><div class="avg">4.8</div><div class="stars" style="font-size: 14px">★★★★★</div></div>
-                <div class="bars">
-                  <div>5★<i><b style="width: 86%"></b></i>1.1k</div>
-                  <div>4★<i><b style="width: 10%"></b></i>128</div>
-                  <div>3★<i><b style="width: 3%"></b></i>38</div>
-                  <div>2★<i><b style="width: 1%"></b></i>9</div>
-                  <div>1★<i><b style="width: 1%"></b></i>5</div>
+              <div class="widget"><div id="demo"><noscript><p style="padding: 30px 0">Turn on JavaScript to try the live widget.</p></noscript></div><div id="told" aria-live="polite"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="sec" id="switch" style="padding-top: 0">
+          <div class="wrap">
+            <div class="csv">
+              <div class="head">
+                <h2>Bring your old reviews.</h2>
+                <p>Switching apps shouldn't mean starting from zero. Drop in the CSV from your current app and see your own reviews in our widget, right now. The file is read in your browser and never uploaded.</p>
+                <ul class="apps" aria-label="Exports that work"><li>Judge.me</li><li>Loox</li><li>Yotpo</li><li>Stamped</li><li>Shopify Product Reviews</li></ul>
+              </div>
+              <div class="drop" id="drop">
+                <input type="file" id="file" accept=".csv,text/csv" aria-label="Choose a reviews CSV file" tabindex="-1" />
+                <span class="big">Drop your<br />reviews CSV here</span>
+                <p id="dropmsg">Up to 25 MB. Photos, dates and replies come across too.</p>
+                <div class="acts"><button type="button" class="btn btn-gold" id="pick">Choose a file</button><button type="button" class="btn btn-line" id="samplecsv">Use a sample file</button></div>
+              </div>
+            </div>
+            <div class="found" id="found" tabindex="-1">
+              <div class="sum">
+                <div><b id="n-all">0</b><span id="n-src">reviews</span></div>
+                <div><b id="n-pics">0</b><span>with photos</span></div>
+                <div><b id="n-avg">0</b><span>average rating</span></div>
+                <div><b id="n-skip">0</b><span>rows skipped</span></div>
+                <a class="btn btn-gold" href="https://apps.shopify.com/brainbox-reviews">Install and import these</a>
+              </div>
+              <div class="shop">
+                <div class="filters">
+                  <label>Product <select id="f-prod"></select></label>
+                  <label>Keep <select id="f-min"><option value="1">every rating</option><option value="3">3 stars and up</option><option value="4">4 stars and up</option><option value="5">5 stars only</option></select></label>
+                  <label><input type="checkbox" id="f-pics" /> Only with photos</label>
                 </div>
-              </div>
-              <div class="rev">
-                <div class="rev-head"><span class="avatar" style="background: #5b3df5">S</span><b>Sarah M.</b><span class="stars" style="font-size: 12px">★★★★★</span><span class="chip ok">✓ Verified buyer</span></div>
-                <p>Softest shirt I own. Washed it five times and it still looks new.</p>
-                <div class="thumbs"><span style="background: linear-gradient(135deg, #f6d7b0, #d99a5b)"></span><span style="background: linear-gradient(135deg, #cfe3d4, #6aa780)"></span><span style="background: linear-gradient(135deg, #d9d4f7, #7d6be0)"></span></div>
-              </div>
-              <div class="rev">
-                <div class="rev-head"><span class="avatar" style="background: #e8590c">K</span><b>Kim L.</b><span class="stars" style="font-size: 12px">★★★★☆</span><span class="chip src">Imported · CSV</span></div>
-                <p>Good quality for the price, runs slightly small.</p>
-              </div>
-            </div>
-
-            <div class="card float import">
-              <small>CSV import</small>
-              <strong>1,248 reviews imported</strong>
-              <div class="progress"><b></b></div>
-            </div>
-            <div class="card float email">
-              <small>Review request · sent</small>
-              <strong>How did you like your shirt?</strong>
-              <div class="mail-stars">★★★★★</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="sources">
-          <p>Import from where your reviews already live</p>
-          <div class="marquee" aria-label="Import sources">
-            <span>Judge.me CSV</span><span>Loox CSV</span><span>Yotpo CSV</span><span>Stamped CSV</span><span>Shopify Product Reviews</span>
-            <span aria-hidden="true">Judge.me CSV</span><span aria-hidden="true">Loox CSV</span><span aria-hidden="true">Yotpo CSV</span><span aria-hidden="true">Stamped CSV</span><span aria-hidden="true">Shopify Product Reviews</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- FEATURES -->
-      <section class="block" id="features">
-        <div class="wrap">
-          <div class="sec-head reveal">
-            <span class="eyebrow">Features</span>
-            <h2 class="display">Everything that sells. Nothing locked.</h2>
-            <p>Free stores get every widget and every tool. No review caps, no import caps, no feature tiers.</p>
-          </div>
-
-          <div class="bento">
-            <div class="tile span-4 reveal">
-              <h3>Photo &amp; video reviews</h3>
-              <p>Shoppers add up to 5 photos or videos. Media is stored in your own Shopify Files and shown in a gallery with a lightbox.</p>
-              <div class="viz gallery">
-                <span style="background: linear-gradient(135deg, #ffd89b, #f08c00)"></span>
-                <span class="vid" style="background: linear-gradient(135deg, #9fd3c7, #2f7d6d)"></span>
-                <span style="background: linear-gradient(135deg, #f7c6d0, #c94f6d)"></span>
-                <span style="background: linear-gradient(135deg, #c9c1ff, #5b3df5)"></span>
-                <span class="vid" style="background: linear-gradient(135deg, #e8dccb, #9c7b54)"></span>
-              </div>
-            </div>
-            <div class="tile span-2 dark reveal">
-              <h3>Review emails on autopilot</h3>
-              <p>Sent after fulfillment, with a reminder and one-tap star links.</p>
-              <div class="viz timeline">
-                <div><i>📦</i>Order fulfilled</div>
-                <div><i>✉️</i>Day 7 · request sent</div>
-                <div><i>🔁</i>Day 12 · reminder</div>
-                <div><i>★</i>Review collected</div>
-              </div>
-            </div>
-            <div class="tile span-2 amber reveal">
-              <h3>Reviews you can trust</h3>
-              <p>Verified buyer badges for real orders, an automatic spam filter and your own replies.</p>
-              <div class="viz big-num">&#10003;</div>
-            </div>
-            <div class="tile span-2 reveal">
-              <h3>Questions &amp; answers</h3>
-              <p>Shoppers ask, you answer, everyone sees it on the product page.</p>
-              <div class="viz qa"><b>Does it run true to size?</b><span>Store owner: Slightly small. We suggest going one size up.</span></div>
-            </div>
-            <div class="tile span-2 reveal">
-              <h3>Stars in Google</h3>
-              <p>Review rich snippets so your ratings can show in search results.</p>
-              <div class="viz serp"><div class="u">yourstore.com › products</div><div class="t">Everyday Linen Shirt</div><span class="stars">★★★★★</span> Rating: 4.8 · 1,284 reviews</div>
-            </div>
-            <div class="tile span-3 reveal">
-              <h3>Shows up everywhere</h3>
-              <p>Star ratings on product and collection pages, a homepage carousel, an all-reviews page and a floating reviews tab on every page. Added from the theme editor, no code.</p>
-              <div class="viz langs"><span>Product widget</span><span>Star badge</span><span>Carousel</span><span>All-reviews page</span><span>Floating tab</span><span>Q&amp;A block</span></div>
-            </div>
-            <div class="tile span-3 reveal">
-              <h3>You stay in control</h3>
-              <p>Auto-publish rules, a profanity and spam filter, public replies, featured reviews and instant alerts for low ratings.</p>
-              <div class="viz">
-                <div class="toggle">Auto-publish 4★ and up <i></i></div>
-                <div class="toggle">Email me about 1–2★ reviews <i></i></div>
-              </div>
-            </div>
-            <div class="tile span-6 dark reveal" style="flex-direction: row; flex-wrap: wrap; align-items: center; gap: 24px">
-              <div style="flex: 1 1 320px">
-                <h3>Speaks your customers' language</h3>
-                <p style="margin-top: 8px">Widgets follow your store language automatically, and every heading can be changed in the theme editor.</p>
-              </div>
-              <div class="langs" style="flex: 1 1 320px">
-                <span style="background: #2a2521; color: #fff">English</span><span style="background: #2a2521; color: #fff">Français</span><span style="background: #2a2521; color: #fff">Español</span><span style="background: #2a2521; color: #fff">Deutsch</span><span style="background: #2a2521; color: #fff">Italiano</span><span style="background: #2a2521; color: #fff">Português</span><span style="background: #2a2521; color: #fff">Nederlands</span>
+                <div class="widget" style="border: 0"><div id="yours"></div></div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- IMPORT -->
-      <section class="block" id="import" style="padding-top: 20px">
-        <div class="wrap import-grid">
-          <div class="reveal">
-            <div class="sec-head" style="margin-bottom: 30px">
-              <span class="eyebrow">Import</span>
-              <h2 class="display">Launch with hundreds of reviews on day one.</h2>
-              <p>Bring reviews over from your old review app in a couple of clicks. Unlimited, on the free plan.</p>
+        <section class="sec" id="pricing" style="padding-top: 0">
+          <div class="wrap">
+            <div class="head"><h2>Start free. Stay free if you want.</h2><p>The free plan doesn't run out and doesn't cap your reviews. Pro is there when you send a lot of orders or advertise on Google.</p></div>
+            <div class="plans">
+              <div class="plan free">
+                <h3>Free</h3>
+                <p class="cost"><b>$0</b>, no card needed</p>
+                <ul>
+                  <li>Unlimited reviews with photos and videos</li>
+                  <li>30 review request emails a day, with reminders</li>
+                  <li>Every widget: reviews, star badge, carousel, all-reviews page, floating tab, trust badge</li>
+                  <li>Unlimited CSV imports</li>
+                  <li>Questions and answers</li>
+                  <li>Star ratings for Google search, 7 languages</li>
+                  <li>Shows a small "Powered by BrainBox Reviews" link</li>
+                </ul>
+                <a class="btn btn-ink" href="https://apps.shopify.com/brainbox-reviews">Install free</a>
+              </div>
+              <div class="plan pro">
+                <h3>Pro</h3>
+                <p class="cost"><b>$9</b> a month, or <b>$84</b> a year</p>
+                <ul>
+                  <li>Everything in Free</li>
+                  <li>Unlimited review request emails</li>
+                  <li>Star ratings in Google Shopping</li>
+                  <li>Your own review questions, like fit and size</li>
+                  <li>Shared reviews across grouped products</li>
+                  <li>Klaviyo, Shopify Flow and webhooks</li>
+                  <li>No BrainBox link, and priority support</li>
+                </ul>
+                <a class="btn btn-gold" href="https://apps.shopify.com/brainbox-reviews">Try Pro free for 14 days</a>
+              </div>
             </div>
-            <div class="steps">
-              <div class="step"><div><h4>Export your old reviews</h4><p>Download a CSV from Judge.me, Loox, Yotpo or Stamped and upload it here.</p></div></div>
-              <div class="step"><div><h4>Filter what you keep</h4><p>Minimum stars, photo-only, text-only, or only buyers from countries you sell to.</p></div></div>
-              <div class="step"><div><h4>Import to your product</h4><p>Photos are copied into your store. Imported reviews never get a Verified buyer badge.</p></div></div>
-            </div>
+            <p class="fine">Billed through Shopify in US dollars. Taxes may apply.</p>
           </div>
-          <div class="card popup reveal" aria-hidden="true">
-            <header><span class="brand-mark" style="width: 26px; height: 26px; font-size: 14px; border-radius: 8px">★</span>BrainBox Importer</header>
-            <div class="body">
-              <div class="found">✓ Found 1,248 reviews (412 with photos)</div>
-              <div class="field"><span>Add to</span><b>Everyday Linen Shirt</b></div>
-              <div class="field"><span>Minimum rating</span><b>4★ and up</b></div>
-              <div class="field"><span>Countries</span><b>US, GB, CA</b></div>
-              <div class="field"><span>Only with photos</span><b>Off</b></div>
-              <div class="go">Import reviews</div>
-            </div>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- COMPARE -->
-      <section class="block" id="compare" style="padding-top: 20px">
-        <div class="wrap">
-          <div class="sec-head reveal">
-            <span class="eyebrow">Compare</span>
-            <h2 class="display">Free should mean free.</h2>
-            <p>Most review apps' free plans cap your reviews or lock photo reviews, Q&amp;A and imports behind an upgrade. Ours doesn't.</p>
-          </div>
-          <div class="table-scroll reveal">
-            <table class="compare">
-              <thead><tr><th>On the free plan</th><th class="us">BrainBox Reviews</th><th>Typical review app</th></tr></thead>
-              <tbody>
-                <tr><td>Reviews</td><td class="us">Unlimited</td><td>Often capped</td></tr>
-                <tr><td>Photo &amp; video reviews</td><td class="us"><span class="yes">✓</span> Included</td><td class="no">Usually paid</td></tr>
-                <tr><td>Switch from Judge.me &amp; other apps (CSV)</td><td class="us"><span class="yes">✓</span> Unlimited</td><td>Varies</td></tr>
-                <tr><td>Q&amp;A, carousel, floating tab</td><td class="us"><span class="yes">✓</span> All included</td><td class="no">Usually paid</td></tr>
-                <tr><td>Google rich snippets</td><td class="us"><span class="yes">✓</span> Included</td><td>Varies</td></tr>
-                <tr><td>Review request emails</td><td class="us">30 / day</td><td>Limited</td></tr>
-                <tr><td>Google Shopping stars, Klaviyo, unlimited emails</td><td class="us">$9 / month</td><td>$15+ / month</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- PRICING -->
-      <section class="block" id="pricing" style="padding-top: 20px">
-        <div class="wrap">
-          <div class="sec-head reveal">
-            <span class="eyebrow">Pricing</span>
-            <h2 class="display">Generous free. Pro when you grow.</h2>
-            <p>Free has everything you need to collect and show reviews. Pro turns them into more sales: Google Shopping stars, unlimited emails and your marketing tools.</p>
-          </div>
-          <div class="plans">
-            <div class="plan reveal">
-              <h3>Free</h3>
-              <p class="sub">Collect and show reviews, forever</p>
-              <div class="price">$0</div>
-              <ul>
-                <li>Unlimited reviews, photo &amp; video reviews</li>
-                <li>30 review request emails / day</li>
-                <li>Q&amp;A, carousel, trust badge, floating tab</li>
-                <li>Unlimited CSV import: switch from Judge.me in minutes</li>
-                <li>Google rich snippets, 7 languages</li>
-                <li class="minus">"Powered by BrainBox Reviews" on widgets &amp; emails</li>
-              </ul>
-              <a class="btn btn-ghost" href="https://apps.shopify.com/brainbox-reviews">Install free</a>
-            </div>
-            <div class="plan pro reveal">
-              <span class="tag">30-day free trial</span>
-              <h3>Pro</h3>
-              <p class="sub">Turn reviews into more sales</p>
-              <div class="price">$9 <small style="color: #b9b1a6">/ month</small></div>
-              <p class="sub" style="margin-top: -6px">or $7/month billed yearly ($84)</p>
-              <ul>
-                <li>Everything in Free</li>
-                <li>Star ratings in Google Shopping</li>
-                <li>Unlimited review request emails</li>
-                <li>Custom review questions (fit, size, quality)</li>
-                <li>Product groups: share reviews across variants</li>
-                <li>Klaviyo, Shopify Flow &amp; webhooks</li>
-                <li>No BrainBox branding, priority support</li>
-              </ul>
-              <a class="btn btn-star" href="https://apps.shopify.com/brainbox-reviews">Start free trial</a>
+        <section class="sec last" id="faq" style="padding-top: 0">
+          <div class="wrap faq">
+            <h2>Good to know.</h2>
+            <div>
+              <details open><summary>Will it slow my store down?<svg aria-hidden="true"><use href="#star" /></svg></summary><p>Star ratings come from Shopify's own rating fields, with no extra requests. The reviews widget only loads when a shopper scrolls near it.</p></details>
+              <details><summary>Are imported reviews marked?<svg aria-hidden="true"><use href="#star" /></svg></summary><p>Imported reviews never get the Verified buyer badge, and you can always see where they came from in your admin. Only people who ordered from you get the badge.</p></details>
+              <details><summary>Can I edit what customers wrote?<svg aria-hidden="true"><use href="#star" /></svg></summary><p>No. You can publish, hide, feature and reply to reviews, but the words and the rating stay the customer's.</p></details>
+              <details><summary>Do I need to touch code?<svg aria-hidden="true"><use href="#star" /></svg></summary><p>No. You add every widget from the Shopify theme editor, and the setup guide opens it at the right place.</p></details>
+              <details><summary>What happens if I uninstall?<svg aria-hidden="true"><use href="#star" /></svg></summary><p>Export your reviews any time as a CSV. After you uninstall, your store's data is deleted when Shopify asks us to, 48 hours later.</p></details>
             </div>
           </div>
-          <p class="fine">Billed through Shopify in USD. Taxes may apply.</p>
-        </div>
-      </section>
+        </section>
+      </div>
 
-      <!-- FAQ -->
-      <section class="block" id="faq" style="padding-top: 20px">
-        <div class="wrap">
-          <div class="sec-head reveal"><span class="eyebrow">FAQ</span><h2 class="display">Questions, answered.</h2></div>
-          <div class="faq">
-            <details><summary>What do I get for free?</summary><p>Unlimited reviews, photo and video reviews, every widget, Q&amp;A, 30 review request emails a day and unlimited CSV imports. Free stores show a small "Powered by BrainBox Reviews" link. Pro adds Google Shopping stars, integrations, unlimited emails for $9/month, or $7/month billed yearly.</p></details>
-            <details><summary>Will it slow my store down?</summary><p>Star ratings render from Shopify's own rating fields with no extra requests, and the reviews widget only loads when a shopper scrolls to it.</p></details>
-            <details><summary>Can I move from Judge.me, Loox or Yotpo?</summary><p>Yes, free on every plan. Export a CSV from your current app and upload it. The format is detected automatically and photos are copied over.</p></details>
-            <details><summary>Are imported reviews marked?</summary><p>Imported reviews are never shown as verified buyers, and you can always see their source in your admin. Only customers who ordered from you get the verified badge.</p></details>
-            <details><summary>What happens to my reviews if I uninstall?</summary><p>Export them any time. After you uninstall, your store's data is deleted when Shopify asks us to, 48 hours later.</p></details>
-          </div>
-        </div>
-      </section>
-
-      <section class="final reveal">
-        <h2 class="display">Your next customer is reading reviews.</h2>
-        <p>Give them hundreds to read by tonight. Free to start.</p>
-        <div class="cta-row">
-          <a class="btn btn-star" href="https://apps.shopify.com/brainbox-reviews">Install BrainBox Reviews →</a>
-          <a class="btn btn-ghost" href="/support">Read the setup guide</a>
+      <section class="outro" id="outro">
+        <div class="wrap" style="width: 100%">
+          <h2>Your next order has something to say.</h2>
+          <a class="btn btn-gold" href="https://apps.shopify.com/brainbox-reviews">Install free on Shopify</a>
+          <p class="alt">Questions first? <a href="/support">Read the setup guide</a></p>
+          <footer class="foot">
+            <span class="brand" style="padding: 0; color: var(--paper)"><svg aria-hidden="true"><use href="#mark" /></svg>BrainBox Reviews</span>
+            <nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Support</a></nav>
+            <span>© 2026 BrainBox Ecom Lab</span>
+          </footer>
         </div>
       </section>
     </main>
 
-    <footer>
-      <div class="wrap">
-        <a class="brand" href="/"><span class="brand-mark">★</span>BrainBox Reviews</a>
-        <nav><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Support</a></nav>
-        <div>© 2026 BrainBox Ecom Lab</div>
-      </div>
-    </footer>
-
-    <script>
-      (function () {
-        var nav = document.getElementById("nav");
-        var onScroll = function () { nav.classList.toggle("scrolled", window.scrollY > 8); };
-        window.addEventListener("scroll", onScroll, { passive: true });
-        onScroll();
-        var els = document.querySelectorAll(".reveal");
-        if (!("IntersectionObserver" in window)) { els.forEach(function (e) { e.classList.add("in"); }); return; }
-        var io = new IntersectionObserver(function (entries) {
-          entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
-        }, { rootMargin: "0px 0px -8% 0px" });
-        els.forEach(function (e) { io.observe(e); });
-      })();
-    </script>
+    <script type="application/json" data-bb-i18n>{}</script>
+    <script src="/home.js" defer></script>
+    <script src="/scene.js" defer></script>
   </body>
 </html>
