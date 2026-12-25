@@ -388,7 +388,7 @@ a.bb-glass, button.bb-glass { cursor: pointer; }
 /* Deck of waiting reviews */
 .bb-deck { height: 540px; }
 .bb-deck__star { position: absolute; width: 300px; height: 300px; right: 2.5%; top: 74px; }
-.bb-deck__copy { position: absolute; left: 32px; top: 36px; width: 236px; }
+.bb-deck__copy { position: absolute; left: 32px; top: 36px; width: min(236px, calc(50% - 240px)); }
 .bb-deck__copy h2 { font-size: 32px; margin-bottom: 12px; }
 .bb-keys { display: grid; gap: 8px; margin: 26px 0 0; }
 .bb-keys div { display: flex; align-items: center; gap: 10px; font-size: 13px; color: rgba(255, 255, 255, 0.8); }
@@ -504,8 +504,8 @@ a.bb-glass, button.bb-glass { cursor: pointer; }
   .bb-hero__stats { gap: 10px; }
   .bb-deck__star { width: 230px; height: 230px; right: -5%; top: 40px; }
   .bb-deck__copy { width: 190px; left: 24px; }
-  .bb-deck__pile { margin-left: -130px; }
-  .bb-deck__acts { margin-left: 38px; }
+  .bb-deck__pile { margin-left: max(-130px, calc(230px - 50%)); }
+  .bb-deck__acts { margin-left: max(38px, calc(398px - 50%)); }
 }
 @media (max-width: 640px) {
   .bb-stage { border-radius: 14px; }
