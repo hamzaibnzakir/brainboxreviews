@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { Link, useLoaderData } from "react-router";
+import { Link, useFetcher, useLoaderData, useRevalidator, useSubmit } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
@@ -12,6 +12,8 @@ import { emailConfigured } from "../lib/email.server";
 import { recentProductHandles } from "../lib/products.server";
 import { timeAgo } from "../components/Stars";
 import { Avatar, Card, Empty, Icon, StarIcon, Stars, Tile, useMounted, type IconName } from "../components/brand";
+import { Stage, type StageControls, type StageReview } from "../components/Stage";
+import { reviewGoal } from "../lib/goal";
 import { SetupChecklist, type SetupStep } from "../components/SetupChecklist";
 import { useThemeStatus } from "../components/useThemeStatus";
 
@@ -40,7 +42,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       db.question.count({ where: { shop, answer: null, status: { not: "rejected" } } }),
       db.review.count({ where: { shop, media: { some: {} } } }),
       db.review.count({ where: { shop, createdAt: { gte: monthStart } } }),
-      db.review.findMany({ where: { shop }, orderBy: { createdAt: "desc" }, take: 5 }),
+      // Eight, because eight different reviews are printed on the cards of the 3D star.
+      db.review.findMany({
+        where: { shop, status: { not: "rejected" } },
+        orderBy: { createdAt: "desc" },
+        take: 8,
+        include: { media: { where: { url: { not: "" } }, orderBy: { position: "asc" }, take: 1 } },
+      }),
       db.reviewRequest.count({ where: { shop, sentAt: { not: null } } }),
       db.reviewRequest.count({ where: { shop, status: "completed", sentAt: { not: null } } }),
       db.review.findMany({ where: { shop, createdAt: { gte: since } }, select: { createdAt: true }, take: 20_000 }),
@@ -79,6 +87,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       author: r.authorName,
       product: r.productTitle,
       status: r.status,
+      photo: r.media[0] ? (r.media[0].thumbnailUrl ?? (r.media[0].type === "image" ? r.media[0].url : null)) : null,
       createdAt: r.createdAt.toISOString(),
     })),
     requestsSent,
@@ -101,20 +110,6 @@ const STATUS: Record<string, [string, string]> = {
   pending: ["pending", "Pending"],
   rejected: ["rejected", "Hidden"],
 };
-
-function Metric({ label, value, unit, hint, children }: { label: string; value: string; unit?: string; hint?: ReactNode; children?: ReactNode }) {
-  return (
-    <div className="bb-metric">
-      <span className="bb-metric__label">{label}</span>
-      <span className="bb-metric__value">
-        {value}
-        {unit && <small>{unit}</small>}
-      </span>
-      {hint && <span className="bb-metric__hint">{hint}</span>}
-      {children}
-    </div>
-  );
-}
 
 function Attention({ to, icon, tone, title, sub, count }: { to: string; icon: IconName; tone: "warn" | "info" | "grey"; title: string; sub: string; count?: number }) {
   return (
@@ -143,6 +138,8 @@ export default function Dashboard() {
   const checking = theme.loading;
   const peak = Math.max(1, ...d.daily);
   const emailsFull = !pro && d.emailsUsed >= FREE_DAILY_EMAILS;
+  const goal = reviewGoal(d.summary.count);
+  const isNew = d.totalReviews === 0;
 
   const steps: SetupStep[] = [
     { id: "product", title: "Add your first product", desc: "The review blocks live on product pages, so your store needs at least one product.", href: d.links.addProduct, cta: "Add product", done: d.hasProducts },
@@ -157,9 +154,46 @@ export default function Dashboard() {
   const visible = d.hasProducts ? steps : steps.filter((s) => ["product", "reviews"].includes(s.id));
   const photoShare = d.totalReviews ? Math.round((d.withPhotos / d.totalReviews) * 100) : 0;
 
+  const stage = useRef<StageControls | null>(null);
+  const submit = useSubmit();
+  const [picked, setPicked] = useState<StageReview | null>(null);
+  const open = picked ? d.recent.find((r) => r.id === picked.id) : undefined;
+  const onPick = useCallback((r: StageReview | null) => setPicked(r), []);
+  const nextStep = visible.find((s) => !s.done && !s.checking);
+  const doneSteps = visible.filter((s) => s.done).length;
+  const level = isNew ? (doneSteps / visible.length) * 0.6 : goal.level;
+
+  // While Home is open, look for new reviews every 45 seconds and fly them into the star.
+  const pulse = useFetcher<{ total: number }>();
+  const revalidator = useRevalidator();
+  const seen = useRef(d.totalReviews);
+  const ask = useRef(() => {});
+  useEffect(() => {
+    ask.current = () => {
+      if (pulse.state === "idle" && document.visibilityState === "visible") void pulse.load("/app/pulse");
+    };
+  }, [pulse]);
+  useEffect(() => {
+    const look = () => ask.current();
+    const t = setInterval(look, 45_000);
+    window.addEventListener("focus", look);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("focus", look);
+    };
+  }, []);
+  const total = pulse.data?.total;
+  useEffect(() => {
+    if (total !== undefined && total > seen.current) {
+      stage.current?.addReview();
+      void revalidator.revalidate();
+    }
+    seen.current = Math.max(seen.current, total ?? 0, d.totalReviews);
+  }, [total, d.totalReviews, revalidator]);
+
   return (
     <s-page heading="Home" inlineSize="large">
-      <s-button slot="primary-action" href="/app/reviews">
+      <s-button slot="primary-action" variant="primary" href="/app/reviews">
         View reviews
       </s-button>
       <s-button slot="secondary-actions" href="/app/import">
@@ -167,22 +201,94 @@ export default function Dashboard() {
       </s-button>
 
       <div className="bb-page">
-        <section className="bb-card bb-card--flush bb-fade">
-          <div className="bb-metrics">
-            <Metric label="Reviews · last 30 days" value={String(d.last30)} hint={`${d.summary.count} published in total`}>
-              <div className="bb-spark" aria-hidden="true">
-                {d.daily.map((n, i) => (
-                  <i key={i} style={{ height: mounted ? `${Math.max(8, (n / peak) * 100)}%` : "8%" }} />
-                ))}
-              </div>
-            </Metric>
-            <Metric label="Average rating" value={d.summary.count ? d.summary.average.toFixed(1) : "–"} unit={d.summary.count ? "/ 5" : undefined}>
-              <Stars rating={d.summary.average || 0} />
-            </Metric>
-            <Metric label="Photo & video reviews" value={String(d.withPhotos)} hint={d.totalReviews ? `${photoShare}% of all reviews` : "None yet"} />
-            <Metric label="Email to review rate" value={`${d.conversion}%`} hint={`${d.requestsSent.toLocaleString()} request emails sent`} />
+        <Stage scene="star" className={`bb-hero${open ? " is-picked" : ""}`} reviews={d.recent} level={level} onPick={onPick} handle={stage} label="Your reviews at a glance">
+          <div className="bb-hero__star" data-anchor="0" />
+          <div className="bb-hero__focus" data-focus />
+
+          <div className="bb-hero__copy" data-quiet="">
+            {isNew ? (
+              <>
+                <h2>Light your first star</h2>
+                <p>Every setup step fills it a little. Reviews do the rest.</p>
+              </>
+            ) : (
+              <>
+                <div className="bb-hero__num">{d.summary.count ? d.summary.average.toFixed(1) : "–"}</div>
+                <Stars rating={d.summary.average || 0} size="lg" />
+                <p data-quiet="">
+                  {d.summary.count.toLocaleString()} published review{d.summary.count === 1 ? "" : "s"}. {goal.left.toLocaleString()} more to fill the star.
+                </p>
+              </>
+            )}
           </div>
-        </section>
+
+          {isNew ? (
+            <div className="bb-glass bb-hero__next" data-glass="20">
+              <span className="bb-glass__label">
+                {doneSteps} of {visible.length} steps done
+              </span>
+              <b>{nextStep ? nextStep.title : checking ? "Checking your theme" : "You're ready for reviews"}</b>
+              {nextStep && (
+                <a className="bb-round bb-round--go" href={nextStep.href} target={nextStep.href.startsWith("/app") ? undefined : "_blank"} rel="noreferrer">
+                  {nextStep.cta} <Icon name="arrow" size={16} />
+                </a>
+              )}
+            </div>
+          ) : (
+            <div className="bb-hero__stats">
+              <div className="bb-glass" data-glass="18">
+                <span className="bb-glass__label">Last 30 days</span>
+                <b className="bb-num">{d.last30}</b>
+                <div className="bb-spark" aria-hidden="true">
+                  {d.daily.map((n, i) => (
+                    <i key={i} style={{ height: mounted ? `${Math.max(8, (n / peak) * 100)}%` : "8%" }} />
+                  ))}
+                </div>
+              </div>
+              <div className="bb-glass" data-glass="18">
+                <span className="bb-glass__label">With photos or video</span>
+                <b className="bb-num">{d.withPhotos}</b>
+                <span className="bb-glass__hint">{d.totalReviews ? `${photoShare}% of all reviews` : "None yet"}</span>
+              </div>
+              <Link to="/app/requests" className="bb-glass" data-glass="18">
+                <span className="bb-glass__label">Emails that became reviews</span>
+                <b className="bb-num">{d.conversion}%</b>
+                <span className="bb-glass__hint">{d.requestsSent.toLocaleString()} sent so far</span>
+              </Link>
+            </div>
+          )}
+
+          {open && (
+            <div className="bb-glass bb-hero__detail" data-glass="20" role="dialog" aria-label={`Review by ${open.author}`}>
+              <button type="button" className="bb-hero__close" aria-label="Close" onClick={() => stage.current?.closeCard()}>
+                <Icon name="x" size={16} />
+              </button>
+              <b>{open.author}</b>
+              <span className="bb-glass__hint">
+                {open.product}, {timeAgo(open.createdAt)}
+              </span>
+              <p>{open.body || open.title}</p>
+              <div>
+                <Link to={`/app/reviews/${open.id}`} className="bb-round bb-round--go">
+                  Open review
+                </Link>
+                {open.status === "pending" && (
+                  <button
+                    type="button"
+                    className="bb-round bb-round--line"
+                    onClick={() => {
+                      void submit({ intent: "published", ids: open.id }, { method: "post", action: "/app/reviews", navigate: false, fetcherKey: `publish-${open.id}` });
+                      stage.current?.closeCard();
+                      stage.current?.burst();
+                    }}
+                  >
+                    Publish
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </Stage>
 
         <div className="bb-layout">
           <div className="bb-col">
@@ -238,9 +344,9 @@ export default function Dashboard() {
                 </Empty>
               ) : (
                 <div className="bb-rows">
-                  {d.recent.map((r) => (
+                  {d.recent.slice(0, 5).map((r) => (
                     <Link key={r.id} to={`/app/reviews/${r.id}`} className="bb-review">
-                      <Avatar name={r.author} />
+                      {r.photo ? <img className="bb-review__photo" src={r.photo} alt="" loading="lazy" /> : <Avatar name={r.author} />}
                       <div style={{ minWidth: 0 }}>
                         <div className="bb-review__top">
                           <span className="bb-review__name">{r.author}</span>
@@ -262,14 +368,7 @@ export default function Dashboard() {
           </div>
 
           <div className="bb-col">
-            <Card title="Rating breakdown" className="bb-fade">
-              <div className="bb-score">
-                <span className="bb-score__num">{d.summary.count ? d.summary.average.toFixed(1) : "–"}</span>
-                <div>
-                  <Stars rating={d.summary.average || 0} size="lg" />
-                  <div className="bb-score__meta">{d.summary.count ? `${d.summary.count.toLocaleString()} published reviews` : "Fills in as reviews arrive"}</div>
-                </div>
-              </div>
+            <Card title="Ratings" sub={d.summary.count ? undefined : "Fills in as reviews arrive"} className="bb-fade">
               <div className="bb-bars">
                 {[5, 4, 3, 2, 1].map((n) => {
                   const count = d.summary.distribution[n] ?? 0;

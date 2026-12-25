@@ -18,6 +18,7 @@ import {
 } from "../lib/plans";
 
 import { Icon } from "../components/brand";
+import { Stage } from "../components/Stage";
 
 const ANNUAL_SAVING = Math.round((1 - PRO_ANNUAL_PRICE / (PRO_PRICE * 12)) * 100);
 
@@ -86,7 +87,7 @@ export default function PlansPage() {
           </s-banner>
         )}
 
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+        <div className="bb-planhead">
           <div>
             <h2 className="bb-card__title" style={{ fontSize: 16 }}>
               {pro ? "You're on Pro" : "Free forever, Pro when you grow"}
@@ -146,7 +147,8 @@ export default function PlansPage() {
             )}
           </section>
 
-          <section className="bb-upgrade bb-plan bb-plan--pro bb-fade">
+          <Stage scene="star" className="bb-plan bb-plan--pro" level={1}>
+            <div className="bb-plan__star" data-anchor="0" />
             <div className="bb-plan__name">
               <span>
                 {paid.label} <span className="bb-pro" style={{ marginLeft: 6 }}>{PRO_TRIAL_DAYS} DAYS FREE</span>
@@ -168,7 +170,7 @@ export default function PlansPage() {
                     : `Or $${PRO_ANNUAL_MONTHLY}/month billed yearly.`}
               </div>
             </div>
-            <ul>
+            <ul data-quiet="">
               {paidFeatures.map((f) => (
                 <li key={f}>
                   <Icon name="check" />
@@ -207,7 +209,7 @@ export default function PlansPage() {
                 </button>
               </Form>
             )}
-          </section>
+          </Stage>
         </div>
 
         <div className="bb-trustrow">

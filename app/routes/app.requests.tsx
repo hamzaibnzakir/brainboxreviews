@@ -20,6 +20,7 @@ import { FREE_DAILY_EMAILS, isPro } from "../lib/plans";
 import { emailConfigured } from "../lib/email.server";
 import { RequestBadge, formatDate, withParams } from "../components/ui";
 import { Empty } from "../components/brand";
+import { Stage } from "../components/Stage";
 
 const PER_PAGE = 25;
 
@@ -31,7 +32,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
   const where = { shop, ...(status ? { status } : {}) };
 
-  const [total, rows, grouped, settings] = await Promise.all([
+  const [total, rows, grouped, settings, printed] = await Promise.all([
     db.reviewRequest.count({ where }),
     db.reviewRequest.findMany({
       where,
@@ -45,6 +46,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       _count: { _all: true },
     }),
     getSettings(shop),
+    db.review.findMany({ where: { shop, status: "published" }, orderBy: { createdAt: "desc" }, take: 8 }),
   ]);
   const counts = Object.fromEntries(
     grouped.map((g) => [g.status, g._count._all]),
@@ -68,6 +70,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         settings.emailMonthKey === dayKey() ? settings.emailsSentThisMonth : 0,
       limit: isPro(settings.plan) ? null : FREE_DAILY_EMAILS,
     },
+    delayDays: settings.requestDelayDays,
+    printed: printed.map((r) => ({ id: r.id, rating: r.rating, title: r.title, body: r.body.slice(0, 160), author: r.authorName })),
     enabled: settings.requestsEnabled,
     emailReady: emailConfigured(),
     requests: rows.map((r) => ({
@@ -135,7 +139,7 @@ export default function RequestsPage() {
 
   return (
     <s-page heading="Review requests" inlineSize="large">
-      <s-button slot="primary-action" href="/app/settings#emails">
+      <s-button slot="primary-action" variant="primary" href="/app/settings#emails">
         Email settings
       </s-button>
       {!d.enabled && (
@@ -165,56 +169,43 @@ export default function RequestsPage() {
       )}
 
       <div className="bb-page">
-        <section className="bb-card bb-card--flush">
-          <div className="bb-metrics">
-            <div className="bb-metric">
-              <span className="bb-metric__label">Scheduled</span>
-              <span className="bb-metric__value">
-                {d.stats.scheduled.toLocaleString()}
+        <Stage
+          scene="flow"
+          className="bb-flow"
+          reviews={d.printed}
+          level={d.stats.sent ? Math.max(0.06, d.stats.rate / 100) : 0}
+          flow={d.enabled ? Math.min(1, 0.3 + (d.stats.scheduled + d.stats.sent) / 150) : 0}
+          label="How orders become reviews"
+        >
+          <div className="bb-flow__step">
+            <div className="bb-flow__object" data-anchor="0" />
+            <button type="button" className="bb-glass" data-glass="18" onClick={() => go({ status: "scheduled", page: null })}>
+              <span className="bb-glass__label">Shipped, email waiting</span>
+              <b className="bb-num">{d.stats.scheduled.toLocaleString()}</b>
+              <span className="bb-glass__hint">
+                Email goes out {d.delayDays} day{d.delayDays === 1 ? "" : "s"} after
               </span>
-              <span className="bb-metric__hint">
-                Waiting for their send date
-              </span>
-            </div>
-            <div className="bb-metric">
-              <span className="bb-metric__label">Sent</span>
-              <span className="bb-metric__value">
-                {d.stats.sent.toLocaleString()}
-              </span>
-              <span className="bb-metric__hint">
-                {d.stats.reviewed.toLocaleString()} turned into reviews
-              </span>
-            </div>
-            <div className="bb-metric">
-              <span className="bb-metric__label">Email to review rate</span>
-              <span className="bb-metric__value">{d.stats.rate}%</span>
-              <span className="bb-metric__hint">
-                Reviews received per email sent
-              </span>
-            </div>
-            <div className="bb-metric">
-              <span className="bb-metric__label">Emails today</span>
-              <span className="bb-metric__value">
-                {d.usage.used}
-                <small>
-                  {d.usage.limit === null ? "unlimited" : `of ${d.usage.limit}`}
-                </small>
-              </span>
-              {d.usage.limit !== null && (
-                <div
-                  className={`bb-meter${d.usage.used >= d.usage.limit ? " bb-meter--full" : ""}`}
-                  style={{ marginTop: 8 }}
-                >
-                  <i
-                    style={{
-                      width: `${Math.min(100, (d.usage.used / d.usage.limit) * 100)}%`,
-                    }}
-                  />
-                </div>
-              )}
-            </div>
+            </button>
           </div>
-        </section>
+          <div className="bb-flow__step">
+            <div className="bb-flow__object" data-anchor="1" />
+            <button type="button" className="bb-glass" data-glass="18" onClick={() => go({ status: "sent", page: null })}>
+              <span className="bb-glass__label">Emails sent</span>
+              <b className="bb-num">{d.stats.sent.toLocaleString()}</b>
+              <span className="bb-glass__hint">
+                {d.usage.limit === null ? `${d.usage.used} today, no limit` : `${d.usage.used} of ${d.usage.limit} used today`}
+              </span>
+            </button>
+          </div>
+          <div className="bb-flow__step">
+            <div className="bb-flow__object" data-anchor="2" />
+            <button type="button" className="bb-glass" data-glass="18" onClick={() => go({ status: "completed", page: null })}>
+              <span className="bb-glass__label">Became reviews</span>
+              <b className="bb-num">{d.stats.reviewed.toLocaleString()}</b>
+              <span className="bb-glass__hint">{d.stats.sent ? `${d.stats.rate}% of emails, and that fills the star` : "Your first one lights the star"}</span>
+            </button>
+          </div>
+        </Stage>
 
         <s-section padding="none">
           <div className="bb-tabs" role="tablist">

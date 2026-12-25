@@ -36,3 +36,7 @@ pnpm-lock.yaml
 
 .eslintcache
 /chrome-web-store.zip
+
+# Admin preview harness output
+/.preview/dist
+/.preview/out

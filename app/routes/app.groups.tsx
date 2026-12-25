@@ -151,7 +151,7 @@ export default function GroupsPage() {
   return (
     <s-page heading="Product groups" inlineSize="large">
       {d.pro && !draft && (
-        <s-button slot="primary-action" onClick={() => setDraft({ id: "", name: "", products: [] })}>
+        <s-button slot="primary-action" variant="primary" onClick={() => setDraft({ id: "", name: "", products: [] })}>
           Create group
         </s-button>
       )}

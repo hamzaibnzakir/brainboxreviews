@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { DragEvent } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Form, useActionData, useLoaderData, useNavigation, useRevalidator } from "react-router";
 import { useAppBridge } from "@shopify/app-bridge-react";
@@ -12,10 +13,13 @@ import {
   resolveProducts,
 } from "../models/imports.server";
 import { getSettings } from "../models/shop.server";
-import { detectSource, type ImportFilters } from "../lib/importers/types";
+import { applyFilters, detectSource, type ImportFilters } from "../lib/importers/types";
+import { parseReviewsCsv, type CsvParseResult } from "../lib/importers/csv-formats";
+import { Stage, type StageControls } from "../components/Stage";
+import { useTilt } from "../components/useTilt";
 import { numericId } from "../models/reviews.server";
 import { formatDate } from "../components/ui";
-import { Card, Empty, Icon, Tile, type IconName } from "../components/brand";
+import { Card, Empty, Icon, Stars, Tile, type IconName } from "../components/brand";
 import { FREE_IMPORT_LIMIT, MARKETPLACE_IMPORTS_ENABLED, PRO_IMPORT_LIMIT, isPro } from "../lib/plans";
 import { CSV_COLUMN_GUIDE } from "../lib/importers/csv-sample";
 
@@ -156,7 +160,7 @@ type PickedProduct = { id: string; title: string; handle: string };
 const JOB_LABEL: Record<string, string> = { csv: "CSV file", extension: "Chrome extension", aliexpress: "AliExpress", amazon: "Amazon", temu: "Temu", other: "Store link" };
 type Method = "csv" | "link" | "bulk" | "extension";
 
-function FilterFields({ csv = false }: { csv?: boolean }) {
+function FilterFields() {
   return (
     <s-stack direction="block" gap="base">
       <s-grid gridTemplateColumns="repeat(auto-fit, minmax(180px, 1fr))" gap="base">
@@ -166,23 +170,230 @@ function FilterFields({ csv = false }: { csv?: boolean }) {
           <s-option value="4">4 stars and up</s-option>
           <s-option value="5">5 stars only</s-option>
         </s-select>
-        {!csv && <s-number-field label="Maximum reviews" name="maxReviews" defaultValue="200" min={1} max={2000} />}
-        {!csv && (
-          <s-text-field
-            label="Only these countries (optional)"
-            name="countries"
-            placeholder="US, GB, CA"
-            details="Two-letter country codes"
-          />
-        )}
+        <s-number-field label="Maximum reviews" name="maxReviews" defaultValue="200" min={1} max={2000} />
+        <s-text-field label="Only these countries (optional)" name="countries" placeholder="US, GB, CA" details="Two-letter country codes" />
       </s-grid>
       <s-stack direction="inline" gap="large">
         <s-checkbox name="mediaOnly" label="Only reviews with photos or videos" />
         <s-checkbox name="withTextOnly" label="Skip reviews with no text" defaultChecked />
         <s-checkbox name="publish" label="Publish right away" defaultChecked />
-        {csv && <s-checkbox name="skipUnpublished" label="Skip reviews hidden in the old app" defaultChecked />}
       </s-stack>
     </s-stack>
+  );
+}
+
+/**
+ * The CSV importer. The chosen file is read in the browser first, with the same rules the
+ * server uses, so the merchant sees their own reviews before anything is imported.
+ */
+function CsvImport({ busy, done, exporting, onSample }: { busy: boolean; done: boolean; exporting: boolean; onSample: () => void }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [parsed, setParsed] = useState<CsvParseResult | null>(null);
+  const [problem, setProblem] = useState("");
+  const [over, setOver] = useState(false);
+  const [filters, setFilters] = useState({ minRating: 1, mediaOnly: false, withTextOnly: true });
+  const input = useRef<HTMLInputElement>(null);
+  const stage = useRef<StageControls | null>(null);
+  const tilt = useTilt<HTMLDivElement>();
+  const depth = useRef(0);
+
+  const read = async (f: File | undefined) => {
+    setParsed(null);
+    setProblem("");
+    setFile(f ?? null);
+    if (!f) return;
+    if (f.size > MAX_CSV_BYTES) return setProblem("This file is over 25 MB. Split it into smaller files.");
+    const result = parseReviewsCsv(await f.text(), { skipUnpublished: true });
+    if (!result.rows.length) return setProblem(result.errors[0] ?? "No reviews found in this file.");
+    setParsed(result);
+  };
+  const drop = (e: DragEvent) => {
+    e.preventDefault();
+    depth.current = 0;
+    setOver(false);
+    const f = e.dataTransfer.files[0];
+    if (!f || !input.current) return;
+    const list = new DataTransfer();
+    list.items.add(f);
+    input.current.files = list.files;
+    void read(f);
+  };
+
+  const keep = useMemo(() => (parsed ? applyFilters(parsed.rows, filters) : []), [parsed, filters]);
+  const printed = useMemo(
+    () => keep.slice(0, 8).map((r, i) => ({ id: String(r.externalId ?? i), rating: r.rating, title: r.title ?? "", body: r.body.slice(0, 160), author: r.authorName ?? "Anonymous" })),
+    [keep],
+  );
+  const photos = keep.filter((r) => r.media?.length).length;
+  const average = keep.length ? keep.reduce((t, r) => t + r.rating, 0) / keep.length : 0;
+
+  useEffect(() => {
+    if (done) stage.current?.burst();
+  }, [done]);
+
+  return (
+    <Form method="post" encType="multipart/form-data">
+      <input type="hidden" name="intent" value="csv" />
+      <Stage
+        scene="vortex"
+        className={`bb-import${over ? " is-over" : ""}${parsed ? " is-read" : ""}`}
+        reviews={printed}
+        level={parsed ? keep.length / parsed.rows.length : 1}
+        gather={Boolean(parsed)}
+        spin={over || busy}
+        handle={stage}
+        label="Import a CSV file"
+      >
+        <div
+          className="bb-import__catch"
+          onDragEnter={() => {
+            depth.current++;
+            setOver(true);
+          }}
+          onDragLeave={() => {
+            if (--depth.current <= 0) setOver(false);
+          }}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={drop}
+        >
+          <div className="bb-import__object" data-anchor="0" />
+          <div className="bb-import__copy" data-quiet="">
+            {parsed ? (
+              <>
+                <h2>
+                  <span className="bb-num">{keep.length.toLocaleString()}</span> review{keep.length === 1 ? "" : "s"} ready
+                </h2>
+                <p>
+                  {parsed.format === "Generic" ? "Read" : `Read as a ${parsed.format} export`} from {file?.name}.
+                  {parsed.skipped ? ` ${parsed.skipped.toLocaleString()} row${parsed.skipped === 1 ? "" : "s"} had no rating, text or product.` : ""}
+                  {parsed.hiddenInSource ? ` ${parsed.hiddenInSource.toLocaleString()} hidden in your old app.` : ""}
+                </p>
+              </>
+            ) : (
+              <>
+                <h2>{over ? "Let go" : "Drop your old reviews in"}</h2>
+                <p>{problem || "Exports from Judge.me, Loox, Yotpo, Stamped, Ali Reviews, Opinew and Shopify Product Reviews work as they are. Free and unlimited."}</p>
+              </>
+            )}
+            <div className="bb-import__acts">
+              {parsed && (
+                <button type="submit" className="bb-round bb-round--go" disabled={busy || !keep.length}>
+                  {busy ? "Importing…" : `Import ${keep.length.toLocaleString()} review${keep.length === 1 ? "" : "s"}`}
+                </button>
+              )}
+              <label className={`bb-round ${parsed ? "bb-glass" : "bb-round--go"}`} data-glass={parsed ? "28" : undefined}>
+                <Icon name="upload" size={18} /> {parsed ? "Another file" : "Choose a CSV file"}
+                <input ref={input} type="file" name="file" accept=".csv,text/csv" onChange={(e) => void read(e.currentTarget.files?.[0])} />
+              </label>
+              {!parsed && (
+                <button type="button" className="bb-glass bb-round" data-glass="28" disabled={exporting} onClick={onSample}>
+                  Sample CSV
+                </button>
+              )}
+            </div>
+          </div>
+          {parsed && (
+            <div className="bb-import__stats">
+              <div className="bb-glass" data-glass="16">
+                <span className="bb-glass__label">Average rating</span>
+                <b className="bb-num">{average.toFixed(1)}</b>
+              </div>
+              <div className="bb-glass" data-glass="16">
+                <span className="bb-glass__label">With photos</span>
+                <b className="bb-num">{photos.toLocaleString()}</b>
+              </div>
+            </div>
+          )}
+        </div>
+      </Stage>
+
+      <div className="bb-layout" style={{ marginTop: 16 }}>
+        <div className="bb-col">
+          {keep.length > 0 && (
+            <Card title="How they'll look" sub="Your own reviews, as shoppers will see them.">
+              <div className="bb-peek" ref={tilt}>
+                {keep.slice(0, 3).map((r, i) => (
+                  <article key={i} data-tilt="">
+                    <Stars rating={r.rating} />
+                    {r.title && <b>{r.title}</b>}
+                    <p>{r.body}</p>
+                    <span>{r.authorName}</span>
+                  </article>
+                ))}
+              </div>
+            </Card>
+          )}
+          <Card title="What to import">
+            <s-stack direction="block" gap="base">
+              <s-select label="Minimum rating" name="minRating" value={String(filters.minRating)} onChange={(e) => { const v = Number(e.currentTarget.value) || 1; setFilters((f) => ({ ...f, minRating: v })); }}>
+                <s-option value="1">All ratings</s-option>
+                <s-option value="3">3 stars and up</s-option>
+                <s-option value="4">4 stars and up</s-option>
+                <s-option value="5">5 stars only</s-option>
+              </s-select>
+              <s-checkbox name="mediaOnly" label="Only reviews with photos or videos" onChange={(e) => { const v = e.currentTarget.checked; setFilters((f) => ({ ...f, mediaOnly: v })); }} />
+              <s-checkbox name="withTextOnly" label="Skip reviews with no text" defaultChecked onChange={(e) => { const v = e.currentTarget.checked; setFilters((f) => ({ ...f, withTextOnly: v })); }} />
+              <s-checkbox name="publish" label="Publish right away" defaultChecked />
+              <s-checkbox name="skipUnpublished" label="Skip reviews hidden in the old app" defaultChecked />
+              <details className="bb-details">
+                <summary>Column guide for your own CSV</summary>
+                <div className="bb-table-wrap">
+                  <table className="bb-table">
+                    <thead>
+                      <tr>
+                        <th>Column</th>
+                        <th>Required</th>
+                        <th>Example</th>
+                        <th>Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {CSV_COLUMN_GUIDE.map((c) => (
+                        <tr key={c.column}>
+                          <td>
+                            <code>{c.column}</code>
+                          </td>
+                          <td>{c.required}</td>
+                          <td>{c.example}</td>
+                          <td>{c.notes}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </s-stack>
+          </Card>
+        </div>
+
+        <Card title="Switching from Judge.me?" sub="About 5 minutes. Ratings, text, photos, dates and replies all come with you.">
+          <ol className="bb-steps">
+            <li>
+              <span>
+                <b>Export from Judge.me.</b> In Judge.me open Reviews and use Export to download a CSV.
+              </span>
+            </li>
+            <li>
+              <span>
+                <b>Upload it here.</b> Reviews you already have are skipped, so importing twice is safe.
+              </span>
+            </li>
+            <li>
+              <span>
+                <b>Add BrainBox to your theme</b> where the Judge.me blocks were, and turn on the app embed.
+              </span>
+            </li>
+            <li>
+              <span>
+                <b>Remove Judge.me.</b> Your Google stars keep working: BrainBox writes Shopify&apos;s standard rating fields.
+              </span>
+            </li>
+          </ol>
+          <hr className="bb-divider" />
+          <p className="bb-note">Loox, Yotpo, Stamped, Ali Reviews, Opinew and Shopify Product Reviews exports work the same way.</p>
+        </Card>
+      </div>
+    </Form>
   );
 }
 
@@ -194,7 +405,6 @@ export default function ImportPage() {
   const revalidator = useRevalidator();
   const [product, setProduct] = useState<PickedProduct | null>(null);
   const [exporting, setExporting] = useState(false);
-  const [csvName, setCsvName] = useState("");
   const [method, setMethod] = useState<Method>("csv");
   const busy = nav.state !== "idle";
   const running = d.jobs.some((j) => j.status === "queued" || j.status === "running");
@@ -260,7 +470,7 @@ export default function ImportPage() {
         Export questions
       </s-button>
       <div className="bb-page">
-        <Card title="Import reviews" sub="Imported reviews keep their dates and photos, and are never marked as verified buyers.">
+        {methods.length > 1 && (<Card title="Import reviews" sub="Imported reviews keep their dates and photos, and are never marked as verified buyers.">
           <div className="bb-tiles" role="group" aria-label="Import method">
             {methods.map((m) => (
               <button key={m.key} type="button" className="bb-choice" aria-pressed={method === m.key} onClick={() => setMethod(m.key)}>
@@ -272,7 +482,7 @@ export default function ImportPage() {
               </button>
             ))}
           </div>
-        </Card>
+        </Card>)}
 
         {result && "problems" in result && result.problems && result.problems.length > 0 && (
           <s-banner tone="warning" heading="Some rows or links were skipped">
@@ -285,89 +495,14 @@ export default function ImportPage() {
         )}
 
         {method === "csv" && (
-          <div className="bb-layout bb-fade">
-            <Card
-              title="Upload a CSV file"
-              sub="Unlimited and free on every plan. Columns from other review apps are recognised automatically."
-              action={
-                <s-button icon="download" disabled={exporting} onClick={() => download("/app/export?type=sample", "brainbox-reviews-sample.csv")}>
-                  Sample CSV
-                </s-button>
-              }
-            >
-              <Form method="post" encType="multipart/form-data">
-                <input type="hidden" name="intent" value="csv" />
-                <s-stack direction="block" gap="base">
-                  <label className="bb-drop">
-                    <Icon name="upload" />
-                    <span className="bb-drop__title">{csvName || "Choose a CSV file or drop it here"}</span>
-                    <span className="bb-drop__hint">{csvName ? "Ready to import" : ".csv up to 25 MB"}</span>
-                    <input type="file" name="file" accept=".csv,text/csv" required onChange={(e) => setCsvName(e.currentTarget.files?.[0]?.name ?? "")} />
-                  </label>
-                  <FilterFields csv />
-                  <div>
-                    <s-button type="submit" variant="primary" disabled={busy}>
-                      {busy && nav.formData?.get("intent") === "csv" ? "Importing…" : "Import reviews"}
-                    </s-button>
-                  </div>
-                  <details className="bb-details">
-                    <summary>Column guide for your own CSV</summary>
-                    <div className="bb-table-wrap">
-                      <table className="bb-table">
-                        <thead>
-                          <tr>
-                            <th>Column</th>
-                            <th>Required</th>
-                            <th>Example</th>
-                            <th>Notes</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {CSV_COLUMN_GUIDE.map((c) => (
-                            <tr key={c.column}>
-                              <td>
-                                <code>{c.column}</code>
-                              </td>
-                              <td>{c.required}</td>
-                              <td>{c.example}</td>
-                              <td>{c.notes}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </details>
-                </s-stack>
-              </Form>
-            </Card>
-
-            <Card title="Switching from Judge.me?" sub="About 5 minutes. Ratings, text, photos, dates and replies all come with you.">
-              <ol className="bb-steps">
-                <li>
-                  <span>
-                    <b>Export from Judge.me.</b> In Judge.me open Reviews and use Export to download a CSV.
-                  </span>
-                </li>
-                <li>
-                  <span>
-                    <b>Upload it here.</b> Reviews you already have are skipped, so importing twice is safe.
-                  </span>
-                </li>
-                <li>
-                  <span>
-                    <b>Add BrainBox to your theme</b> where the Judge.me blocks were, and turn on the app embed.
-                  </span>
-                </li>
-                <li>
-                  <span>
-                    <b>Remove Judge.me.</b> Your Google stars keep working: BrainBox writes Shopify&apos;s standard rating fields.
-                  </span>
-                </li>
-              </ol>
-              <hr className="bb-divider" />
-              <p className="bb-note">Loox, Yotpo, Stamped, Ali Reviews, Opinew and Shopify Product Reviews exports work the same way.</p>
-            </Card>
-          </div>
+          <CsvImport
+            // A finished import starts over with an empty drop zone.
+            key={result?.ok ? d.jobs[0]?.id : "csv"}
+            busy={busy && nav.formData?.get("intent") === "csv"}
+            done={Boolean(result?.ok)}
+            exporting={exporting}
+            onSample={() => void download("/app/export?type=sample", "brainbox-reviews-sample.csv")}
+          />
         )}
 
         {method === "link" && (
