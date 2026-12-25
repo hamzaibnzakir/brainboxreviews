@@ -8,4 +8,6 @@ swapped for inert stand-ins (`vite.config.mjs`), so no Shopify session or databa
     python3 .preview/act.py                                                 # clicks through everything
     python3 .preview/fb.py                                                  # no WebGL, reduced motion, phone
 
+Hosted at a sub-path, build with `PREVIEW_BASE=/that-path/`.
+
 Never merge the built files to `main`: the landing site deploys from it.

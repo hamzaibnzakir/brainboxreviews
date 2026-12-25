@@ -1,4 +1,4 @@
-export const pic = (n: string) => new URL(`./shots/${n}.webp`, document.baseURI).href;
+export const pic = (n: string) => new URL(`${import.meta.env.BASE_URL}shots/${n}.webp`, document.baseURI).href;
 export interface R { id: string; rating: number; title: string; body: string; author: string; product: string; status: string; featured: boolean; verified: boolean; source: string; photos: string[]; reply: string | null; createdAt: string; }
 const day = 86400e3;
 const mug = "Dusk Mug", apron = "Linen Apron", candle = "Cedar Candle", board = "Oak Board";

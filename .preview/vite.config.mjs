@@ -19,7 +19,7 @@ const stubServer = {
   },
 };
 export default defineConfig({
-  root, base: "./", publicDir: path.join(root, "public"),
+  root, base: process.env.PREVIEW_BASE ?? "./", publicDir: path.join(root, "public"),
   plugins: [stubServer],
   esbuild: { jsx: "automatic" },
   resolve: { alias: { "@shopify/app-bridge-react": path.join(root, "bridge.ts") } },
