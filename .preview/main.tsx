@@ -109,7 +109,7 @@ function Shell() {
   useEffect(() => { scrollTo(0, 0); }, [loc.pathname]);
   useEffect(() => { let t: any; const on = (e: any) => { setToast(e.detail); clearTimeout(t); t = setTimeout(() => setToast(null), 2600); }; addEventListener("toast", on); return () => removeEventListener("toast", on); }, []);
   // Shopify's own link elements navigate through the admin; here they use the router.
-  useEffect(() => { const on = (e: MouseEvent) => { for (const el of e.composedPath() as HTMLElement[]) { const h = el.getAttribute?.("href"); if (h?.startsWith("/app")) { e.preventDefault(); go(h); return; } if (h === "#") { e.preventDefault(); dispatchEvent(new CustomEvent("toast", { detail: { m: "In the real app this opens your theme editor" } })); return; } } }; addEventListener("click", on, true); return () => removeEventListener("click", on, true); }, [go]);
+  useEffect(() => { const on = (e: MouseEvent) => { for (const el of e.composedPath() as HTMLElement[]) { const h = el.getAttribute?.("href"); if (h && /^\/app([/?#]|$)/.test(h)) { e.preventDefault(); go(h); return; } if (h === "#") { e.preventDefault(); dispatchEvent(new CustomEvent("toast", { detail: { m: "In the real app this opens your theme editor" } })); return; } } }; addEventListener("click", on, true); return () => removeEventListener("click", on, true); }, [go]);
   return (
     <div className="shell">
       <aside><b>BrainBox Reviews</b><span>Preview with sample data</span><nav>{NAV.map(([h, l]) => <button key={h} aria-current={(h === "/app" ? loc.pathname === h : loc.pathname.startsWith(h)) || undefined} onClick={() => go(h)}>{l}</button>)}</nav>
