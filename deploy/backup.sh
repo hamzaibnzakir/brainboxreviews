@@ -2,6 +2,8 @@
 # Nightly database backup. Keeps the last 14 days.
 # Cron (as root):  15 3 * * * /opt/brainboxreviews/deploy/backup.sh >> /var/log/brainbox-backup.log 2>&1
 set -eu
+# Backups hold customer emails and store access tokens: only root may read them.
+umask 077
 cd "$(dirname "$0")"
 mkdir -p backups
 file="backups/brainbox-$(date +%Y%m%d-%H%M).sql.gz"
