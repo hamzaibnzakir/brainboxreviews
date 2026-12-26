@@ -15,6 +15,8 @@
 .bb[hidden], .bb [hidden] { display: none !important; }
 .bb-title { margin: 0 0 20px; }
 .bb-title--center { text-align: center; }
+/* Themes give headings a colour of their own. On our cards that can be dark on dark. */
+.bb-review__title, .bb-subtitle, .bb-insight__head h3, .bb-dialog .bb-title { color: inherit; }
 .bb-subtitle { font-size: 1rem; margin: 24px 0 10px; }
 .bb-sr, .bb-hp { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .bb-hp { left: -9999px; }
