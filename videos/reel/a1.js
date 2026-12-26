@@ -1,0 +1,28 @@
+/* Q&A: free with us, paid elsewhere */
+window.DUR = le(8) + .9; var I = i => ls(i) - .08, E = I(8);
+var a = scene(0, I(2), { photo: "blue-t-shirt", z: [1.32, 1.05], py: [80, 0], dim: [wt(1, 3), .5] });
+T(a, [["Your", -.2], ["shoppers", -.2], ["/", 0], ["have", -.2], ["questions.", wt(0, 3), "y"]], I(1), { c: "bx", y: 235, f: 118 });
+pop(bubble(a, 130, 800, "Does it run small?"), -.3, { r: -3 }); pop(bubble(a, 420, 1010, "Will it shrink?", "rt"), .55, { r: 2 }); pop(bubble(a, 150, 1220, "Is it see-through?"), 1.05, { r: -2 }); pop(bubble(a, 380, 610, "How long is it?", "rt"), 1.45, { r: 3 });
+T(a, W(1, 0, 2).concat([["/", 0]], W(1, 3, 5, i => i === 5 ? "r" : ""), [["/", 0]], W(1, 6, 8)), I(2), { c: "bx", y: 235, f: 104 });
+var tp = wt(1, 5) + .1, lk = h('<div class="abs" style="left:176px;top:1000px;width:800px;background:#fff;color:#141414;border-radius:44px;padding:52px 50px;text-align:center;box-shadow:0 60px 110px -20px #000c"><svg viewBox="0 0 24 24" style="width:170px"><rect x="4" y="10.5" width="16" height="11" rx="2.6" fill="#141414"/><path d="M7.5 10.5V7.6a4.5 4.5 0 0 1 9 0v2.9" fill="none" stroke="#141414" stroke-width="2.4"/><circle cx="12" cy="16" r="1.7" fill="#ffc23c"/></svg><div style="font:800 86px/1 Bri;font-stretch:86%;letter-spacing:-.03em;margin-top:16px">Upgrade to answer</div></div>', a); to(lk, tp, .2, { s: [2.4, 1], o: [0, 1], rz: [-10, -3] }, "in"); show(lk, tp, 99); sfx(tp + .17, "stamp", 1.1); shake(tp + .17, 36, .4);
+var b = scene(I(2), I(3), { bg: PAPER, in: "whip" });
+T(b, [["Q&A", wt(2, 2) - .3, ""], ["on", wt(2, 0)], ["/", 0], ["Okendo", wt(2, 1)]], I(3), { c: "ink", y: 235, f: 190 });
+plans(b, "Okendo plans", [["Free", "$0", "Up to 50 orders a month"], ["Essential", "$19", "Up to 200 orders a month"], ["Growth", "$119", "Q&A widget included"]], I(2) + .15, wt(2, 9) + .1, "Monthly prices from Okendo's page on the Shopify App Store, 26 December 2026.");
+var c = scene(I(3), I(4), { bg: PAPER, in: "up" });
+T(c, [["Q&A", I(3) + .1], ["on", wt(3, 0)], ["/", 0], ["Judge.me", wt(3, 1)]], I(4), { c: "ink", y: 235, f: 190 });
+plans(c, "Judge.me plans", [["Forever Free", "$0", "Reviews, photos, carousels"], ["Awesome", "$15", "Q&A widget included"]], I(3) + .15, wt(3, 5), "Monthly prices from Judge.me's page on the Shopify App Store, 26 December 2026.");
+var d = scene(I(4), I(5), { bg: INK, in: "cut" }); T(d, W(4, 0, 1), I(5), { c: "w", y: 800, f: 260 }); sfx(I(4), "sub", .5);
+var e = scene(I(5), I(6), { bg: YEL, in: "slam" });
+T(e, W(5, 0, 1, i => i ? "big" : ""), wt(5, 2) - .06, { c: "ink", y: 215, f: 250 });
+var q = shot(e, "questions.png", 90, 820, 1020, 660, { iw: 1450, ix: -14, iy: -60 }); to(q, I(5) + .05, .5, { y: [900, 0], rz: [8, -2] }, "back"); to(q, I(5) + .6, 2.4, { s: [1, 1.06], rz: [-2, .5] }, "lin");
+var ft = T(e, [["Not", wt(5, 2)], ["a", wt(5, 3)], ["/", 0], ["free", wt(5, 4)], ["trial.", wt(5, 5)]], wt(5, 6) - .08, { c: "ink", y: 225, f: 230 }), sl = h('<i class="abs" style="left:350px;top:590px;width:440px;height:26px;background:#ff5a36;border-radius:14px;z-index:80;transform-origin:0 50%"></i>', e); show(sl, wt(5, 5) + .02, wt(5, 6) - .08); sl.style.left = "126px"; sl.style.top = "578px"; sl.style.width = "840px"; to(sl, wt(5, 5) + .02, .16, { sx: [0, 1], rz: [-3, -3] }); sfx(wt(5, 5) + .16, "whoosh", .7, .25);
+var tj = wt(5, 6) - .08, j = scene(tj, I(6), { photo: "hand-about-to-pour-stove-top-coffee", z: [1.05, 1.14], in: "zoom", dark: 1 });
+T(j, [["Just", wt(5, 6)], ["/", 0], ["free.", wt(5, 7), "y"]], I(6), { c: "bx", y: 225, f: 220 }); var qa = shot(j, "qa.png", 150, 900, 880, 760, { iw: 880 }); to(qa, tj + .15, .42, { y: [900, 0], rz: [-7, 1.5] }, "back");
+var k = scene(I(6), I(7), { photo: "small-business-interior", z: [1.22, 1.04], in: "whip" });
+T(k, W(6, 0, 1).concat([["/", 0]], W(6, 2, 3, "y"), [["/", 0]], W(6, 4, 4)), wt(6, 5), { c: "bx", y: 235, f: 146 });
+T(k, W(6, 6, 8).concat([["/", 0]], [["costs", wt(6, 9)], ["a", wt(6, 10), "y"], ["lot", wt(6, 11), "y"], ["/", 0], ["less.", wt(6, 12), "y"]]), I(7), { c: "bx", y: 235, f: 146 });
+var l = scene(I(7), E + .4, { photo: "retail-shopping-package", z: [1.04, 1.16], in: "up", dark: 1 });
+T(l, [["Tell", wt(7, 0)], ["us", wt(7, 1)], ["/", 0], ["what's", wt(7, 2)], ["/", 0], ["missing.", wt(7, 3), "y"]], wt(7, 4), { c: "bx", y: 235, f: 170 });
+T(l, W(7, 4, 5).concat([["/", 0]], W(7, 6, 7, "y"), [["/", 0]], W(7, 8, 8)), E + .4, { c: "bx", y: 235, f: 154 });
+comment(l, 1180, I(7) + .3, "Can you add a way to…", .075);
+finish(E); window.DARKT = [[I(2), I(4)], [I(5), tj], [I(6), I(7)], [E + .1, 99]]; tune(112, 41, 4, [I(5)], [[I(4), I(5)]], .42);

@@ -4,14 +4,14 @@ var Z = { lin: t => t, sh: t => .55 * (1 - Math.pow(1 - t, 3)) + .45 * t, out: t
   back: t => 1 + 2.9 * Math.pow(t - 1, 3) + 1.9 * Math.pow(t - 1, 2), back2: t => 1 + 4.6 * Math.pow(t - 1, 3) + 3.6 * Math.pow(t - 1, 2), el: t => t <= 0 ? 0 : t >= 1 ? 1 : Math.pow(2, -9 * t) * Math.sin((t * 8 - .75) * 2.094) + 1 };
 var rs = 11; function rnd() { rs = (rs * 16807) % 2147483647; return (rs - 1) / 2147483646; } function rr(a, b) { return a + (b - a) * rnd(); }
 function h(html, parent) { var d = document.createElement("div"); d.innerHTML = html.trim(); var e = d.firstElementChild; (parent || St).appendChild(e); return e; }
-function reg(e) { if (!e._k) { e._k = {}; e._w = null; EL.push(e); } return e; }
+function reg(e) { if (!e._k) { e._k = {}; e._w = null; e._d = e.style.display; EL.push(e); } return e; }
 function to(e, t, d, p, ease) { reg(e); for (var k in p) { var v = p[k]; (e._k[k] = e._k[k] || []).push({ t: t, d: Math.max(d, .0001), a: Array.isArray(v) ? v[0] : null, b: Array.isArray(v) ? v[1] : v, z: Z[ease || "out"] }); } return e; }
 function show(e, a, b) { reg(e)._w = [a, b]; return e; }
 function live(e, f) { reg(e)._f = f; return e; }
 function val(K, t) { var v = null; for (var i = 0; i < K.length; i++) { var g = K[i]; if (t < g.t) { if (v === null) v = g.a !== null ? g.a : g.b; break; } var a = g.a !== null ? g.a : v === null ? 0 : v; v = a + (g.b - a) * g.z(Math.min(1, (t - g.t) / g.d)); } return v; }
 var defs = document.getElementById("defs");
 function paint(e, t) {
-  if (e._w) { var on = t >= e._w[0] && t < e._w[1]; e.style.display = on ? "" : "none"; if (!on) return; }
+  if (e._w) { var on = t >= e._w[0] && t < e._w[1]; e.style.display = on ? e._d || "" : "none"; if (!on) return; }
   var k = e._k, g = n => k[n] ? val(k[n], t) : null, T = "", f = "", v;
   var x = g("x"), y = g("y"), z = g("z"); if (e._p) T = "perspective(1500px)"; if (x !== null || y !== null || z !== null) T += "translate3d(" + (x || 0) + "px," + (y || 0) + "px," + (z || 0) + "px)";
   if ((v = g("rx")) !== null) T += "rotateX(" + v + "deg)"; if ((v = g("ry")) !== null) T += "rotateY(" + v + "deg)"; if ((v = g("rz")) !== null) T += "rotate(" + v + "deg)";
@@ -67,5 +67,5 @@ window.frame = function (t) {
   var sx = 0, sy = 0, sr = 0; SHK.forEach(function (k) { var d = t - k[0]; if (d >= 0 && d < k[2]) { var a = k[1] * Math.pow(1 - d / k[2], 2); sx += a * Math.sin(d * 97 + 1); sy += a * Math.sin(d * 83 + 2.4); sr += a * .02 * Math.sin(d * 71); } });
   St.style.transform = "translate(" + sx.toFixed(2) + "px," + sy.toFixed(2) + "px) rotate(" + sr.toFixed(3) + "deg) scale(" + (sx || sy ? 1.035 : 1) + ")";
   for (var i = 0; i < EL.length; i++) paint(EL[i], t);
-  var g = GLW.some(w => t >= w[0] && t < w[1]), c = document.getElementById("scene"); c.style.visibility = g ? "visible" : "hidden"; if (g && window.__shot) { window.GT = t; window.__shot(GLF(t)); }
+  var g = GLW.some(w => t >= w[0] && t < w[1]), c = document.getElementById("scene"); if (!c) return; c.style.visibility = g ? "visible" : "hidden"; if (g && window.__shot) { window.GT = t; window.__shot(GLF(t)); }
 };
