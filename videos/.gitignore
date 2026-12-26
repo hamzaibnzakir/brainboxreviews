@@ -1,0 +1,15 @@
+fonts
+shots
+c/
+f/
+s/
+out/
+__pycache__/
+*.wav
+*.mp4
+*.mp3
+log
+sheet.jpg
+strip.jpg
+spec.png
+*.b.jpg
