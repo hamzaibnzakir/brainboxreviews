@@ -1,0 +1,80 @@
+/* The owner's private dashboard at /admin. Violet is people, gold is what the business wants from them. */
+.nm { --ink: #f4f0ff; --soft: #b3a9d3; --bg: #100a26; --card: #19123a; --line: #2c2356; --people: #8b7dff; --goal: #ffb52e; --bad: #ff8d7a; --good: #5fd39b;
+  box-sizing: border-box; min-height: 100vh; padding: 0 clamp(14px, 3vw, 36px) 48px; background: var(--bg); color: var(--ink); font: 14px/1.45 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+body:has(.nm) { margin: 0; background: #100a26; }
+.nm *, .nm *::before { box-sizing: border-box; }
+.nm h1, .nm h2, .nm h3, .nm p, .nm ul, .nm ol, .nm figure { margin: 0; padding: 0; }
+.nm ul, .nm ol { list-style: none; }
+.nm h2 { font-size: 17px; line-height: 1.25; font-weight: 650; letter-spacing: -0.01em; }
+.nm h3 { margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: var(--soft); }
+.nm a { color: inherit; }
+.nm :focus-visible { outline: 2px solid var(--goal); outline-offset: 2px; border-radius: 6px; }
+.nm-mark { width: 1.35em; height: 1.35em; flex: none; }
+.nm.is-moving > :not(header) { opacity: 0.6; transition: opacity 0.2s 0.15s; }
+
+.nm-top { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 0 calc(-1 * clamp(14px, 3vw, 36px)); padding: 12px clamp(14px, 3vw, 36px); background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.nm-top h1 { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 650; }
+.nm-live { display: flex; align-items: center; gap: 8px; color: var(--soft); font-size: 13px; }
+.nm-live i { width: 8px; height: 8px; border-radius: 50%; background: #554a83; }
+.nm-live.is-on { color: var(--ink); } .nm-live.is-on i { background: var(--good); box-shadow: 0 0 0 0 var(--good); animation: nm-beat 2s infinite; }
+@keyframes nm-beat { 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
+.nm-top nav, .nm-pills { display: flex; gap: 2px; padding: 3px; border-radius: 11px; background: var(--card); }
+.nm-top nav { margin-left: auto; }
+.nm-top nav a, .nm-pills a { padding: 7px 12px; border-radius: 8px; color: var(--soft); text-decoration: none; font-size: 13px; font-weight: 550; white-space: nowrap; }
+.nm-top nav a:hover, .nm-pills a:hover { color: var(--ink); }
+.nm-top nav a[aria-current], .nm-pills a[aria-current] { background: var(--ink); color: #1a0f3d; }
+
+.nm-funnel { display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(24px, 5vw, 72px); padding: 26px 0 30px; }
+.nm-flow > p { margin: 3px 0 16px; color: var(--soft); font-size: 13px; }
+.nm-flow ol { display: grid; gap: 12px; }
+.nm-flow li { display: grid; grid-template-columns: 1fr auto; gap: 1px 12px; align-items: baseline; }
+.nm-flow__name { font-weight: 550; } .nm-flow b { font-size: 26px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; }
+.nm-flow i { grid-column: 1 / -1; position: relative; height: 18px; border-radius: 0 4px 4px 0; background: #221a49; overflow: hidden; }
+.nm-flow i::before { content: ""; position: absolute; inset: 0; width: calc(var(--w) * 100%); min-width: 2px; border-radius: 0 4px 4px 0; background: var(--people); }
+.nm-flow li.is-goal i::before { background: var(--goal); }
+.nm-flow small { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; min-height: 18px; color: var(--soft); font-size: 12.5px; } .nm-flow em { font-style: normal; }
+
+.nm-panel { min-width: 0; padding: 18px 20px 20px; border-radius: 16px; background: var(--card); } .nm-panel.is-wide { margin-top: 14px; }
+.nm-panel > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
+.nm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; } .nm-where { grid-column: 1 / -1; }
+.nm-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 40px; } .nm-side, .nm-none { color: var(--soft); font-size: 13.5px; } .nm-none { padding: 6px 0; max-width: 52ch; }
+
+.nm-chart__plot { position: relative; height: 190px; margin-left: 34px; }
+.nm-chart__line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); } .nm-chart__line em { position: absolute; right: calc(100% + 8px); top: -9px; font-style: normal; font-size: 12px; color: var(--soft); }
+.nm-chart__bars { position: absolute; inset: 0; display: flex; }
+.nm-chart__bars button { position: relative; flex: 1; min-width: 0; padding: 0; border: 0; background: none; cursor: default; }
+.nm-chart__bars i, .nm-chart__bars u { position: absolute; bottom: 0; border-radius: 4px 4px 0 0; }
+.nm-chart__bars i { left: 50%; width: min(24px, calc(100% - 2px)); translate: -50% 0; height: calc(var(--h) * 100%); background: var(--people); }
+.nm-chart__bars u { left: 50%; width: min(24px, calc(100% - 2px)); translate: -50% 0; height: calc(var(--g) * 100%); background: var(--goal); box-shadow: 0 -2px 0 var(--card); } .nm-chart__bars button[style*="--g:0"] u { display: none; }
+.nm-chart__bars button.is-on i { background: #aaa0ff; }
+.nm-chart__days { display: flex; margin: 8px 0 0 34px; } .nm-chart__days span { flex: 1; min-width: 0; font-size: 12px; color: var(--soft); white-space: nowrap; display: flex; justify-content: center; } .nm-chart__days span:first-child { justify-content: flex-start; }
+.nm-chart figcaption { display: flex; gap: 18px; margin: 12px 0 0 34px; font-size: 13px; color: var(--soft); } .nm-chart figcaption span { display: flex; align-items: center; gap: 7px; } .nm-chart figcaption i { width: 10px; height: 10px; border-radius: 3px; background: var(--people); } .nm-chart figcaption .is-goal i { background: var(--goal); }
+.nm-tip { position: absolute; bottom: calc(100% - 44px); translate: -50% 0; z-index: 2; padding: 8px 12px !important; border-radius: 10px; background: var(--ink); color: #1a0f3d; font-size: 12.5px; line-height: 1.4; white-space: nowrap; pointer-events: none; } .nm-tip b { display: block; }
+
+.nm-world { display: block; width: 100%; max-width: 980px; margin: 0 auto 20px; overflow: visible; } .nm-world path { stroke: #43387a; stroke-width: 0.62; stroke-linecap: round; fill: none; } .nm-world circle { fill: var(--goal); fill-opacity: 0.88; stroke: var(--card); stroke-width: 0.35; }
+.nm-bars { display: grid; gap: 9px; align-content: start; } .nm-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; font-size: 13.5px; } .nm-bars span { min-width: 0; overflow-wrap: anywhere; } .nm-bars b { font-weight: 600; }
+.nm-bars i { grid-column: 1 / -1; height: 6px; width: calc(var(--w) * 100%); min-width: 3px; border-radius: 0 3px 3px 0; background: var(--people); }
+.nm-scroll { overflow-x: auto; } .nm table { width: 100%; border-collapse: collapse; font-size: 13.5px; } .nm th { padding: 0 10px 8px 0; font-size: 12.5px; font-weight: 550; color: var(--soft); text-align: left; white-space: nowrap; } .nm td { padding: 8px 10px 8px 0; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.nm .is-number { text-align: right; width: 1%; padding-left: 8px; } .nm .is-number:last-child { padding-right: 0; } .nm-gold { color: var(--goal); font-weight: 600; }
+
+.nm-list > li { border-top: 1px solid var(--line); } .nm-list > li:first-child { border-top: 0; } .nm-list .is-test { opacity: 0.6; }
+.nm summary { display: grid; grid-template-columns: 30px minmax(140px, 260px) minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 11px 6px; border-radius: 10px; cursor: pointer; list-style: none; } .nm summary::-webkit-details-marker { display: none; } .nm summary:hover { background: #211848; }
+.nm-flag { font-size: 21px; line-height: 1; } .nm-who, .nm-when { display: grid; min-width: 0; } .nm-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .nm summary small { color: var(--soft); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .nm-when { text-align: right; } .nm-when b { font-weight: 550; }
+.nm-tags { display: flex; flex-wrap: wrap; gap: 5px; } .nm-tags em { padding: 3px 9px; border-radius: 99px; background: #2f2560; font-style: normal; font-size: 12.5px; font-weight: 550; } .nm-tags .is-goal { background: var(--goal); color: #1a0f3d; } .nm-tags .is-live { background: var(--good); color: #06281a; } .nm-tags .is-bad { background: #51263a; color: #ffc4b8; }
+.nm-more { padding: 4px 6px 18px 48px; color: var(--soft); font-size: 13.5px; } .nm-more ol { margin: 10px 0 !important; border-left: 2px solid var(--line); } .nm-more li { position: relative; display: flex; gap: 14px; padding: 4px 0 4px 18px; } .nm-more li::before { content: ""; position: absolute; left: -6px; top: 10px; width: 10px; height: 10px; border-radius: 50%; background: #554a83; box-shadow: 0 0 0 2px var(--card); }
+.nm-more time { flex: none; min-width: 42px; } .nm-more b { color: var(--ink); font-weight: 600; } .nm-more :is(.is-demo, .is-csv, .is-look, .is-import)::before { background: var(--people); } .nm-more :is(.is-install, .is-installed, .is-returned, .is-upgraded)::before { background: var(--goal); } .nm-more :is(.is-error, .is-uninstalled)::before { background: var(--bad); }
+.nm-pager { display: flex; justify-content: center; gap: 18px; padding-top: 16px !important; color: var(--soft); }
+.nm-out { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; } .nm button:not(.nm-chart button) { padding: 9px 15px; border: 0; border-radius: 10px; background: #2f2560; color: var(--ink); font: inherit; font-weight: 550; cursor: pointer; } .nm-out a { margin-left: auto; font-size: 13px; color: var(--soft); } .nm-foot { padding-top: 18px !important; text-align: center; color: var(--soft); font-size: 13px; }
+
+.nm-door { display: grid; place-items: center; padding: 20px; background: radial-gradient(70% 60% at 50% 38%, #2b1b6e 0%, #100a26 100%); }
+.nm-login { display: grid; gap: 10px; width: min(340px, 100%); } .nm-login .nm-mark { width: 46px; height: 46px; } .nm-login h1 { margin-bottom: 12px; font-size: 26px; letter-spacing: -0.025em; } .nm-login label { font-weight: 550; }
+.nm-login input { width: 100%; padding: 13px 14px; border: 1px solid #5a4e94; border-radius: 12px; background: #0c0720; color: inherit; font: inherit; font-size: 17px; } .nm-login input:focus { outline: 2px solid var(--goal); outline-offset: 0; border-color: transparent; } .nm-login p { min-height: 21px; color: #ffb3a6; }
+.nm.nm-door button, .nm-login a { padding: 13px; border-radius: 12px; background: var(--goal); color: #1a0f3d; font-weight: 650; text-align: center; text-decoration: none; } .nm-login button:disabled { opacity: 0.6; cursor: default; }
+
+@media (max-width: 860px) {
+  .nm-funnel, .nm-grid, .nm-two { grid-template-columns: minmax(0, 1fr); } .nm-funnel { gap: 30px; padding-top: 20px; }
+  .nm-top nav { margin: 0; width: 100%; } .nm-top nav a { flex: 1; text-align: center; padding: 8px 4px; } .nm-top .nm-live { margin-left: auto; }
+  .nm-panel { padding: 16px 14px; } .nm-pills { width: 100%; } .nm-pills a { flex: 1; padding: 8px 4px; text-align: center; font-size: 12.5px; }
+  .nm summary { grid-template-columns: 26px minmax(0, 1fr) auto; padding: 11px 0; } .nm-tags { grid-column: 2 / -1; grid-row: 2; } .nm-more { padding-left: 38px; } .nm-chart__plot { height: 160px; } .nm-out a { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .nm-live i { animation: none !important; } }

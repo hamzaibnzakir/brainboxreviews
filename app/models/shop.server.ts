@@ -1,5 +1,6 @@
 import type { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import db from "../db.server";
+import { noteApp } from "./visits.server";
 
 /**
  * Creates the store's settings row if it isn't there. Safe when several requests do it at once,
@@ -24,6 +25,7 @@ export const FREE_LIMIT_NOTE = "Free plan:";
 export async function setPlan(shop: string, plan: "free" | "pro") {
   await ensureSettings(shop);
   const changed = await db.shopSettings.updateMany({ where: { shop, plan: { not: plan } }, data: { plan } });
+  if (changed.count) noteApp(shop, plan === "pro" ? "upgraded" : "downgraded");
   if (!changed.count || plan !== "pro") return;
   const waiting = { shop, lastError: { startsWith: FREE_LIMIT_NOTE } };
   await db.reviewRequest.updateMany({ where: { ...waiting, status: "scheduled" }, data: { sendAt: new Date(), lastError: null } });
@@ -57,10 +59,13 @@ export function nextDayStart(date = new Date()) {
  *   stars on collection pages and which Google reads for rich results.
  */
 export async function onShopInstalled(shop: string, admin: AdminApiContext) {
+  // This also runs when an access token is renewed, which is not a new installation.
+  const before = await db.shopSettings.findUnique({ where: { shop }, select: { uninstalledAt: true } });
   await ensureSettings(shop);
   // installedAt is the last time the merchant authorised the app. A webhook about an uninstall from
   // before that moment is about an earlier installation.
   await db.shopSettings.update({ where: { shop }, data: { uninstalledAt: null, installedAt: new Date() } });
+  if (!before || before.uninstalledAt) noteApp(shop, before ? "returned" : "installed");
 
   try {
     const res = await admin.graphql(`#graphql

@@ -18,6 +18,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,600..800&family=Instrument+Sans:wght@400..700&display=swap" />
     <link rel="stylesheet" href="/widget/brainbox.css" />
+    <link rel="stylesheet" href="/widget/bb-carousel.css" media="print" onload="this.media='all'" />
     <link rel="stylesheet" href="/home.css" />
     <script>
       document.documentElement.classList.add("js");
@@ -39,6 +40,7 @@
           <li><a href="#story">How it works</a></li>
           <li><a href="#try">Try it</a></li>
           <li><a href="#switch">Switch apps</a></li>
+          <li><a href="#news">What's new</a></li>
           <li><a href="#pricing">Pricing</a></li>
           <li><a href="/support">Help</a></li>
         </ul>
@@ -101,18 +103,20 @@
           <div class="wrap">
             <div class="head">
               <h2>Go on, review this mug.</h2>
-              <p>This is the real BrainBox widget running on a pretend store. Write a review and watch it go live. Nothing you type leaves this page.</p>
+              <p>This is the real BrainBox widget running on a pretend store. Pick one of its four looks, write a review and watch it go live. Nothing you type leaves this page.</p>
             </div>
             <div class="shop" id="shop">
-              <div class="tune" role="group" aria-label="Widget style">
-                <b>Match it to your store</b>
+              <div class="tune">
+              <div class="looks" role="group" aria-label="Look of the widget">
+                <button type="button" data-look="glass" aria-pressed="true">Liquid glass</button><button type="button" data-look="paper" aria-pressed="false">Paper</button><button type="button" data-look="poster" aria-pressed="false">Poster</button><button type="button" data-look="clean" aria-pressed="false">Clean</button>
+              </div>
                 <div class="ctl"><span>Stars</span><div class="sw" data-var="--bb-star">
                   <button type="button" style="--c: #ffb400" data-c="#ffb400" aria-label="Gold stars" aria-pressed="true"></button><button type="button" style="--c: #e4572e" data-c="#e4572e" aria-label="Red stars" aria-pressed="false"></button><button type="button" style="--c: #17996a" data-c="#17996a" aria-label="Green stars" aria-pressed="false"></button>
                 </div></div>
                 <div class="ctl"><span>Buttons</span><div class="sw" data-var="--bb-accent">
                   <button type="button" style="--c: #1a0f3d" data-c="#1a0f3d" aria-label="Dark buttons" aria-pressed="true"></button><button type="button" style="--c: #5844e0" data-c="#5844e0" aria-label="Violet buttons" aria-pressed="false"></button><button type="button" style="--c: #ffd166" data-c="#ffd166" aria-label="Yellow buttons" aria-pressed="false"></button>
                 </div></div>
-                <label class="ctl"><span>Corners</span><input type="range" id="corners" min="0" max="20" value="12" /></label>
+                <button type="button" class="dark" id="dark" aria-pressed="false">Dark store</button>
                 <label class="ctl"><span>Language</span><select id="lang"><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="pt-BR">Português</option><option value="nl">Nederlands</option></select></label>
               </div>
               <div class="pdp">
@@ -127,6 +131,33 @@
                 </div>
               </div>
               <div class="widget"><div id="demo"><noscript><p style="padding: 30px 0">Turn on JavaScript to try the live widget.</p></noscript></div><div id="told" aria-live="polite"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="night" id="looks">
+          <div class="wrap">
+            <div class="head">
+              <h2>Your best reviews, in 3D.</h2>
+              <p>The same reviews on your home page. Turn the carousel with your mouse or thumb, and see what each look makes of it.</p>
+              <div class="looks" role="group" aria-label="Look of the carousel">
+                <button type="button" data-look="glass" aria-pressed="true">Liquid glass</button><button type="button" data-look="paper" aria-pressed="false">Paper</button><button type="button" data-look="poster" aria-pressed="false">Poster</button><button type="button" data-look="clean" aria-pressed="false">Clean</button>
+              </div>
+            </div>
+            <div id="turn"></div>
+          </div>
+        </section>
+
+        <section class="sec" id="inside">
+          <div class="wrap">
+            <div class="head">
+              <h2>Every review builds your star.</h2>
+              <p>This is the app itself, inside your Shopify admin. Each card in the star is a review, and the light rises as they come in.</p>
+            </div>
+            <div class="rooms">
+              <figure class="wide"><img src="/shots/app-home.webp" width="1500" height="664" alt="The app's home page: a rating of 4.6 and a glowing star built from review cards" loading="lazy" /><figcaption><b>Home</b> What came in, what waits for you, and what to do next.</figcaption></figure>
+              <figure><img src="/shots/app-deck.webp" width="1100" height="517" alt="A review on a card with the buttons Hide, Reply and Publish" loading="lazy" /><figcaption><b>Reviews</b> Throw a new one right to publish it, left to hide it.</figcaption></figure>
+              <figure><img src="/shots/app-requests.webp" width="1100" height="383" alt="A parcel, an envelope and a star, with cards flying from one to the next" loading="lazy" /><figcaption><b>Review requests</b> From shipped, to asked, to reviewed.</figcaption></figure>
             </div>
           </div>
         </section>
@@ -166,6 +197,19 @@
           </div>
         </section>
 
+        <section class="sec" id="news" style="padding-top: 0">
+          <div class="wrap news">
+            <div class="head"><h2>What's new.</h2><p>December 2026 was a big one.</p></div>
+            <ol>
+              <li><time datetime="2026-12-26">26 December</time><div><h3>Four looks for every widget</h3><p>Liquid glass, Paper, Poster and Clean. Pick one in the app and your whole store follows. Liquid glass is the one you start with.</p></div></li>
+              <li><time datetime="2026-12-26">26 December</time><div><h3>A 3D carousel and a new review form</h3><p>Reviews turn in 3D on your home page, and writing one got quicker, on a phone too.</p></div></li>
+              <li><time datetime="2026-12-26">26 December</time><div><h3>Review emails that don't give up</h3><p>If an email can't go out, we try again for days. Restarts and outages don't lose any.</p></div></li>
+              <li><time datetime="2026-12-26">26 December</time><div><h3>A new home inside Shopify</h3><p>Your reviews as a star you can turn, open and fill. Look for it above.</p></div></li>
+              <li><time datetime="2026-12-25">25 December</time><div><h3>We're on the Shopify App Store</h3><p><a href="https://apps.shopify.com/brainbox-reviews">See BrainBox Reviews on the App Store</a>.</p></div></li>
+            </ol>
+          </div>
+        </section>
+
         <section class="sec" id="pricing" style="padding-top: 0">
           <div class="wrap">
             <div class="head"><h2>Start free. Stay free if you want.</h2><p>The free plan doesn't run out and doesn't cap your reviews. Pro is there when you send a lot of orders or advertise on Google.</p></div>
@@ -176,11 +220,11 @@
                 <ul>
                   <li>Unlimited reviews with photos and videos</li>
                   <li>30 review request emails a day, with reminders</li>
-                  <li>Every widget: reviews, star badge, carousel, all-reviews page, floating tab, trust badge</li>
+                  <li>Every widget in all four looks: reviews, stars, 3D carousel, all-reviews page, floating tab, trust badge</li>
                   <li>Unlimited CSV imports</li>
                   <li>Questions and answers</li>
                   <li>Star ratings for Google search, 7 languages</li>
-                  <li>Shows a small "Powered by BrainBox Reviews" link</li>
+                  <li>Shows a small BrainBox mark on widgets, and our name in emails</li>
                 </ul>
                 <a class="btn btn-ink" href="https://apps.shopify.com/brainbox-reviews">Install free</a>
               </div>
@@ -194,7 +238,7 @@
                   <li>Your own review questions, like fit and size</li>
                   <li>Shared reviews across grouped products</li>
                   <li>Klaviyo, Shopify Flow and webhooks</li>
-                  <li>No BrainBox link, and priority support</li>
+                  <li>No BrainBox mark, and priority support</li>
                 </ul>
                 <a class="btn btn-gold" href="https://apps.shopify.com/brainbox-reviews">Try Pro free for 14 days</a>
               </div>
@@ -232,6 +276,7 @@
     </main>
 
     <script type="application/json" data-bb-i18n>{}</script>
+    <script src="/hi.js" defer></script>
     <script src="/home.js" defer></script>
     <script src="/scene.js" defer></script>
   </body>

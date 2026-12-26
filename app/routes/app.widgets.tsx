@@ -8,6 +8,7 @@ import { authenticate } from "../shopify.server";
 import { getSettings } from "../models/shop.server";
 import { previewFeed, previewStrings, readLook, saveLook } from "../models/widgets.server";
 import { recentProductHandles } from "../lib/products.server";
+import { noteApp } from "../models/visits.server";
 import { DEFAULT_LOOK, LOOKS, LOOK_INFO, isLook, type Look } from "../lib/looks";
 import { emptyFeed, exampleFeed, type PreviewFeed, type Scene, type Tone } from "../lib/widget-preview";
 import { Icon } from "../components/brand";
@@ -50,9 +51,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { admin } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
   const look = (await request.formData()).get("look");
-  return saveLook(admin, look);
+  const saved = await saveLook(admin, look);
+  if (saved.ok && isLook(look)) noteApp(session.shop, "look", LOOK_INFO[look].name);
+  return saved;
 };
 
 const SPOTS: Record<string, { name: string; line: string }> = {

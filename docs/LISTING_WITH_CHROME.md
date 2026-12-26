@@ -6,12 +6,12 @@ Claude Code in the cloud can't drive your browser. Your normal Claude chat (clau
 2. Download the images below to your computer (you upload them; Claude in Chrome can't pick files from your disk):
    - App icon: https://reviews.brainboxecomlab.com/listing/app-icon-1200.png
    - Screenshots, upload in this order:
-     https://reviews.brainboxecomlab.com/listing/1-dashboard.png
-     https://reviews.brainboxecomlab.com/listing/2-storefront.png
-     https://reviews.brainboxecomlab.com/listing/3-import.png
-     https://reviews.brainboxecomlab.com/listing/4-requests.png
-     https://reviews.brainboxecomlab.com/listing/5-reviews.png
-     https://reviews.brainboxecomlab.com/listing/6-settings.png
+     https://reviews.brainboxecomlab.com/listing/1-home.jpg
+     https://reviews.brainboxecomlab.com/listing/2-storefront.jpg
+     https://reviews.brainboxecomlab.com/listing/3-looks.jpg
+     https://reviews.brainboxecomlab.com/listing/4-moderation.jpg
+     https://reviews.brainboxecomlab.com/listing/5-requests.jpg
+     https://reviews.brainboxecomlab.com/listing/6-import.jpg
 3. Open a new Claude chat with Claude in Chrome on, and paste everything in the box below.
 
 ---

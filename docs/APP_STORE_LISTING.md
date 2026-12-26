@@ -32,7 +32,7 @@ Show stars on product and collection pages, a full reviews widget with a photo g
 - Pro: star ratings in Google Shopping, Klaviyo and Shopify Flow
 
 **Pricing (Partner Dashboard → Pricing):**
-- Free: $0. Unlimited reviews, photo and video reviews, every widget, Q&A, 30 review request emails a day, unlimited CSV imports, rich snippets. "Powered by BrainBox Reviews" branding.
+- Free: $0. Unlimited reviews, photo and video reviews, every widget, Q&A, 30 review request emails a day, unlimited CSV imports, rich snippets. Small BrainBox mark on widgets, our name in emails.
 - Pro: $9/month, or $84/year ($7/month), 14-day free trial. Adds the Google Shopping reviews feed, unlimited review request emails, custom review questions, product groups, Klaviyo, Shopify Flow and webhooks, no branding, priority support.
 
 Add later, once live: "AI review summaries and AI reply drafts" (Pro, when DEEPINFRA_API_KEY is set) and "Review prompt on the thank-you and order status pages" (Free, when CHECKOUT_PROMPT_LIVE=true).
@@ -55,6 +55,6 @@ Add later, once live: "AI review summaries and AI reply drafts" (Pro, when DEEPI
 
 Still needed:
 - App icon: brand/app-icon-1200.png
-- Screenshots (1600×900): ready in brand/listing/ (1-dashboard … 6-settings), upload in that order. Regenerate with `node .preview/listing.cjs` (preview harness, local only).
+- Pictures (1600×900): brand/listing/ (0-feature is the main picture, then 1-home … 6-import). Live since 26 December 2026.
 - Screencast of setup and the main features (required for review)
 - Protected customer data: request access to customer name and email (Partner Dashboard → API access → Protected customer data)

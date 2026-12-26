@@ -292,3 +292,90 @@ model EmailOptOut {
 
   @@id([shop, emailHash])
 }
+
+/// One visit to our own website (reviews.brainboxecomlab.com), without cookies. `visitor` is a hash
+/// with a salt that is thrown away every day, so nobody can be followed from one day to the next.
+model SiteVisit {
+  id        String      @id @default(cuid())
+  visitor   String
+  startedAt DateTime    @default(now())
+  lastAt    DateTime    @default(now())
+  seconds   Int         @default(0) // time really spent on the page
+  scroll    Int         @default(0) // deepest point, in percent
+  pages     Int         @default(0)
+  clicks    Int         @default(0)
+  tried     Boolean     @default(false) // used the demo or the CSV preview
+  install   Boolean     @default(false) // clicked an Install button
+  landing   String      @default("/")
+  source    String      @default("Direct")
+  campaign  String?
+  country   String?
+  region    String?
+  city      String?
+  lat       Float?
+  lon       Float?
+  device    String      @default("Computer")
+  os        String      @default("Other")
+  browser   String      @default("Other")
+  language  String?
+  width     Int?
+  events    SiteEvent[]
+
+  @@index([startedAt])
+  @@index([visitor, lastAt])
+}
+
+model SiteEvent {
+  id      BigInt    @id @default(autoincrement())
+  visitId String
+  visit   SiteVisit @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  at      DateTime  @default(now())
+  type    String // "view" | "see" | "click" | "install" | "demo" | "csv" | "faq" | "error"
+  label   String
+  place   String    @default("") // the part of the page it happened in
+  detail  String    @default("")
+
+  @@index([visitId, at])
+  @@index([type, at])
+}
+
+/// The salt behind SiteVisit.visitor. Only today's and yesterday's are kept.
+model SiteSalt {
+  day  String @id
+  salt String
+}
+
+/// What stores do with the app: installed, pages opened, look chosen, plan changed. No customer data.
+model AppEvent {
+  id     BigInt   @id @default(autoincrement())
+  shop   String
+  at     DateTime @default(now())
+  type   String // "installed" | "returned" | "uninstalled" | "page" | "look" | "import" | "upgraded" | "downgraded"
+  detail String   @default("")
+
+  @@index([shop, at])
+  @@index([type, at])
+}
+
+/// Signed-in browsers of the private dashboard at /admin. Only a hash of the cookie is stored.
+model AdminSession {
+  id        String   @id
+  createdAt DateTime @default(now())
+  lastAt    DateTime @default(now())
+  expiresAt DateTime
+  place     String   @default("")
+  device    String   @default("")
+}
+
+/// Every try to sign in to /admin. Kept so that a restart doesn't give an attacker new tries.
+model AdminAttempt {
+  id     BigInt   @id @default(autoincrement())
+  at     DateTime @default(now())
+  ok     Boolean
+  from   String // network address
+  known  String   @default("") // id of a browser that signed in before
+  device String   @default("")
+
+  @@index([at])
+  @@index([from, at])
+}

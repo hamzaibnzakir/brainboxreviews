@@ -18,7 +18,8 @@ export default async function handleRequest(
   responseHeaders: Headers,
   reactRouterContext: EntryContext
 ) {
-  addDocumentResponseHeaders(request, responseHeaders);
+  // The private dashboard has its own, stricter headers and is never shown inside Shopify.
+  if (!/^\/admin\b/.test(new URL(request.url).pathname)) addDocumentResponseHeaders(request, responseHeaders);
   const userAgent = request.headers.get("user-agent");
   const callbackName = isbot(userAgent ?? '')
     ? "onAllReady"

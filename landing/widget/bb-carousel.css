@@ -1,0 +1,153 @@
+/* BrainBox Reviews: the reviews carousel, in every look. brainbox.css holds the shared parts. */
+/* Sizes come first, because the block keeps its height before any review has loaded.
+   --cy: how far the front card sits below the middle, which leaves room for the ones behind it. */
+.bb[data-bb-widget="carousel"] { --w: 340px; --h: 410px; --stage: 640px; --cy: 72px; }
+.bb[data-bb-widget="carousel"][data-look="paper"] { --w: 310px; --h: 420px; --stage: 650px; --cy: 70px; }
+.bb[data-bb-widget="carousel"][data-look="poster"] { --w: 380px; --h: 480px; --stage: 600px; --cy: 0px; --bars: 116px; }
+.bb[data-bb-widget="carousel"][data-look="clean"] { --h: 0px; --stage: 440px; --cy: 0px; }
+@media (max-width: 600px) {
+  .bb[data-bb-widget="carousel"] { --w: min(74vw, 290px); --h: 380px; --stage: 620px; --cy: 86px; }
+  .bb[data-bb-widget="carousel"][data-look="paper"] { --w: min(72vw, 280px); --h: 380px; --stage: 620px; --cy: 88px; }
+  .bb[data-bb-widget="carousel"][data-look="poster"] { --w: min(76vw, 300px); --h: 400px; --stage: 600px; --cy: 84px; }
+}
+.bb[data-bb-widget="carousel"] .bb-mount:empty { min-height: calc(var(--stage) + var(--bars, 94px)); }
+.bb-carousel__summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; min-height: 28px; margin: -8px 0 14px; text-align: center; }
+.bb-show { position: relative; isolation: isolate; height: var(--stage); overflow: hidden; overflow: clip; -webkit-mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+.bb-show__track { position: relative; z-index: 1; display: flex; align-items: flex-start; gap: 20px; height: 100%; padding: calc(var(--stage) / 2 + var(--cy) - var(--h) / 2) max(5%, calc(50% - var(--w) / 2)) 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; outline: 0; }
+.bb-show__track::-webkit-scrollbar { display: none; }
+/* The glass look draws its own star in 3D, exactly over this one. */
+.bb-show__star { position: absolute; left: 50%; top: 4px; width: min(94%, 640px); aspect-ratio: 1; transform: translateX(-50%); color: var(--bb-star); pointer-events: none; }
+.bb-show__star svg { display: block; width: 100%; fill: currentColor; overflow: visible; }
+.bb-facet { fill: #fff; opacity: 0.2; }
+.bb-facet:nth-of-type(odd) { fill: #2a1400; opacity: 0.16; }
+
+/* The bar under the stage */
+.bb-show__bar { display: flex; justify-content: center; gap: 10px; margin-top: 16px; }
+.bb-show__btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid; border-color: var(--bb-line); border-color: color-mix(in srgb, currentColor 28%, transparent); border-radius: 50%; background: transparent; color: inherit; font-size: 20px; cursor: pointer; transition: background 0.15s; }
+.bb-show__btn:hover { background: var(--bb-soft); }
+.bb-show__btn:focus-visible, .bb-card :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.bb-show__track:focus-visible .bb-card.is-front, .bb-show:not(.is-3d) .bb-show__track:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+
+/* What every card shares */
+.bb-card { position: relative; flex: 0 0 var(--w); width: var(--w); height: var(--h); margin: 0; scroll-snap-align: center; display: flex; flex-direction: column; overflow: hidden; }
+.bb-card__media { flex: 1 1 0; min-height: 40%; width: 100%; padding: 0; border: 0; border-radius: 0; background: none; cursor: zoom-in; overflow: hidden; }
+.bb-card__media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bb-card__main { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 20px; }
+.bb-card--text .bb-card__main { flex: 1; }
+.bb-card__title { font-weight: 700; line-height: 1.12; letter-spacing: -0.015em; overflow-wrap: break-word; text-wrap: balance; }
+.bb-card__body { margin: 0; padding: 0; border: 0; font-size: 1em; font-style: inherit; line-height: 1.5; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; }
+.bb-card--photo .bb-card__body { -webkit-line-clamp: 3; font-size: 0.94em; }
+.bb-card--photo .bb-card__title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; flex: none; overflow: hidden; }
+.bb-card__more { align-self: flex-start; font-size: 0.86em; font-weight: 600; text-underline-offset: 3px; }
+.bb-card__foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin: auto 0 0; padding-top: 6px; font-size: 0.88em; }
+.bb-card__who { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; font-weight: 650; }
+.bb-card__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-card__who .bb-verified { flex: none; font-size: 1.05em; color: inherit; }
+.bb-card .bb-verified path + path { stroke: var(--ground, var(--bb-card-bg, var(--bb-page, #fff))); }
+.bb-card__product { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+/* 3D: bb-show.js moves the cards with transforms from where they stand in the row. */
+.bb-show.is-3d { touch-action: pan-y pinch-zoom; cursor: grab; }
+.bb-show.is-3d.is-held { cursor: grabbing; -webkit-user-select: none; user-select: none; }
+.is-3d .bb-show__track { z-index: auto; overflow: visible; }
+.is-3d .bb-card { will-change: transform; backface-visibility: hidden; }
+.is-3d .bb-card:not(.is-front) { cursor: pointer; }
+.is-3d .bb-card:not(.is-front) :is(a, button, blockquote) { cursor: inherit; }
+.is-3d .is-off { pointer-events: none; }
+.is-held .bb-card * { pointer-events: none; }
+.bb-show__gl { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 0.4s; }
+.is-lit .bb-show__gl { opacity: 1; }
+.is-lit .bb-show__star { opacity: 0; transition: opacity 0.3s; }
+
+/* Glass: a clear slab with a frosted face. The clear rim is where the light bends. */
+.bb[data-look="glass"] .bb-card { padding: 11px; border-radius: var(--bb-r); color: var(--bb-on-card, inherit); box-shadow: 0 0 0 1px rgba(127, 127, 127, 0.3), 0 26px 34px -28px rgba(0, 0, 0, 0.6); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35), inset 1.5px 1.5px 1px rgba(255, 255, 255, 0.85), inset -1.5px -1.5px 1px rgba(255, 255, 255, 0.4), 0 0 0 0.5px color-mix(in srgb, var(--bb-ink-page, #000) 22%, transparent), 0 26px 34px -28px color-mix(in srgb, var(--bb-ink-page, #000) 60%, transparent); }
+.bb[data-look="glass"][data-tone="dark"] .bb-card { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), inset 1.5px 1.5px 1px rgba(255, 255, 255, 0.5), inset -1.5px -1.5px 1px rgba(255, 255, 255, 0.2), 0 40px 50px -24px #000; }
+.bb[data-look="glass"] .bb-card__main { border-radius: calc(var(--bb-r) - 9px); background: var(--bb-card-bg, var(--bb-page, #fff)); }
+/* only the front face is see-through, or two reviews would be read at once */
+.bb[data-look="glass"] .bb-card--text .bb-card__main { transition: background-color 0.45s; }
+.bb[data-look="glass"] .is-frosted .bb-card--text.is-front .bb-card__main { background: color-mix(in srgb, var(--bb-card-bg, var(--bb-page, #fff)) 60%, transparent); }
+.bb[data-look="glass"][data-tone="dark"] .is-frosted .bb-card--text.is-front .bb-card__main { background: color-mix(in srgb, var(--bb-card-bg, var(--bb-page, #111)) 70%, transparent); }
+.bb[data-look="glass"] .is-frosted .bb-card--text .bb-card__main { background: color-mix(in srgb, var(--bb-card-bg, var(--bb-page, #fff)) 95%, transparent); }
+.bb[data-look="glass"] .bb-card--photo .bb-card__main { background: color-mix(in srgb, var(--bb-card-bg, var(--bb-page, #fff)) 82%, transparent); }
+.bb[data-look="glass"] .bb-show:not(.is-frosted) .bb-card--text.is-rest .bb-card__main, .bb[data-look="glass"] .bb-show:not(.is-3d) .bb-card--text .bb-card__main { background: color-mix(in srgb, var(--bb-card-bg, var(--bb-page, #fff)) 74%, transparent); }
+.bb[data-look="glass"] .bb-show:not(.is-3d) .bb-card__main, .bb[data-look="glass"] .is-rest .bb-card__main { -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); }
+.bb[data-look="glass"] .bb-card__media { position: absolute; inset: 0; height: 100%; border-radius: inherit; }
+.bb[data-look="glass"] .bb-card--photo::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), inset 2px 2px 2px rgba(255, 255, 255, 0.75), inset -2px -2px 2px rgba(255, 255, 255, 0.45), inset 0 0 14px 3px rgba(255, 255, 255, 0.35); }
+.bb[data-look="glass"] .bb-card--photo .bb-card__main { position: relative; z-index: 1; margin-top: auto; padding: 14px 16px; gap: 6px; }
+.bb[data-look="glass"] .bb-card--text .bb-card__title { margin-top: 6px; font-size: calc(var(--w) * clamp(0.06, var(--t) * 0.72, 0.098)); }
+.bb[data-look="glass"] .bb-card--untitled.bb-card--text .bb-card__body { font-size: 1.32em; line-height: 1.38; margin-top: 6px; -webkit-line-clamp: 8; }
+/* soft light in the store's own two colours, so the glass has something to carry, and the star's own light and shadow on the ground */
+.bb[data-look="glass"] .bb-show::before { content: ""; position: absolute; inset: 0; background: radial-gradient(44% 48% at 58% 46%, color-mix(in srgb, var(--bb-star) 30%, transparent), transparent), radial-gradient(38% 44% at 30% 54%, color-mix(in srgb, var(--bb-accent) 12%, transparent), transparent); }
+.bb[data-look="glass"] .bb-show::after { content: ""; position: absolute; left: 14%; right: 14%; bottom: 6px; height: 72px; background: radial-gradient(closest-side, color-mix(in srgb, var(--bb-star) 46%, transparent), transparent); }
+
+/* Paper: prints and swing tags on threads. */
+.bb[data-look="paper"] .bb-show { overflow: hidden; }
+.bb[data-look="paper"] .bb-card { --ground: var(--bb-card-bg, var(--bb-paper)); overflow: visible; color: var(--bb-on-card, var(--bb-ink)); }
+.bb[data-look="paper"] .bb-card::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--bb-card-bg, var(--bb-paper)); box-shadow: var(--bb-shadow); }
+.bb[data-look="paper"] .bb-card--photo { padding: 13px 13px 0; }
+.bb[data-look="paper"] .bb-card--photo .bb-card__media { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
+.bb[data-look="paper"] .bb-card--photo .bb-card__main { padding: 12px 5px 14px; gap: 5px; }
+/* clip on the print */
+.bb[data-look="paper"] .bb-card--photo::after { content: ""; position: absolute; left: 50%; top: -17px; width: 46px; height: 32px; margin-left: -23px; border-radius: 4px 4px 7px 7px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 30%, rgba(0, 0, 0, 0.25)), var(--bb-accent); box-shadow: 0 3px 5px -1px rgba(30, 15, 0, 0.45); }
+/* swing tag: cut corners and a punched hole */
+.bb[data-look="paper"] .bb-card--text { filter: drop-shadow(0 1px 1px rgba(40, 25, 5, 0.2)) drop-shadow(0 16px 14px rgba(40, 25, 5, 0.22)); }
+.bb[data-look="paper"] .bb-card--text::before { box-shadow: none; -webkit-clip-path: polygon(62px 0, calc(100% - 62px) 0, 100% 62px, 100% 100%, 0 100%, 0 62px); clip-path: polygon(62px 0, calc(100% - 62px) 0, 100% 62px, 100% 100%, 0 100%, 0 62px); }
+.bb[data-look="paper"] .bb-card--text[data-ink="1"]::before { background: var(--bb-card-bg, #d9b88a); }
+.bb[data-look="paper"] .bb-card--text[data-ink="2"]::before { background: var(--bb-card-bg, color-mix(in srgb, var(--bb-star) 30%, var(--bb-paper))); }
+.bb[data-look="paper"] .bb-card--text::after { content: ""; position: absolute; left: 50%; top: 18px; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; background: radial-gradient(circle, rgba(30, 18, 5, 0.85) 0 6px, var(--bb-star) 6.5px 13px, transparent 13.5px); box-shadow: 0 1px 2px rgba(30, 15, 0, 0.4); }
+.bb[data-look="paper"] .bb-card--text[data-ink="1"] .bb-stars { --bb-star: var(--bb-ink); }
+.bb[data-look="paper"] .bb-card--text .bb-card__main { padding: 66px 24px 20px; gap: 0; }
+.bb[data-look="paper"] .bb-card--text .bb-stars { align-self: center; margin-bottom: 14px; }
+.bb[data-look="paper"] .bb-card--text .bb-card__title { font-size: 1.45em; line-height: 30px; }
+/* lines ruled to the text itself, so they always meet */
+.bb[data-look="paper"] .bb-card--text .bb-card__body { flex: 1; line-height: 30px; opacity: 1; background: repeating-linear-gradient(transparent 0 28.5px, rgba(70, 45, 15, 0.28) 28.5px 29.5px, transparent 29.5px 30px); -webkit-line-clamp: 7; }
+.bb[data-look="paper"] .bb-card__foot { padding-top: 10px; }
+.bb-show__string { position: absolute; left: 50%; top: calc(50% + var(--cy)); width: 2px; height: 100px; transform-origin: 50% 0; background: var(--bb-ink-page, #555); background: linear-gradient(90deg, color-mix(in srgb, var(--bb-ink-page, #333) 70%, transparent), color-mix(in srgb, var(--bb-ink-page, #333) 35%, transparent)); pointer-events: none; }
+.bb-show__hoop { position: absolute; left: 50%; top: calc(50% + var(--cy)); border: 14px solid #b98a55; border-radius: 50%; box-shadow: inset 0 0 0 3px #8d6334, 0 0 0 3px #8d6334; transform-style: preserve-3d; pointer-events: none; animation: bb-appear 0.8s both; }
+@keyframes bb-appear { from { opacity: 0; } }
+.bb-show__hoop::after { content: ""; position: absolute; inset: -14px; border: 14px solid #9d713f; border-radius: 50%; transform: translateZ(5px); }
+/* the 3D version is the same star, further away: this size at the back of the ring matches the row's */
+.bb[data-look="paper"] .bb-show__star { top: calc(50% + var(--cy)); width: min(124%, 612px); transform: translate(-50%, -56%); }
+.bb[data-look="paper"] .is-3d .bb-show__star { width: min(150%, 800px); }
+
+/* Poster: an advertising column. Flat print, hard rules, blocks of the store's colours. */
+.bb[data-look="poster"] .bb-show { -webkit-mask: none; mask: none; }
+.bb[data-look="poster"] .bb-card { background: var(--ground); color: var(--type); --ground: var(--bb-accent); --type: var(--bb-on-accent, #fff); }
+.bb[data-look="poster"] .bb-card[data-ink="1"] { --ground: var(--bb-card-bg, var(--bb-page, #fff)); --type: var(--bb-on-card, var(--bb-ink-page, inherit)); border: 3px solid var(--type); }
+.bb[data-look="poster"] .bb-card[data-ink="2"] { --ground: var(--bb-star); --type: var(--bb-on-star, #111); border: 3px solid var(--type); }
+.bb[data-look="poster"] .bb-card .bb-stars { --bb-star: var(--type); --bb-s2: none; font-size: calc(var(--w) * 0.075); gap: 0.16em; }
+.bb[data-look="poster"] .bb-card__main { padding: calc(var(--w) * 0.065); gap: 12px; }
+.bb[data-look="poster"] .bb-card__title { font-size: calc(var(--w) * var(--t)); font-weight: 800; line-height: 0.96; letter-spacing: -0.045em; }
+.bb[data-look="poster"] .bb-card--text .bb-card__main::before { content: ""; order: 1; border-top: 6px solid; }
+.bb[data-look="poster"] .bb-card--text .bb-card__title { order: 2; }
+.bb[data-look="poster"] .bb-card--text .bb-card__body { order: 3; font-size: 1.2em; line-height: 1.4; }
+.bb[data-look="poster"] .bb-card--text .bb-card__more { order: 4; }
+.bb[data-look="poster"] .bb-card--text .bb-card__foot { order: 5; padding-top: 10px; border-top: 2px solid; }
+.bb[data-look="poster"] .bb-card--untitled .bb-card__body { font-size: calc(var(--w) * clamp(0.052, var(--t) * 1.05, 0.12)); font-weight: 800; line-height: 1.04; letter-spacing: -0.03em; }
+.bb[data-look="poster"] .bb-card--photo.bb-card--untitled .bb-card__body { font-size: calc(var(--w) * clamp(0.05, var(--t) * 0.85, 0.078)); -webkit-line-clamp: 4; }
+.bb[data-look="poster"] .bb-card--photo .bb-card__title { font-size: calc(var(--w) * clamp(0.07, var(--t) * 0.78, 0.115)); }
+.bb[data-look="poster"] .bb-card--photo .bb-card__main { gap: 8px; }
+.bb[data-look="poster"] .bb-card::after { content: ""; position: absolute; inset: 0; background: #000; opacity: var(--shade, 0); pointer-events: none; }
+.bb[data-look="poster"] .bb-card--blank svg { position: absolute; left: 50%; top: 50%; width: 118%; transform: translate(-50%, -50%) rotate(-12deg); fill: currentColor; }
+.bb[data-look="poster"] .bb-show__star { top: 50%; width: max(105%, 640px); transform: translate(-50%, -50%); }
+.bb[data-look="poster"] .bb-facet { display: none; }
+
+/* The same masthead as the reviews section's poster look. */
+.bb[data-bb-widget="carousel"] { container: bbca / inline-size; }
+.bb[data-look="poster"][data-bb-widget="carousel"] .bb-title { margin: 0; padding: 14px 0 22px; border-top: 12px solid; font-size: 2.2rem; font-size: clamp(2.1rem, 6.4cqw, 4.6rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.045em; text-align: left; text-align: start; }
+.bb[data-look="poster"] .bb-carousel__summary { justify-content: flex-start; margin: 0 0 14px; padding: 12px 0 0; border-top: 2px solid; font-weight: 700; }
+
+/* On phones the star stands above the card, where its shape can be seen. */
+@media (max-width: 600px) {
+  .bb[data-look="paper"] .bb-show__star, .bb[data-look="paper"] .is-3d .bb-show__star { top: 142px; width: 62%; transform: translate(-50%, -50%); }
+  .bb[data-look="poster"] .bb-show__star { top: 156px; width: 78%; }
+}
+
+/* Clean: a quiet row. */
+.bb[data-look="clean"] .bb-show { height: auto; min-height: var(--stage); -webkit-mask: none; mask: none; }
+.bb[data-look="clean"] .bb-show__track { align-items: stretch; height: auto; min-height: var(--stage); padding: 4px; scroll-padding: 4px; }
+.bb[data-look="clean"] .bb-card { height: auto; scroll-snap-align: start; border: 1px solid var(--bb-edge); border-radius: calc(var(--bb-r) * 1.25); background: var(--bb-card-bg, var(--bb-surface)); color: var(--bb-on-card, inherit); }
+.bb[data-look="clean"] .bb-card__media { flex: 0 0 auto; aspect-ratio: 4 / 3; }
+.bb[data-look="clean"] .bb-card__main { flex: 1; }
+.bb[data-look="clean"] .bb-card__title { font-size: 1.08em; }
+@media (min-width: 601px) { .bb[data-look="clean"] .bb-show { overflow: hidden; } }

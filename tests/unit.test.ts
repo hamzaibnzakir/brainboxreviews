@@ -295,3 +295,11 @@ test("text cut in the middle of an emoji can still be stored", async () => {
   assert.equal(clean("abc😀", 5), "abc😀");
   assert.ok((clean("\ude00 ok 👍🏽", 50) as string & { isWellFormed(): boolean }).isWellFormed());
 });
+
+test("the website's demo runs exactly what stores get", async () => {
+  const fs = await import("node:fs");
+  const { FILES, texts } = (await import("../scripts/site-widget.mjs" as string)) as { FILES: string[]; texts: () => string };
+  const read = (f: string) => fs.readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  for (const f of FILES) assert.ok(read(`landing/widget/${f}`) === read(`extensions/brainbox-reviews/assets/${f}`), `${f} is out of date: run node scripts/site-widget.mjs`);
+  assert.ok(read("landing/widget/i18n.json") === texts(), "texts are out of date: run node scripts/site-widget.mjs");
+});

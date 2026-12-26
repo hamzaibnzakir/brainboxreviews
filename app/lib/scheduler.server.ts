@@ -4,6 +4,7 @@ import { processDueRequests, stopSending } from "../models/requests.server";
 import { processPendingMedia } from "../models/reviews.server";
 import { runQueuedImports } from "../models/imports.server";
 import { processInsights } from "../models/insights.server";
+import { tidyVisits } from "../models/visits.server";
 
 // In-process background worker. Every minute it:
 //  - sends due review request emails and reminders
@@ -15,6 +16,7 @@ const INTERVAL_MS = 60 * 1000;
 /** AI summaries refresh at most this often. */
 const INSIGHTS_EVERY_MS = 10 * 60 * 1000;
 let lastInsights = 0;
+let lastTidy = 0;
 
 declare global {
   // eslint-disable-next-line no-var
@@ -72,6 +74,10 @@ export async function runBackgroundJobs() {
   if (Date.now() - lastInsights > INSIGHTS_EVERY_MS) {
     lastInsights = Date.now();
     await step("insights", processInsights);
+  }
+  if (Date.now() - lastTidy > 6 * 60 * 60 * 1000) {
+    lastTidy = Date.now();
+    await step("tidy", tidyVisits);
   }
   if (jobs.running === run) jobs.running = 0;
   jobs.lastRun = Date.now();

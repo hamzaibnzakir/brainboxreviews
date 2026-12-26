@@ -3,6 +3,7 @@ import { handleWebhook } from "../lib/webhook.server";
 import { withTimeout } from "../lib/timeout";
 import { unauthenticated } from "../shopify.server";
 import db from "../db.server";
+import { forgetStore } from "../models/visits.server";
 
 const TWO_DAYS = 48 * 60 * 60 * 1000;
 
@@ -48,4 +49,5 @@ export const action = ({ request }: ActionFunctionArgs) =>
       db.shopSettings.deleteMany({ where: { shop } }),
       db.session.deleteMany({ where: { shop } }),
     ]);
+    await forgetStore(shop);
   });

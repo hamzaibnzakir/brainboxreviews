@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
+import { noteApp } from "./visits.server";
 import db from "../db.server";
 import { unauthenticated } from "../shopify.server";
 import { parseReviewsCsv } from "../lib/importers/csv-formats";
@@ -210,6 +211,7 @@ export async function importCsv(shop: string, text: string, options: ImportFilte
         finishedAt: new Date(),
       },
     });
+    if (imported) noteApp(shop, "import", `${imported} reviews from a CSV`);
     return { jobId: job.id, format: parsed.format, imported, skipped: totalSkipped, errors };
   } catch (error) {
     await db.importJob.update({
