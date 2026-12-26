@@ -140,7 +140,8 @@ export async function sendEmail(email: OutgoingEmail) {
     throw new EmailError("retry", `Brevo could not be reached: ${String(error)}`);
   }
   // It already has this exact email from an earlier try whose answer we never got.
-  if (status === 400 && /duplicate_request/.test(body)) return { messageId: "duplicate" };
+  // Seen live: 400 duplicate_parameter "Email for the idempotency key has already been processed".
+  if (status === 400 && /idempotency key|duplicate_request/i.test(body)) return { messageId: "duplicate" };
   if (status < 200 || status > 299) {
     const error = classify(status, body);
     if (error.kind === "provider") {

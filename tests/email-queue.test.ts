@@ -27,7 +27,7 @@ globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
   if (mode === "401") return reply(401, { code: "unauthorized", message: "unrecognised IP address" });
   if (mode === "refused-connection") throw new TypeError("fetch failed");
   if (mode === "bad-address" && to.startsWith("bad")) return reply(400, { code: "invalid_parameter", message: "email is not valid in to" });
-  if (accepted.some((a) => a.key === key)) return reply(400, { code: "duplicate_request" });
+  if (accepted.some((a) => a.key === key)) return reply(400, { code: "duplicate_parameter", message: "Email for the idempotency key has already been processed" });
   accepted.push({ to, key, subject: mail.subject });
   if (mode === "accept-then-drop") throw new DOMException("The operation timed out", "TimeoutError");
   return mode === "bad-json" ? reply(201, "<html>") : reply(201, { messageId: "x" });
