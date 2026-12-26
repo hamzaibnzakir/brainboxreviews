@@ -1,0 +1,226 @@
+=== b25 | pal=0,style=box,seed=28
+#cap The upgrade button. We've all met it. Which app is the worst? 👇
+You just wanted to change a !colour.! ~.35 || photo=stationery-and-pin-badges
+*Upgrade.* ~.3 || bg=paper; big:UPGRADE; hit=0
+You wanted to answer a question. ~.25 || photo=contact-us-phone; bub:Is it waterproof?
+*Upgrade.* ~.3 || bg=yel; big:UPGRADE; hit=0
+You wanted to sleep. !Upgrade!! ~.45 || bg=red; big:UPGRADE!; hit=4
+[chuckle] We only have two plans. Free, and the *other* one. ~.35 || bg=ink; cards:Free/The other one
+Most stores can stay on *free.* Really. ~.35 || photo=coffee-and-cake; ticks:Unlimited reviews/Q&A/Replies/Colours, yes/Every widget
+BrainBox Reviews, in the Shopify App Store. || end
+=== b26 | pal=1,style=box,seed=29
+#cap How long did your last app take to set up? 👇
+How long does it take to get reviews on your *store?* ~.35 || photo=organized-workspace
+Install the app. ~.25 || bg=yel; num:0|1||step
+Put the block on your *product* page. ~.3 || photo=laptop-from-above; phone:650,1500
+Pick a look that fits your *brand.* ~.3 || photo=stationery-and-pin-badges; mid
+Got old reviews? Drop the *file* in. ~.35 || bg=yel; ui:import
+And turn on the *email.* That one's already written for you. ~.35 || photo=hands-typing-on-laptop; ui:email
+Done. Go *sell* something. ~.4 || photo=man-holding-shipping-box-on-red-brick; big:Done.; hit=0
+Stuck somewhere? Comment. A real person *answers.* ~.3 || photo=team-hands-linked-together; com:I'm stuck at…
+BrainBox Reviews, in the Shopify App Store. || end
+=== b27 | pal=2,style=plain,seed=30
+#cap We pay for ads: nothing. How did you find us? 👇
+Our marketing *budget.* ~.4 || photo=purse-with-money
+Ready? ~.4 || bg=ink; mid
+!Zero.! ~.45 || bg=red; num:0|0|$|a month
+So this video is the ad. *Hi.* ~.4 || bg=yel; big:Hi.; hit=6
+We can't outspend the big apps. We can out-*listen* them. ~.4 || photo=cup-of-herbal-tea
+Tell us one thing you want in a review app. One. ~.35 || photo=laptop-from-above; com:One thing I want is…
+We read every comment. And the good ones, we *build.* ~.35 || bg=paper; cards:Read/Build/Show you
+BrainBox Reviews, in the Shopify App Store. || end
+=== b28 | pal=3,style=box,seed=31
+#cap Which bill grew faster: your sales or your apps? 👇
+Three hundred orders. ~.25 || photo=folded-clothes; num:0|300||orders a month
+On Loox's{Looks's} Convert plan, that's $49.99.{fifty_dollars.} ~.4 || bg=paper; num:0|49.99|$|a month; fine:300 orders included, then $50 per extra 300. Loox also has a free plan. Shopify App Store, 26 December 2026.
+You run a sale. It goes *crazy.* ~.35 || photo=retail-shopping-package; toast:New order|#4401/New order|#4402/New order|#4403
+Nine hundred orders! *Congratulations!* ~.3 || bg=yel; num:300|900||orders a month
+[sigh] The bill? A hundred and !fifty.! ~.45 || bg=red; num:49.99|149.99|$|a month; fine:$49.99 plus two times $50. Loox Convert plan, Shopify App Store, 26 December 2026.
+With us, a good month is just… a good *month.* ~.4 || photo=love-heart-hands
+We don't count your *orders.* ~.3 || bg=ink; mid
+BrainBox Reviews, in the Shopify App Store. || end
+=== b29 | pal=4,style=box,seed=32
+#cap Which one is you: A, B or C? 👇
+Three kinds of store *owners.* ~.35 || photo=small-business-interior
+*One.* Checks the reviews every hour. ~.3 || photo=tracking-sale-on-mobile; toast:Refresh|09:01/Refresh|09:02/Refresh|09:03
+*Two.* Has four hundred reviews, and never answered !one.! ~.35 || bg=paper; num:400|0||replies
+*Three.* Has no reviews, and says "I'll do it on !Monday."! ~.45 || photo=organized-workspace; big:Monday.; hit=8
+[chuckle] It's never *Monday.* ~.4 || bg=ink; mid
+Turn on one email today. Reviews start coming in by *themselves.* ~.35 || bg=yel; ui:timeline
+Free plan. No *excuses.* ~.35 || photo=coffee-and-cake; mid
+BrainBox Reviews, in the Shopify App Store. || end
+=== b30 | pal=5,style=box,seed=33
+#cap Do you sell abroad? In which languages? 👇
+Your customer is in *Germany.* ~.3 || photo=brown-packing-being-shipped
+Your store is in German. ~.25 || bg=paper; mid
+Your review form? !English.! ~.45 || bg=red; mid
+So she closes it. ~.4 || photo=laptop-from-side; mid
+Our widgets and emails speak *seven* languages. ~.35 || bg=yel; num:0|7||languages
+The shopper sees *theirs.* You do nothing. ~.35 || bg=ink; chat:Bewertung schreiben/Écrire un avis/Escribir una reseña/Write a review
+In the *free* plan. ~.35 || photo=cup-of-herbal-tea; mid
+Is your language missing? *Tell* us. ~.3 || photo=stationery-and-pin-badges; com:Please add…
+BrainBox Reviews, in the Shopify App Store. || end
+=== b31 | pal=0,style=plain,seed=34
+#cap A bad review at 2 am. Do you want to know right away? 👇
+Two in the *morning.* ~.35 || photo=white-faced-watch
+Somebody leaves a !one-star! review. ~.35 || bg=ink; stars:1
+You find out on *Thursday.* ~.45 || bg=red; big:Thursday.; hit=4
+By then, sixty people have *read* it. ~.4 || photo=browsing-clothing; num:0|60||people
+Our app can *email* you when a bad one comes in. ~.35 || bg=yel; toast:New 1-star review|Dusk Mug. Tap to answer.
+You answer over *coffee.* ~.35 || photo=coffee-and-cake; rev:Arrived cracked|Not happy.||So sorry! A new one ships today.||1
+Problem became proof that you *care.* ~.4 || photo=love-heart-hands
+BrainBox Reviews, in the Shopify App Store. || end
+=== b32 | pal=1,style=box,seed=35
+#cap Compare them yourself. Did we get anything wrong? Tell us 👇
+Free plans. Let's *read* them. ~.35 || photo=making-a-budget-tracking-finances
+Okendo: up to *fifty* orders a month. ~.3 || bg=paper; num:0|50||orders a month; fine:Okendo free plan, Shopify App Store, 26 December 2026.
+Loox{Looks}: up to *five* hundred orders. ~.3 || bg=paper; num:50|500||orders; fine:Loox Beginner plan, Shopify App Store, 26 December 2026.
+Ali Reviews: ten reviews per *product.* ~.3 || bg=paper; num:0|10||reviews per product; fine:Ali Reviews free plan, Shopify App Store, 26 December 2026.
+Judge.me{Judge_dot_me}: really *good,* honestly. But no Q&A{Q_and_A}. ~.4 || bg=yel; cards:Unlimited reviews/Carousels/Q&A: paid plan; fine:Judge.me Forever Free plan, Shopify App Store, 26 December 2026.
+Ours: unlimited reviews, Q&A{Q_and_A}, video, *every* widget. ~.35 || photo=rack-of-womens-clothing; ticks:Unlimited reviews/Q&A/Photos and videos/Every widget/Any number of orders; fine:Our free plan sends up to 30 review emails a day.
+Now *you* pick. ~.35 || bg=ink; mid
+BrainBox Reviews, in the Shopify App Store. || end
+=== b33 | pal=2,style=box,seed=36
+#cap The best app is the one that answers. When did an app last answer you? 👇
+You write to an app's *support.* ~.35 || photo=hands-typing-on-laptop; chat:Hi, the button is broken
+"Your message is important to !us."! ~.4 || bg=paper; chat:Hi, the button is broken/Your message is important to us.
+Day two. ~.2 || bg=paper; num:1|2||days
+Day *five.* ~.35 || bg=red; num:2|5||days
+"Have you tried the !help! center?" ~.5 || bg=ink; chat:Have you tried the help center?/…
+We're too *small* to have a help desk. [chuckle] It's just us. ~.35 || photo=kitty-cat-helps-at-work
+So you write. We *read.* We fix. ~.35 || bg=yel; cards:You write/We read/We fix
+BrainBox Reviews, in the Shopify App Store. || end
+=== b34 | pal=3,style=plain,seed=37
+#cap Rate this pizza. Then rate a product you bought today 👇
+Rate this *pizza.* ~.4 || photo=sliced-pizza-circle; stars:0
+Four stars? Five? You already *did* it. In your head. ~.4 || photo=sliced-pizza-circle; stars:4
+Rate this ice *cream.* ~.35 || photo=hand-holds-up-a-two-scoop-ice-cream-cone; stars:5
+See? Rating things is *easy.* ~.35 || bg=yel; mid
+Writing an essay about it is !not.! ~.4 || bg=red; mid
+So our email starts with *stars.* One tap, and they're in. ~.35 || photo=tracking-sale-on-mobile; ui:email
+Words, photos, video come *after.* If they want. ~.35 || bg=paper; cards:Tap a star/Add a photo/Write a line
+BrainBox Reviews, in the Shopify App Store. || end
+=== b35 | pal=4,style=box,seed=38
+#cap You're not stuck. Which app are you leaving? 👇
+"I can't !leave! my review app." ~.35 || photo=wallet-and-money
+"All my reviews are *in* there." ~.45 || bg=ink; mid
+Whose reviews? *Yours.* ~.4 || bg=yel; big:Yours.; hit=2
+Your customers wrote them. About your *products.* ~.35 || photo=a-trio-of-natural-soaps; ui:rv
+Export them. That's a normal *button,* in most apps. ~.35 || bg=paper; cards:Judge.me/Loox/Yotpo/Stamped
+Bring them to us. Or take ours, and go somewhere *else.* ~.35 || photo=laptop-from-above; ui:import0
+We have an export button *too.* You're never locked in. ~.35 || photo=love-heart-hands; mid
+BrainBox Reviews, in the Shopify App Store. || end
+=== b36 | pal=5,style=box,seed=39
+#cap What's the first thing you look at on a product page? 👇
+How people really *shop.* ~.35 || photo=online-shopping
+Photo. *Two* seconds. ~.25 || photo=mens-leather-dress-shoes; big:2 seconds; hit=1
+Price. *One* second. ~.25 || photo=american-money; big:1 second; hit=1
+Your beautiful story about the !brand?! ~.4 || bg=paper; mid
+[chuckle] *Sorry.* ~.4 || bg=ink; big:0 seconds; hit=0
+Then straight down, to the *reviews.* ~.35 || photo=tracking-sale-on-mobile; phone:0,1900
+If there's nothing there, they're !gone.! ~.4 || bg=red; mid
+So put something there. *Free.* ~.3 || bg=yel; ui:rv
+BrainBox Reviews, in the Shopify App Store. || end
+=== b37 | pal=0,style=box,seed=40
+#cap Honest list. What would you add? 👇
+Things we *don't* have. ~.4 || bg=ink; mid
+A big office. ~.2 || photo=organized-workspace; cross:x; hit=2
+A sales team that !calls! you. ~.25 || photo=contact-us-phone; cross:x; hit=4
+Fifty thousand *ratings.* ~.35 || bg=paper; num:50000|0||ratings; sfx=empty
+A plan that grows when *you* do. ~.4 || photo=stuffed-piggy-bank-savings; cross:x; hit=4
+Things we *do* have? ~.35 || bg=yel; mid
+Unlimited reviews. Questions and answers. Video. For *free.* ~.35 || photo=rack-of-womens-clothing; ticks:Unlimited reviews/Q&A/Photos and videos/Replies
+And time. To *read* what you write. ~.3 || photo=cup-of-herbal-tea; com:I'd like to see…
+BrainBox Reviews, in the Shopify App Store. || end
+=== b38 | pal=1,style=plain,seed=41
+#cap Which one is worse? 1 or 2 👇
+Which one is *worse?* ~.35 || photo=stationery-and-pin-badges
+One. A !bad! review. ~.35 || bg=ink; stars:2
+Two. *No* reviews. ~.45 || bg=paper; rev:No reviews yet|Be the first…||||0
+Most people say one. ~.3 || photo=browsing-clothing; mid
+It's *two.* ~.4 || bg=red; big:Two.; hit=1
+A bad review tells me you're *real.* ~.35 || photo=retail-shopping-package
+No reviews? I think I'm the first !customer.! Ever. ~.4 || photo=small-business-interior
+Get your first one this *week.* The email is free. ~.35 || bg=yel; ui:email
+BrainBox Reviews, in the Shopify App Store. || end
+=== b39 | pal=2,style=box,seed=42
+#cap Pick one and we'll look at it: A, B or C 👇
+You tell us what to build *next.* ~.35 || photo=hands-typing-on-laptop
+*A.* Reviews by text message. ~.35 || bg=yel; big:A; hit=0
+*B.* A shareable picture of your best review. ~.35 || bg=paper; big:B; hit=0
+*C.* Something we haven't thought of. ~.4 || bg=ink; big:C; hit=0
+One letter in the *comments.* That's it. ~.35 || photo=laptop-from-above; com:A!
+We're a new startup. You're !early.! That means you get a say. ~.4 || photo=team-hands-linked-together
+No form. No *ticket* number. Just a letter. ~.35 || bg=red; mid
+BrainBox Reviews, in the Shopify App Store. || end
+=== b40 | pal=3,style=box,seed=43
+#cap "Free" is a big word. What did your "free" app really cost? 👇
+"Free to *install."* ~.45 || photo=free-shipping-written-in-notebook
+[sigh] We all know that !one.! ~.4 || bg=ink; mid
+Free for fourteen days. Then *not.* ~.35 || bg=paper; num:0|14||days. Then?
+Free until you *sell* something. ~.35 || photo=receiving-shipping-box-on-ipad
+Free, but the button you need is !locked.! ~.4 || bg=red; big:Locked.; hit=7
+Ours is free like this. No end *date.* No order limit. ~.35 || bg=yel; ticks:No end date/No order limit/No review limit/Q&A included; fine:Up to 30 review emails a day, and a small mark on the widgets.
+There's a paid plan if you grow. It costs a lot *less.* ~.35 || photo=stuffed-piggy-bank-savings; fine:Compared with the paid plans of Judge.me, Loox, Okendo and Junip, Shopify App Store, 26 December 2026.
+BrainBox Reviews, in the Shopify App Store. || end
+=== b41 | pal=4,style=plain,seed=44
+#cap From order to review. Which step do you forget? 👇
+One order. Watch where it *goes.* ~.35 || photo=a-christmas-package-being-wrapped; toast:New order|#5120, 1 item
+You *ship* it. ~.3 || photo=man-holding-shipping-box-on-red-brick
+A week later, she gets an *email.* ~.35 || photo=tracking-sale-on-mobile; ui:email
+She taps a star. Adds a *photo.* ~.35 || photo=a-lit-candle-with-iced-coffee-and-hair-accessories; stars:5
+You see it. You say *thanks.* ~.35 || bg=yel; ui:reviews
+It lands on your *product* page. ~.3 || bg=paper; rev:Smells amazing|My whole living room smells like vanilla.|a-lit-candle-with-iced-coffee-and-hair-accessories|Thank you! Come back soon.||5
+And the next person *buys.* ~.4 || photo=online-shopping; toast:New order|#5134, 2 items
+You packed one box. That's *it.* ~.35 || bg=ink; mid
+BrainBox Reviews, in the Shopify App Store. || end
+=== b42 | pal=5,style=box,seed=45
+#cap Too much? How many review emails is okay? 👇
+"Leave us a review!" ~.25 || photo=hands-typing-on-laptop; toast:Leave us a review!|Day 1
+"Still waiting for your !review!!" ~.25 || bg=paper; toast:Leave us a review!|Day 1/Still waiting!|Day 2/Last chance!|Day 3
+"[gasp] We miss *you!"* ~.45 || bg=red; toast:We miss you!|Day 4/Are you there?|Day 5/Hello???|Day 6
+!Stop.! ~.45 || bg=ink; mid; slam
+One email. One *reminder.* Then leave them alone. ~.4 || bg=yel; ui:timeline
+People remember shops that don't *beg.* ~.35 || photo=cup-of-herbal-tea
+That's how ours works. And they can unsubscribe with one *click.* ~.3 || photo=laptop-from-above; ticks:One email/One reminder/One-click unsubscribe
+BrainBox Reviews, in the Shopify App Store. || end
+=== b43 | pal=0,style=box,seed=46
+#cap Your review of this video. Go 👇
+Leave this video a *review.* ~.4 || photo=black-headphones-closeup
+One star. "Too !yellow."! ~.35 || bg=yel; rev:Too yellow|My eyes.||||1
+Three stars. "It's fine. I was on the *toilet."* ~.4 || bg=paper; rev:It's fine|I was on the toilet.||||3
+Five stars. "I sent it to my *business* partner." ~.35 || bg=ink; rev:Sent it to my partner|We talked about it for an hour.||||5
+See how much more *that* one tells you? ~.35 || photo=laptop-from-side
+Stars are nice. Words *sell.* ~.4 || bg=red; mid
+Go on. Give us *yours.* We read all of them. ~.35 || photo=coffee-and-cake; com:Four stars. The voice is…
+BrainBox Reviews, in the Shopify App Store. || end
+=== b44 | pal=1,style=plain,seed=47
+#cap Handmade seller? What do you make? 👇
+You make things by *hand.* ~.35 || photo=handmade-charcoal-soap
+Every one is a little *different.* ~.35 || photo=packaged-soap
+A big store has a thousand *reviews.* You have your !mum.! ~.45 || bg=paper; rev:So proud of you|Beautiful soap, darling.||||5
+[chuckle] We love your *mum.* ~.35 || photo=love-heart-hands
+But let's get you some *strangers* too. ~.35 || bg=yel; mid
+Every order gets a kind email. With *your* name on it. ~.35 || photo=hand-tying-twine-on-holiday-gift; ui:email
+It costs you nothing. *Nothing.* ~.35 || bg=ink; big:Nothing.; hit=4; fine:Up to 30 review emails a day in the free plan.
+BrainBox Reviews, in the Shopify App Store. || end
+=== b45 | pal=2,style=box,seed=48
+#cap How fast is your store? Do your apps slow it down? 👇
+Your page is *loading.* ~.4 || photo=laptop-from-above; num:0|3||seconds
+And loading. ~.35 || bg=paper; num:3|5||seconds
+And your customer is… !gone.! ~.45 || bg=red; mid
+Every app adds *weight.* ~.35 || photo=folded-clothes
+So we kept ours *light.* Heavy things only load when somebody scrolls to them. ~.35 || photo=hand-with-heart; ticks:Small files/Loads when needed/Nothing from other servers
+Your photos stay sharp. Your page stays *fast.* ~.35 || photo=mens-leather-dress-shoes; ui:rv
+Test it. Then tell us if we're !wrong.! ~.3 || photo=organized-workspace; com:My page took…
+BrainBox Reviews, in the Shopify App Store. || end
+=== b46 | pal=3,style=box,seed=49
+#cap Slow January? Use it. What are you fixing this month? 👇
+January is *slow.* ~.4 || photo=organized-workspace
+*Good.* ~.35 || bg=yel; big:Good.; hit=0
+You finally have time for the boring !stuff.! ~.35 || photo=making-a-budget-tracking-finances
+Fix your photos. Answer old questions. ~.3 || bg=paper; ticks:Fix product photos/Answer old questions/Clean up apps
+And ask December's customers how it *went.* ~.35 || photo=gift-wrapped-with-bow; ui:email
+By February, your pages look *busy.* ~.35 || photo=rack-of-womens-clothing; ui:rv
+Slow month. Best *month.* ~.4 || bg=ink; mid
+BrainBox Reviews, in the Shopify App Store. || end

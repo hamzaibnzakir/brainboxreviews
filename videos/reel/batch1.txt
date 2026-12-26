@@ -1,0 +1,242 @@
+=== b01 | pal=0,style=box,seed=4
+#cap Which feature do you pay too much for? 👇
+See those little *stars* on Google? ~.35 || photo=online-shopping; stars:5
+On Junip, Google Shopping starts at the $79{seventy_nine_dollar} plan. ~.35 || bg=paper; hit=7; plans:Junip/Free|$0|Unlimited orders/Core|$29|Replies and product groups/Growth|$79|Google Shopping included
+We only have *one* paid plan. ~.25 || bg=ink; mid
+It's in there. And it costs a lot *less.* ~.35 || photo=stuffed-piggy-bank-savings
+Stars in normal search? That's in the *free* plan. ~.35 || photo=tracking-sale-on-mobile; ui:rv
+Google decides when to show them. But your store will be *ready.* ~.3 || bg=yel; big:Ready.; hit=11
+What do you pay too much for? *Tell* us. ~.25 || photo=small-business-interior; com:I pay too much for…
+BrainBox Reviews, in the Shopify App Store. || end
+=== b02 | pal=1,style=plain,seed=5
+#cap Reply to your one-star reviews. What's the worst one you ever got? 👇
+[sigh] One *star.* ~.45 || bg=ink; stars:1
+"Arrived late. Box was crushed." ~.45 || photo=brown-packing-being-shipped; rev:Arrived late|Box was crushed. Mug survived, barely.||||1
+You want to !hide! it. ~.35 || bg=red; mid
+Don't. *Answer* it. ~.4 || bg=yel; slam; mid
+Because the next shopper isn't reading the star. They're reading *you.* ~.35 || photo=browsing-clothing
+Some apps charge for replies. On Junip, that starts at $29{twenty_nine_dollars}. ~.35 || bg=paper; hit=11; plans:Junip/Free|$0|Reviews and rich snippets/Core|$29|Review replies included
+Ours are *free.* Always were. ~.3 || photo=coffee-and-cake; rev:Arrived late|Box was crushed.||So sorry. A new one ships today, and we changed the box.||1
+BrainBox Reviews, in the Shopify App Store. || end
+=== b03 | pal=2,style=box,seed=6
+#cap How many orders does your plan include? Check, then tell us 👇
+[gasp] You hit fifty orders this month! ~.4 || photo=receiving-shipping-box-on-ipad; toast:New order|#1050, 1 item/New order|#1051, 3 items/New order|#1052, 1 item
+Okendo's free plan? !Full.! ~.45 || bg=red; big:Full.; hit=3
+Two hundred orders? ~.25 || bg=paper; num:50|200||orders a month
+Then you've outgrown the next one too. ~.4 || bg=paper; plans:Okendo/Free|$0|Up to 50 orders/Essential|$19|Up to 200 orders/Growth|$119|Up to 1,500 orders
+Our free plan doesn't *count* orders. ~.35 || photo=folded-clothes; mid
+Sell five. Sell five *thousand.* ~.35 || bg=yel; num:5|5000||orders. Still free.; fine:Our free plan sends up to 30 review emails a day.
+We're a new startup. If a limit annoys you, *say* so. ~.25 || photo=contact-us-phone; com:The limit that annoys me…
+BrainBox Reviews, in the Shopify App Store. || end
+=== b04 | pal=3,style=box,seed=7
+#cap A perfect 5.0 can hurt you. Would you trust it? 👇
+Five point zero. *Perfect.* ~.4 || bg=yel; stars:5|5.0
+Would you *believe* it? ~.45 || photo=rack-of-womens-clothing
+Researchers at Northwestern looked at how people buy. ~.3 || photo=browsing-clothing; fine:Spiegel Research Center, Northwestern University
+Products did best between four, and four point *seven.* ~.35 || bg=ink; stars:4.7|4.0 to 4.7; fine:Spiegel Research Center, Northwestern University
+Above that, buying went !down.! ~.35 || bg=paper; bars:4.0|70|good/4.5|100|best/5.0|62|lower|1; fine:Sketch of the finding, not exact numbers. Spiegel Research Center, Northwestern University
+Too good to be *true.* ~.4 || bg=red; mid; slam
+So leave that three-star review up. And *answer* it. ~.3 || photo=close-up-of-classic-gold-and-leather-watch; rev:Nice, runs a bit big|Good watch, strap is long for me.||Thanks! We can send a shorter strap.||3
+BrainBox Reviews. We read every comment. || end
+=== b05 | pal=4,style=box,seed=8
+#cap Your first five reviews matter most. How many does your best product have? 👇
+You don't need a *thousand* reviews. ~.35 || photo=rack-of-womens-clothing
+You need your first *five.* ~.45 || bg=yel; stars:5|five
+In a Northwestern study, a product with five reviews ~.15 || photo=a-trio-of-natural-soaps; shop:a-trio-of-natural-soaps|Soap, no reviews|0/packaged-soap|Soap, five reviews|(5); fine:Spiegel Research Center, Northwestern University
+was *270%{two_hundred_and_seventy_percent}* more likely to sell than one with none. ~.4 || bg=ink; num:0|270|+|%; fine:Purchase likelihood, five reviews against none. Spiegel Research Center, Northwestern University
+After that, each new one helps a bit *less.* ~.35 || bg=paper; bars:1|48|1/5|100|5/10|112|10/50|120|50; fine:Sketch of the finding, not exact numbers.
+So pick your best product. *Today.* ~.3 || photo=hand-tying-twine-on-holiday-gift
+We send the email, and one reminder. In the *free* plan. ~.3 || bg=yel; ui:email
+BrainBox Reviews, in the Shopify App Store. || end
+=== b06 | pal=5,style=plain,seed=9
+#cap Selling something expensive? Read this twice. What do you sell? 👇
+Selling something *expensive?* ~.4 || photo=close-up-of-classic-gold-and-leather-watch
+Then reviews matter even !more.! ~.4 || bg=ink; mid
+In one study, showing reviews on a cheap product raised sales by a hundred and *ninety* percent. ~.35 || bg=paper; num:0|190|+|%; fine:Conversion, lower-priced product. Spiegel Research Center, Northwestern University
+On an expensive one? ~.4 || photo=dainty-gold-necklace; mid
+Three hundred and *eighty.* ~.45 || bg=yel; num:0|380|+|%; fine:Conversion, higher-priced product. Spiegel Research Center, Northwestern University
+More money, more *doubt.* People want proof. ~.35 || photo=wallet-and-money
+Photo reviews, video reviews, verified buyers. All in our *free* plan. ~.3 || photo=stacked-bracelets; ticks:Photo reviews/Video reviews/Verified buyer badge/Replies from you
+BrainBox Reviews, in the Shopify App Store. || end
+=== b07 | pal=0,style=box,seed=10
+#cap Everyone who bought for Christmas. Have you asked them yet? 👇
+Remember *everyone* who bought from you in December? ~.4 || photo=a-christmas-package-being-wrapped
+They opened it. They *love* it. ~.35 || photo=gift-wrapped-with-bow
+And nobody !asked! them how it was. ~.45 || bg=paper; rev:No review yet|Order #1087, delivered 23 December||||0
+That's the easiest review you'll get all *year.* ~.35 || bg=yel; mid
+Our app sends the email after every order you ship. And *one* reminder. ~.35 || photo=receiving-shipping-box-on-ipad; ui:timeline
+You do !nothing.! ~.35 || bg=ink; big:Nothing.; hit=2
+It's in the free plan. Up to thirty emails a *day.* ~.3 || photo=hand-tying-twine-on-holiday-gift; toast:How did you like your order?|Your store, now/How did you like your order?|Your store, now/New review|5 stars
+BrainBox Reviews, in the Shopify App Store. || end
+=== b08 | pal=1,style=box,seed=11
+#cap New year, smaller app bill. How many apps do you pay for? 👇
+New year. New *you.* ~.35 || photo=sparkler-lit-and-burning
+Same old app !bill.! ~.45 || photo=calculating-bills
+Open your Shopify bill. Go on, we'll *wait.* ~.6 || bg=paper; cards:App 1. Still use it?/App 2. What is this?/App 3. Oh no.
+See your review app? How much is it? ~.35 || photo=making-a-budget-tracking-finances
+If that number makes you go [gasp] !ouch,! ~.3 || bg=red; big:Ouch.; hit=5
+try our *free* plan first. ~.35 || bg=yel; ticks:Unlimited reviews/Photos and videos/Q&A/Every widget/Review emails
+Bring your old reviews with you. It takes one *file.* ~.3 || photo=organized-workspace; ui:import0
+BrainBox Reviews. Happy new year. || end
+=== b09 | pal=2,style=plain,seed=12
+#cap Three words. That's all a useful review needs. Finish it: "Fits a bit…" 👇
+What's the most *useful* review in the world? ~.4 || photo=hands-typing-on-laptop
+Not "great product". ~.3 || bg=paper; rev:Great product|Great product.
+Not "love it, five stars". ~.45 || bg=paper; rev:Love it|Love it!! 5 stars!!
+It's *this* one. ~.35 || bg=yel; mid
+"Runs small. Order one size *up."* ~.5 || photo=cobalt-blue-t-shirt; rev:Runs small|I'm usually an M. Order one size up.||||4
+That review just saved you ten *returns.* ~.35 || photo=brown-packing-being-shipped; num:10|0||returns
+So ask better questions. How did it *fit?* ~.35 || photo=folded-clothes; chat:How did it fit?/A bit small/What do you use it for?/Work, mostly
+Custom questions are in our paid plan. And that one costs a lot *less* than most. ~.25 || bg=ink; mid; fine:Compared with the paid plans of Judge.me, Loox, Okendo and Junip on the Shopify App Store, 26 December 2026.
+BrainBox Reviews, in the Shopify App Store. || end
+=== b10 | pal=3,style=box,seed=13
+#cap Name one thing your review app does badly. We're listening 👇
+[chuckle] We're building a review app. With no *money.* ~.4 || photo=stuffed-piggy-bank-savings
+No ads. No sales team. No fancy *office.* ~.4 || bg=ink; cards:No ads/No sales team/No fancy office
+Just us, a laptop, and your !complaints.! ~.4 || photo=coding-on-laptop
+Really. Tell us what your review app does *badly.* ~.35 || bg=yel; com:It does this badly…
+Too slow? Too ugly? Too many upgrade !buttons?! ~.35 || photo=contact-us-phone; bub:Too slow/Too ugly/UPGRADE NOW/Too expensive
+We read every comment. Then we *fix* ours. ~.35 || bg=paper; cards:Read it/Fix it/Show you
+That's the whole plan. ~.3 || photo=team-hands-linked-together
+BrainBox Reviews, in the Shopify App Store. || end
+=== b11 | pal=4,style=box,seed=14
+#cap Is ten reviews per product enough for you? 👇
+How many reviews can you show on one *product?* ~.4 || photo=ripe-red-strawberries-against-pink
+On the free plan of Ali Reviews? ~.3 || bg=paper; mid
+!Ten.! ~.45 || bg=red; num:0|10||reviews per product; fine:Ali Reviews free plan, Shopify App Store, 26 December 2026.
+Review number eleven just sits *there.* ~.45 || bg=paper; rev:Best one yet|This would have sold the next ten.||||5
+The next plan stops at a hundred and *fifty.* ~.35 || bg=paper; plans:Ali Reviews/Free|$0|10 reviews per product/Basic|$14.95|150 reviews per product
+Ours doesn't *stop.* ~.35 || bg=yel; big:No limit.; hit=2
+On the free plan. On every *product.* ~.3 || photo=packaged-soap; ui:rv
+BrainBox Reviews, in the Shopify App Store. || end
+=== b12 | pal=5,style=box,seed=15
+#cap Would you upload a video review? Be honest 👇
+A photo says it looks *nice.* ~.35 || photo=milk-chocolate-bars
+A video says it's *real.* ~.45 || photo=tracking-sale-on-mobile
+On Loox{Looks}, video reviews start at the $49.99{fifty_dollar} plan. ~.4 || bg=paper; hit=7; plans:Loox/Beginner|$0|Photo reviews/Convert|$49.99|Video reviews included
+[chuckle] We looked at that for a *while.* ~.4 || bg=ink; mid
+Then we put them in the *free* plan. ~.4 || bg=yel; big:Free.; hit=6
+Your customer records it on their phone. It shows up on your *product* page. ~.35 || photo=iphone-6-7-phone-cases; phone:200,1100
+You publish it, or you don't. Your *call.* ~.3 || photo=copper-light-in-bedroom; ui:reviews
+BrainBox Reviews, in the Shopify App Store. || end
+=== b13 | pal=0,style=plain,seed=16
+#cap One question, a hundred shoppers. What do yours always ask? 👇
+"Will it fit in my *dishwasher?"* ~.35 || photo=hand-about-to-pour-stove-top-coffee; bub:Will it fit my dishwasher?
+You answer. ~.3 || bg=paper; chat:Will it fit my dishwasher?/Yes, top shelf.
+Tomorrow, somebody else !asks.! ~.35 || photo=cup-of-herbal-tea; bub:Hi, does it fit a dishwasher?/Is it dishwasher safe?/dishwasher ok??
+And again. And [sigh] *again.* ~.45 || bg=red; mid
+Answer it *once,* on the product page. ~.35 || bg=yel; ui:qa
+Every shopper after that just *reads* it. ~.35 || photo=coffee-and-cake; ui:replies
+Questions and answers. *Free* with us. On Judge.me{Judge_dot_me}, it's in the paid plan. ~.3 || bg=paper; plans:Judge.me/Forever Free|$0|Reviews, photos, carousels/Awesome|$15|Q&A widget included
+BrainBox Reviews, in the Shopify App Store. || end
+=== b14 | pal=1,style=box,seed=17
+#cap Did we get your dog right? 👇
+Your store, if your *dog* ran it. ~.45 || photo=business-pug-working-on-laptop
+New order? *Amazing.* ~.3 || photo=business-dog-paws-on-keyboard; toast:New order|#2201, 1 item. GOOD BOY.
+Another order? Also *amazing!* ~.35 || photo=french-bulldog-gets-cozy; toast:New order|#2202, 1 item. GOOD BOY./New order|#2203, 2 items. WALK?
+Bad review? !Confused.! ~.45 || bg=paper; rev:Too small|It doesn't fit my cat.||||2
+He'd forget to ask for reviews, though. [chuckle] So do *you.* ~.4 || photo=business-pug-working-on-laptop
+Let the app ask. Every order, every *time.* ~.35 || bg=yel; ui:email
+It's free. No *treats* needed. ~.3 || photo=french-bulldog-gets-cozy; ticks:Review email/One reminder/Free plan; fine:Up to 30 review emails a day in the free plan.
+BrainBox Reviews, in the Shopify App Store. || end
+=== b15 | pal=2,style=box,seed=18
+#cap Klaviyo and your reviews, together. What's your setup? 👇
+You love *Klaviyo.* ~.35 || photo=laptop-from-side; mid
+You want your reviews *in* it. ~.35 || photo=organized-workspace
+On Junip, that's the $79{seventy_nine_dollar} plan. ~.35 || bg=paper; hit=4; plans:Junip/Free|$0|Unlimited orders/Core|$29|Replies and product groups/Growth|$79|Klaviyo included
+On Okendo, email integrations come with the one for !$299.!{two_hundred_and_ninety_nine.} ~.45 || bg=red; num:0|299|$|a month; fine:Okendo Power plan, Shopify App Store, 26 December 2026.
+We have one paid plan. *One.* ~.3 || bg=ink; big:One.; hit=5
+Klaviyo is in there. Shopify Flow too. And it costs a lot *less.* ~.35 || bg=yel; ticks:Klaviyo/Shopify Flow/Webhooks/Google Shopping stars
+Which app should we connect *next?* ~.3 || photo=stationery-and-pin-badges; com:Please connect…
+BrainBox Reviews, in the Shopify App Store. || end
+=== b16 | pal=3,style=plain,seed=19
+#cap True story. Would you have argued with them? 👇
+Shopify said !no! to our app. ~.45 || bg=red; mid
+They were *right.* ~.45 || bg=ink; mid; slam
+There was a button that let a store type its *own* review. ~.35 || bg=paper; rev:Amazing store!!!|Written by… the store.||||5
+The reviewer typed a fake one. And it went !live.! ~.45 || photo=browsing-clothing; cross:x; hit=9
+We could have argued. We deleted the *button.* ~.4 || bg=yel; big:Deleted.; hit=5
+You can hide a review. You can answer it. You can't !write! one. ~.35 || bg=paper; cards:Hide it: yes/Answer it: yes/Write it: no
+On Christmas Day, Shopify said *yes.* ~.35 || photo=hand-tying-twine-on-holiday-gift; big:Yes.; hit=5
+BrainBox Reviews, in the Shopify App Store. || end
+=== b17 | pal=4,style=box,seed=20
+#cap Have you ever spotted a fake review? How? 👇
+How to spot a !fake! review in ten seconds. ~.4 || photo=browsing-clothing
+*One.* It says nothing. "Great product, great quality, great." ~.35 || bg=paper; rev:Great|Great product, great quality, great.||||5
+*Two.* Twenty of them, all on the same day. ~.35 || bg=paper; toast:Great product!|3 March, 09:01/Great quality!|3 March, 09:02/Great!|3 March, 09:02
+*Three.* Nobody ever complains. About !anything.! ~.4 || bg=yel; stars:5|5.0
+Real ones are messy. "Love it, but the lid is *loud."* ~.4 || photo=cup-of-herbal-tea; rev:Love it, but|the lid is loud. Like, really loud.||||4
+Keep those. They're the ones people *trust.* ~.35 || photo=love-heart-hands
+With us, a store can't write its own. There's no *button* for it. ~.3 || bg=ink; mid
+BrainBox Reviews, in the Shopify App Store. || end
+=== b18 | pal=5,style=box,seed=21
+#cap Five colours, one page of reviews. Do you sell variants? 👇
+Same shirt. *Five* colours. ~.35 || photo=folded-clothes
+You made five products. So the blue one has forty *reviews,* ~.2 || photo=cobalt-blue-t-shirt; shop:cobalt-blue-t-shirt|Tee, blue|(40)/womens-tshirts|Tee, white|0
+and the white one has !zero.! ~.45 || bg=red; num:40|0||reviews
+Same shirt! ~.35 || bg=ink; mid; slam
+Group them. One set of reviews, on *all* five. ~.35 || photo=rack-of-womens-clothing; shop:cobalt-blue-t-shirt|Tee, blue|(40)/womens-tshirts|Tee, white|(40)
+On Fera, that starts with the $29{twenty_nine_dollar} plan. ~.3 || bg=paper; hit=6; plans:Fera/Startup|$9|Up to 200 orders/Small|$29|Product groups included
+With us, it's in the only paid plan there is. And that costs a lot *less.* ~.3 || bg=yel; mid
+BrainBox Reviews, in the Shopify App Store. || end
+=== b19 | pal=0,style=box,seed=22
+#cap What does your store owner day look like? 👇
+Store owner, seven in the *morning.* ~.35 || photo=copper-light-in-bedroom
+Check orders. ~.2 || photo=receiving-shipping-box-on-ipad; toast:New order|#3310, 1 item
+Pack orders. ~.2 || photo=brown-packing-being-shipped
+Answer the same question. !Again.! ~.35 || photo=contact-us-phone; bub:Where is my order?/Does it come in black?/where is my order
+Lunch? [chuckle] What *lunch.* ~.4 || photo=sliced-pizza-circle
+Ask for reviews? You forgot. You *always* forget. ~.4 || bg=paper; mid
+So let something else do it. Every order. One email. One *reminder.* ~.35 || bg=yel; ui:timeline
+That's one job *gone.* For free. ~.3 || photo=coffee-and-cake; ticks:Orders/Packing/Reviews, done by itself; fine:Up to 30 review emails a day in the free plan.
+BrainBox Reviews, in the Shopify App Store. || end
+=== b20 | pal=1,style=plain,seed=23
+#cap Where do your reviews live? Tell us your spot 👇
+Your best review is *hiding.* ~.4 || photo=rack-of-womens-clothing
+At the bottom. Under the size chart. Under the shipping !policy.! ~.4 || bg=paper; phone:0,2200
+Nobody *scrolls* that far. ~.4 || bg=red; mid
+Put stars next to the *price.* ~.3 || photo=mens-leather-dress-shoes; shop:mens-leather-dress-shoes|Leather shoes|(44)
+Put the best ones on your *home* page. ~.3 || bg=ink; cards:Product page/Home page/All reviews page
+Give them their own page. And a little tab that *follows.* ~.35 || photo=laptop-from-side; ticks:Star badge/Carousel/All reviews page/Floating tab/Trust badge
+Every widget we have is in the *free* plan. ~.3 || bg=yel; big:Every one.; hit=8
+BrainBox Reviews, in the Shopify App Store. || end
+=== b21 | pal=2,style=box,seed=24
+#cap Which one would you buy? Honestly 👇
+Two mugs. Same *price.* ~.35 || photo=hand-about-to-pour-stove-top-coffee; shop:hand-about-to-pour-stove-top-coffee|Mug A|0/black-kettle-and-pour-over-coffee|Mug B|(4)
+This one has a perfect *photo.* ~.25 || photo=hand-about-to-pour-stove-top-coffee
+This one has a blurry photo, from a *customer.* ~.4 || bg=paper; rev:In my tiny kitchen|Bigger than I thought. In a good way.|coffee-and-cake|||5
+You already know which one you *trust.* ~.45 || bg=ink; mid
+So why is yours the !first! one? ~.4 || bg=red; mid
+Ask for the photo. People *love* showing off. ~.35 || photo=iphone-6-7-phone-cases; ui:email
+Photo and video reviews, in the *free* plan. ~.3 || bg=yel; ph:coffee-and-cake/french-bulldog-gets-cozy
+BrainBox Reviews, in the Shopify App Store. || end
+=== b22 | pal=3,style=box,seed=25
+#cap Seven days. Too early? Too late? What works for you? 👇
+You asked for a review the day it !shipped.! ~.4 || photo=brown-packing-being-shipped
+They don't *have* it yet. ~.45 || bg=paper; chat:How do you like it?/It's in a van.
+So they ignore you. And next time, they ignore you *faster.* ~.4 || photo=contact-us-phone; bub:Delete/Delete/Unsubscribe
+Give it a *week.* ~.3 || bg=yel; num:0|7||days
+They opened it. They used it. They have *opinions.* ~.35 || photo=coffee-and-cake; rev:Okay, wow|Used it every day this week.||||5
+Then ask. *Once.* And one reminder, a week later. ~.35 || photo=organized-workspace; ui:timeline
+You can change the days. The app does the *rest.* ~.3 || bg=ink; mid
+BrainBox Reviews, in the Shopify App Store. || end
+=== b23 | pal=4,style=plain,seed=26
+#cap Add up your review app over a year. What did you get? 👇
+Quick maths. ~.3 || photo=calculating-bills
+Fifteen dollars a month. Doesn't sound like *much.* ~.35 || bg=paper; num:0|15|$|a month; fine:Judge.me Awesome plan, Shopify App Store, 26 December 2026.
+Fifty? Hm. ~.35 || bg=paper; num:15|50|$|a month; fine:Loox Convert plan is $49.99, Shopify App Store, 26 December 2026.
+A hundred and !nineteen?! ~.4 || bg=red; num:50|119|$|a month; fine:Okendo Growth plan, Shopify App Store, 26 December 2026.
+Now times *twelve.* ~.45 || bg=ink; mid; slam
+[gasp] That's a holiday. That's a new !camera.! ~.4 || bg=paper; bars:Judge.me|180|$180/Loox|600|$600/Okendo|1428|$1,428|1; fine:12 monthly payments of the plans above. Loox before extra orders. All three also have a free plan.
+We cost a lot *less.* And our free plan might be all you need. ~.35 || bg=yel; ticks:Unlimited reviews/Photos and videos/Q&A/Replies/Every widget
+BrainBox Reviews, in the Shopify App Store. || end
+=== b24 | pal=5,style=box,seed=27
+#cap Spam reviews. What's the weirdest one you got? 👇
+"Buy cheap !sunglasses! here." ~.35 || bg=paper; rev:Nice post|Buy cheap sunglasses at…||||5
+Under your *handmade* candles. ~.4 || photo=a-lit-candle-with-iced-coffee-and-hair-accessories
+Thanks. Very *helpful.* ~.45 || bg=ink; mid
+Our spam filter holds the weird ones !back.! ~.3 || bg=yel; ui:reviews
+Real buyers go live. You choose the *rules.* ~.35 || photo=organized-workspace; ticks:Publish by itself/Only from 4 stars, or all/Hold bad words/You decide
+Hide it. Answer it. Publish it. One *tap.* ~.35 || photo=tracking-sale-on-mobile; cards:Hide/Answer/Publish
+In the free plan. *Obviously.* ~.3 || bg=yel; mid
+BrainBox Reviews, in the Shopify App Store. || end
