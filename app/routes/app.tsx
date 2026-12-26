@@ -1,6 +1,6 @@
 import type { HeadersFunction, LinksFunction, LoaderFunctionArgs } from "react-router";
 import adminStyles from "../styles/admin.css?url";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { isRouteErrorResponse, Outlet, useLoaderData, useRevalidator, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
@@ -46,7 +46,42 @@ export default function App() {
 // Shopify needs React Router to catch some thrown responses, so that their headers are included in the response.
 export function ErrorBoundary() {
   const error = useRouteError();
-  return isRouteErrorResponse(error) ? boundary.error(error) : <Trouble error={error} />;
+  // 200 is not an error: it is Shopify's sign-in helper, sent when a page is opened without the store's details.
+  if (isRouteErrorResponse(error) && error.status === 200) return <Reopen helper={String(error.data ?? "")} />;
+  return <Trouble error={error} />;
+}
+
+/**
+ * The browser had to load this page again (after an update, for example) and the store's details fell off the address.
+ * App Bridge keeps them for the tab, so put them back and open the page again.
+ */
+function Reopen({ helper }: { helper: string }) {
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setStuck(true), 6_000);
+    const url = new URL(window.location.href);
+    if (window.top !== window && !url.searchParams.get("shop")) {
+      try {
+        const { shop, host } = JSON.parse(sessionStorage.getItem("app-bridge-config") ?? "{}");
+        if (shop && host) {
+          url.searchParams.set("shop", shop);
+          url.searchParams.set("host", host);
+          url.searchParams.set("embedded", "1");
+          window.location.replace(url);
+        }
+      } catch {
+        // Storage is blocked: the message below says what to do.
+      }
+    }
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <main className="bb-trouble" role="status">
+      <div hidden suppressHydrationWarning dangerouslySetInnerHTML={{ __html: helper }} />
+      <h1>{stuck ? "Open the app from Shopify" : "Opening\u2026"}</h1>
+      {stuck && <p>Go to Apps in your Shopify admin and choose BrainBox Reviews. Your reviews are safe.</p>}
+    </main>
+  );
 }
 
 /** A page that couldn't load, usually because the connection dropped for a moment. It keeps trying by itself. */
