@@ -1,12 +1,20 @@
 import type { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import db from "../db.server";
 
+/**
+ * Creates the store's settings row if it isn't there. Safe when several requests do it at once,
+ * which is what happens the first time a merchant opens the app. (An upsert with nothing to
+ * update isn't: the slower one fails on the unique key.)
+ */
+export async function ensureSettings(shop: string) {
+  await db.shopSettings.createMany({ data: [{ shop }], skipDuplicates: true });
+}
+
 export async function getSettings(shop: string) {
-  return db.shopSettings.upsert({
-    where: { shop },
-    create: { shop },
-    update: {},
-  });
+  const found = await db.shopSettings.findUnique({ where: { shop } });
+  if (found) return found;
+  await ensureSettings(shop);
+  return db.shopSettings.findUniqueOrThrow({ where: { shop } });
 }
 
 export function monthKey(date = new Date()) {
@@ -33,11 +41,8 @@ export function nextDayStart(date = new Date()) {
  *   stars on collection pages and which Google reads for rich results.
  */
 export async function onShopInstalled(shop: string, admin: AdminApiContext) {
-  await db.shopSettings.upsert({
-    where: { shop },
-    create: { shop },
-    update: { uninstalledAt: null },
-  });
+  await ensureSettings(shop);
+  await db.shopSettings.update({ where: { shop }, data: { uninstalledAt: null } });
 
   try {
     const res = await admin.graphql(`#graphql

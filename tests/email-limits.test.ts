@@ -53,7 +53,7 @@ const order = (i: number) => ({
   line_items: [{ product_id: 555, title: "Test Tee" }],
 });
 
-test("free stores stop at 10 emails a month; Pro is first in line; the daily budget defers the rest", async () => {
+test("free stores stop at 30 emails a day; Pro is first in line; the daily budget defers the rest", async () => {
   for (let i = 0; i < 12; i++) await scheduleFromOrder(FREE, order(i));
   for (let i = 0; i < 4; i++) await scheduleFromOrder(PRO, order(100 + i));
   // A repeat fulfillment webhook must not create a second request.
@@ -74,13 +74,15 @@ test("free stores stop at 10 emails a month; Pro is first in line; the daily bud
   assert.doesNotMatch(proMail.html, /Powered by/i);
   assert.match(freeMail.html, /\/apps\/brainbox\/write\?token=/);
 
-  // Next day: fresh budget. Free store has used 8 of 10, so 2 more go out, the rest are skipped.
+  // Next day: fresh budget. The free store has 2 of its 30 left, so the other 2 wait for tomorrow.
   await db.emailDay.deleteMany({});
+  await db.shopSettings.update({ where: { shop: FREE }, data: { emailsSentThisMonth: 28 } });
   const second = await processDueRequests();
   assert.equal(second.sent, 2);
-  assert.equal(second.skipped, 2);
+  assert.equal(second.queued, 2);
   const settings = await db.shopSettings.findUnique({ where: { shop: FREE } });
-  assert.equal(settings?.emailsSentThisMonth, 10);
-  const skipped = await db.reviewRequest.findFirst({ where: { shop: FREE, status: "skipped" } });
-  assert.match(skipped?.lastError ?? "", /Upgrade to Pro/);
+  assert.equal(settings?.emailsSentThisMonth, 30);
+  const waiting = await db.reviewRequest.findFirst({ where: { shop: FREE, status: "scheduled" } });
+  assert.match(waiting?.lastError ?? "", /goes out tomorrow/);
+  assert.ok(waiting!.sendAt > new Date());
 });

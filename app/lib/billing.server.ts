@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { ensureSettings } from "../models/shop.server";
 import { PRO_PLANS } from "./plans";
 
 type Admin = { graphql: (query: string) => Promise<Response> };
@@ -44,10 +45,7 @@ export async function syncPlan(shop: string, billing: Billing, isTest: boolean) 
     isTest,
   });
   const plan = hasActivePayment ? "pro" : "free";
-  await db.shopSettings.upsert({
-    where: { shop },
-    create: { shop, plan },
-    update: { plan },
-  });
+  await ensureSettings(shop);
+  await db.shopSettings.update({ where: { shop }, data: { plan } });
   return { plan, subscription: appSubscriptions[0] ?? null };
 }

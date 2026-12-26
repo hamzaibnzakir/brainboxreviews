@@ -115,8 +115,11 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       skipped: "Skipped",
       completed: "The customer already reviewed everything in this order",
       failed: "Sending failed; see the error on the row",
+      retry: "It didn't go through. We'll try again in a few minutes.",
+      paused: "Our email service has a problem. It will be sent as soon as that is fixed.",
       cancelled: "Cancelled: the products no longer exist or emails are off",
       busy: "This email is already being sent",
+      already_sent: "This email was already sent",
     };
     return { ok: outcome === "sent", message: messages[outcome] ?? outcome };
   }

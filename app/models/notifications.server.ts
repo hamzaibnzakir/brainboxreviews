@@ -9,6 +9,7 @@ import {
   releaseDailySend,
   reserveDailySend,
   sendEmail,
+  sendWithRetries,
 } from "../lib/email.server";
 import { emailButton } from "../lib/email-html";
 import { showWatermark } from "../lib/plans";
@@ -164,8 +165,10 @@ export async function alertMerchant(
   const to = settings.alertEmail || settings.shopEmail;
   if (!to) return;
   if (!(await reserveDailySend())) return; // customer emails take priority
+  const key = `alert:${settings.shop}:${alert.link}:${alert.subject}:${alert.heading}:${alert.body}`;
   try {
-    await sendEmail({
+    await sendWithRetries({
+      key,
       to,
       subject: `[BrainBox] ${alert.subject}`,
       text: `${alert.heading}\n\n${alert.body.replace(/<[^>]+>/g, "")}\n\n${alert.link}`,

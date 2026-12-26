@@ -8,7 +8,7 @@ import { clean, isEmail } from "../lib/moderation";
 import { verifyToken } from "../lib/token.server";
 import { clientIp, rateLimited } from "../lib/rate-limit.server";
 import { getSettings } from "../models/shop.server";
-import { isPro } from "../lib/plans";
+import { isPro, REWARDS_ENABLED } from "../lib/plans";
 import { parseQuestions, readAnswers } from "../lib/review-questions";
 
 const MAX_REQUEST_BYTES = 120 * 1024 * 1024;
@@ -159,7 +159,13 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     }
   }
 
-  const { reward } = await afterReviewSubmitted(review.id);
+  // The review is saved. Alerts and integrations talk to other services, which can be slow, so the
+  // shopper only waits for them when there may be a reward code to show.
+  const after = afterReviewSubmitted(review.id).catch((error) => {
+    console.error(`[submit] follow-up failed for ${review.id}`, error);
+    return { reward: null };
+  });
+  const { reward } = REWARDS_ENABLED ? await after : { reward: null };
   return Response.json({ ok: true, status: review.status, reward, rejectedFiles });
 };
 

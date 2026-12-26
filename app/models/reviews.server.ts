@@ -478,7 +478,7 @@ export async function uploadMedia(shop: string, file: File, kind: "image" | "vid
   const form = new FormData();
   for (const p of target.parameters) form.append(p.name, p.value);
   form.append("file", file, filename);
-  const upload = await fetch(target.url, { method: "POST", body: form });
+  const upload = await fetch(target.url, { method: "POST", body: form, signal: AbortSignal.timeout(120_000) });
   if (!upload.ok) throw new Error(`Upload failed with ${upload.status}`);
 
   return createShopifyFile(admin, target.resourceUrl, kind);

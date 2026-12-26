@@ -17,8 +17,7 @@ export async function askQuestion(input: {
   ip?: string | null;
 }) {
   const settings = await getSettings(input.shop);
-  const suspicious =
-    looksLikeSpam(input.body) || (settings.profanityFilter && containsProfanity(input.body));
+  const suspicious = looksLikeSpam(input.body) || (settings.profanityFilter && containsProfanity(input.body));
 
   const question = await db.question.create({
     data: {
@@ -36,27 +35,19 @@ export async function askQuestion(input: {
   });
 
   if (settings.alertsEnabled && settings.alertOnQuestion) {
-    try {
-      await alertMerchant(settings, {
-        subject: `New question on ${question.productTitle || "a product"}`,
-        heading: `${question.askerName} asked a question`,
-        body: escapeHtml(question.body),
-        link: `https://admin.shopify.com/store/${input.shop.replace(".myshopify.com", "")}/apps/${process.env.SHOPIFY_API_KEY}/app/questions`,
-        linkText: "Answer it",
-      });
-    } catch (error) {
-      console.error(`[alert] question ${question.id}`, error);
-    }
+    // Not awaited: the shopper shouldn't wait for the merchant's email to go out.
+    void alertMerchant(settings, {
+      subject: `New question on ${question.productTitle || "a product"}`,
+      heading: `${question.askerName} asked a question`,
+      body: escapeHtml(question.body),
+      link: `https://admin.shopify.com/store/${input.shop.replace(".myshopify.com", "")}/apps/${process.env.SHOPIFY_API_KEY}/app/questions`,
+      linkText: "Answer it",
+    }).catch((error) => console.error(`[alert] question ${question.id}`, error));
   }
   return question;
 }
 
-export async function listPublicQuestions(opts: {
-  shop: string;
-  productId: string;
-  page?: number;
-  perPage?: number;
-}) {
+export async function listPublicQuestions(opts: { shop: string; productId: string; page?: number; perPage?: number }) {
   // Query params can be fractional, huge or Infinity; Prisma needs safe integers.
   const perPage = Math.min(20, Math.max(1, Math.floor(opts.perPage ?? 5) || 5));
   const page = Math.min(10_000, Math.max(1, Math.floor(opts.page ?? 1) || 1));

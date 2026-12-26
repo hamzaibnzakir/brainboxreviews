@@ -21,11 +21,8 @@ export function readUnsubscribeToken(token: string | null) {
 }
 
 export async function optOut(shop: string, hash: string) {
-  await db.emailOptOut.upsert({
-    where: { shop_emailHash: { shop, emailHash: hash } },
-    create: { shop, emailHash: hash },
-    update: {},
-  });
+  // Mail apps may send the one-click request twice at the same time.
+  await db.emailOptOut.createMany({ data: [{ shop, emailHash: hash }], skipDuplicates: true });
 }
 
 export async function isOptedOut(shop: string, email: string) {

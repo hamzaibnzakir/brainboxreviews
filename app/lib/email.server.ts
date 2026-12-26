@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import db from "../db.server";
 import { emailLayout as layout, escapeHtml, fillTemplate, type EmailBrand } from "./email-html";
 
@@ -19,6 +20,46 @@ export interface OutgoingEmail {
   replyTo?: string | null;
   /** Extra headers, e.g. List-Unsubscribe. */
   headers?: Record<string, string>;
+  /** Same key, same email: Brevo sends it once, however often we ask within 15 minutes. */
+  key?: string;
+}
+
+/**
+ * Why an email didn't go out, which decides what happens next:
+ *  - "retry":    a hiccup (timeout, rate limit, server error). Try this email again soon.
+ *  - "provider": our account or key has a problem, so no email will work. Stop and try later.
+ *  - "refused":  this address or message can't be sent. Trying again won't help.
+ */
+export class EmailError extends Error {
+  constructor(
+    readonly kind: "retry" | "provider" | "refused",
+    message: string,
+  ) {
+    super(message);
+    this.name = "EmailError";
+  }
+}
+
+const TIMEOUT_MS = 15_000;
+/** After a provider problem, leave Brevo alone for a while instead of failing every email. */
+const PAUSE_MS = 5 * 60_000;
+let pausedUntil = 0;
+export const emailPaused = () => Date.now() < pausedUntil;
+
+function classify(status: number, body: string): EmailError {
+  const detail = `Brevo ${status}: ${body.slice(0, 300)}`;
+  if (status === 429 || status === 408 || status >= 500) return new EmailError("retry", detail);
+  // 401 and 403 are also what Brevo answers when it doesn't know the server's IP address.
+  if (status !== 400 || /not_enough_credits|under_validation|permission_denied|unauthorized|sender/i.test(body)) {
+    return new EmailError("provider", detail);
+  }
+  return new EmailError("refused", detail);
+}
+
+/** Brevo wants a UUID. The same key text always gives the same one. */
+function uuidFrom(key: string) {
+  const h = createHash("sha256").update(key).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
 export function emailConfigured() {
@@ -37,7 +78,7 @@ const today = () => new Date().toISOString().slice(0, 10);
  */
 export async function reserveDailySend() {
   const day = today();
-  await db.emailDay.upsert({ where: { day }, create: { day }, update: {} });
+  await db.emailDay.createMany({ data: [{ day }], skipDuplicates: true });
   const taken = await db.emailDay.updateMany({
     where: { day, count: { lt: dailyLimit() } },
     data: { count: { increment: 1 } },
@@ -65,32 +106,69 @@ export async function sendEmail(email: OutgoingEmail) {
     return { messageId: "dry-run" };
   }
 
-  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: {
-      "api-key": process.env.BREVO_API_KEY,
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-    body: JSON.stringify({
-      sender: {
-        email: address,
-        name: (email.fromName || process.env.EMAIL_FROM_NAME || "BrainBox Reviews")
-          .replace(/[<>"]/g, "")
-          .slice(0, 70),
+  const headers = { ...email.headers, ...(email.key ? { idempotencyKey: uuidFrom(email.key) } : {}) };
+  let status: number;
+  let body: string;
+  try {
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      // Without a limit, one reply that never comes would hold up every later email.
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      headers: {
+        "api-key": process.env.BREVO_API_KEY,
+        "Content-Type": "application/json",
+        Accept: "application/json",
       },
-      to: [{ email: email.to, ...(email.toName ? { name: email.toName } : {}) }],
-      subject: email.subject,
-      htmlContent: email.html,
-      textContent: email.text,
-      ...(email.replyTo ? { replyTo: { email: email.replyTo } } : {}),
-      ...(email.headers ? { headers: email.headers } : {}),
-    }),
-  });
-  if (!res.ok) {
-    throw new Error(`Brevo ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      body: JSON.stringify({
+        sender: {
+          email: address,
+          name: (email.fromName || process.env.EMAIL_FROM_NAME || "BrainBox Reviews")
+            .replace(/[<>"]/g, "")
+            .slice(0, 70),
+        },
+        to: [{ email: email.to, ...(email.toName ? { name: email.toName.slice(0, 70) } : {}) }],
+        subject: email.subject,
+        htmlContent: email.html,
+        textContent: email.text,
+        ...(email.replyTo ? { replyTo: { email: email.replyTo } } : {}),
+        ...(Object.keys(headers).length ? { headers } : {}),
+      }),
+    });
+    status = res.status;
+    body = await res.text();
+  } catch (error) {
+    throw new EmailError("retry", `Brevo could not be reached: ${String(error)}`);
   }
-  return (await res.json()) as { messageId: string };
+  // It already has this exact email from an earlier try whose answer we never got.
+  if (status === 400 && /duplicate_request/.test(body)) return { messageId: "duplicate" };
+  if (status < 200 || status > 299) {
+    const error = classify(status, body);
+    if (error.kind === "provider") {
+      pausedUntil = Date.now() + PAUSE_MS;
+      console.error(`[email] PAUSED for 5 minutes, no email will be sent: ${error.message}`);
+    }
+    throw error;
+  }
+  pausedUntil = 0;
+  let messageId = "";
+  try {
+    messageId = (JSON.parse(body) as { messageId?: string }).messageId ?? "";
+  } catch {
+    // Accepted is accepted, whatever the reply looks like.
+  }
+  return { messageId };
+}
+
+/** For emails that aren't in the review request queue: a few tries over about a minute. */
+export async function sendWithRetries(email: OutgoingEmail, waits = [3_000, 15_000, 40_000]) {
+  for (let i = 0; ; i++) {
+    try {
+      return await sendEmail(email);
+    } catch (error) {
+      if (!(error instanceof EmailError) || error.kind !== "retry" || i >= waits.length) throw error;
+      await new Promise((r) => setTimeout(r, waits[i]));
+    }
+  }
 }
 
 export { escapeHtml, fillTemplate };

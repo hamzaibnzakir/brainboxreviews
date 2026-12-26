@@ -221,6 +221,8 @@ model ReviewRequest {
   remindAt      DateTime?
   remindedAt    DateTime?
   lastError     String?
+  attempts      Int       @default(0) // tries for the email that is due now; back to 0 once it is sent
+  claimedAt     DateTime? // when it became "sending", so a crash can't leave it there
   createdAt     DateTime  @default(now())
 
   @@unique([shop, orderId])

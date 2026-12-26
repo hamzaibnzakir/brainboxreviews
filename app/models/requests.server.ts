@@ -5,7 +5,9 @@ import { unauthenticated } from "../shopify.server";
 import { FREE_DAILY_EMAILS, isPro, showWatermark } from "../lib/plans";
 import { requestEmail } from "../lib/email-html";
 import {
+  EmailError,
   emailBrand,
+  emailPaused,
   fillTemplate,
   releaseDailySend,
   reserveDailySend,
@@ -14,8 +16,26 @@ import {
 import { signToken } from "../lib/token.server";
 import { dayKey, getSettings, nextDayStart } from "./shop.server";
 import { KLAVIYO_REQUEST_METRIC, klaviyoEvent } from "../lib/integrations.server";
+import { withTimeout } from "../lib/timeout";
 
-const DAY = 24 * 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/** Waiting time before each new try. The first falls inside Brevo's 15-minute duplicate check. */
+const RETRY_AFTER = [2 * MINUTE, 10 * MINUTE, HOUR, 4 * HOUR, 12 * HOUR, DAY, DAY];
+/** An email that has been "sending" this long was cut off by a crash or restart. */
+const STUCK_AFTER = 3 * MINUTE;
+/** Emails per store and run, so one store with a long queue can't hold up the others. */
+const PER_SHOP = 40;
+/** Then let the other background jobs have a turn. The rest goes out in the next run. */
+const RUN_TIME = 4 * MINUTE;
+
+let stopping = false;
+/** Called when the server shuts down: finish the email in hand, start no new one. */
+export const stopSending = () => {
+  stopping = true;
+};
 
 export interface RequestProduct {
   id: string;
@@ -57,21 +77,23 @@ export async function scheduleFromOrder(shop: string, order: OrderPayload) {
   if (!products.length) return null;
 
   const orderId = String(order.id);
-  return db.reviewRequest.upsert({
-    where: { shop_orderId: { shop, orderId } },
-    create: {
-      shop,
-      orderId,
-      orderName: order.name ?? "",
-      customerId: order.customer?.id ? String(order.customer.id) : null,
-      customerEmail: email,
-      customerName: order.customer?.first_name ?? "",
-      productIds: JSON.stringify(products),
-      sendAt: new Date(Date.now() + settings.requestDelayDays * DAY),
-    },
-    // A second fulfillment for the same order doesn't reschedule the email.
-    update: {},
+  // A second fulfillment, or the same webhook delivered twice, doesn't reschedule the email.
+  await db.reviewRequest.createMany({
+    data: [
+      {
+        shop,
+        orderId,
+        orderName: order.name ?? "",
+        customerId: order.customer?.id ? String(order.customer.id) : null,
+        customerEmail: email,
+        customerName: order.customer?.first_name ?? "",
+        productIds: JSON.stringify(products),
+        sendAt: new Date(Date.now() + settings.requestDelayDays * DAY),
+      },
+    ],
+    skipDuplicates: true,
   });
+  return db.reviewRequest.findUnique({ where: { shop_orderId: { shop, orderId } } });
 }
 
 /** Mark the request as done once the customer has left a review. */
@@ -85,7 +107,7 @@ export async function completeRequest(id: string) {
 async function loadProductDetails(shop: string, products: RequestProduct[]) {
   try {
     const { admin } = await unauthenticated.admin(shop);
-    const res = await admin.graphql(
+    const asked = admin.graphql(
       `#graphql
       query BrainBoxRequestProducts($ids: [ID!]!) {
         nodes(ids: $ids) {
@@ -97,7 +119,10 @@ async function loadProductDetails(shop: string, products: RequestProduct[]) {
       }`,
       { variables: { ids: products.map((p) => `gid://shopify/Product/${p.id}`) } },
     );
-    const nodes = ((await res.json()).data?.nodes ?? []) as Array<{
+    const data = (await withTimeout(asked.then((r) => r.json()), 15_000, "product details")).data;
+    // No answer isn't the same as "these products were deleted", which cancels the email.
+    if (!Array.isArray(data?.nodes)) throw new Error("no products in the response");
+    const nodes = data.nodes as Array<{
       id?: string;
       title?: string;
       handle?: string;
@@ -215,26 +240,60 @@ async function releaseShopEmail(settings: ShopSettings) {
   });
 }
 
-type Outcome = "sent" | "busy" | "cancelled" | "completed" | "skipped" | "deferred" | "queued" | "failed";
+type Outcome = "sent" | "busy" | "cancelled" | "completed" | "skipped" | "deferred" | "queued" | "retry" | "paused" | "failed";
+
+/**
+ * What to do with an email that didn't go out. Problems that pass are tried again, later each
+ * time; only an address that can't work, or a week of failed tries, ends as "failed".
+ */
+async function afterFailure(
+  request: ReviewRequest,
+  isReminder: boolean,
+  error: unknown,
+  finish: (data: Partial<ReviewRequest>) => Promise<unknown>,
+): Promise<Outcome> {
+  const kind = error instanceof EmailError ? error.kind : "retry";
+  // Where the email goes back to in the queue.
+  const due = (at: Date) => (isReminder ? { status: "sent", remindAt: at } : { status: "scheduled", sendAt: at });
+  if (kind === "provider") {
+    // Nothing is wrong with this email. Leave it due, so it goes out as soon as sending works again.
+    await finish({ ...due(new Date()), lastError: "Waiting: our email service has a problem. It will be sent as soon as that is fixed." });
+    return "paused";
+  }
+  const attempts = request.attempts + 1;
+  const wait = RETRY_AFTER[attempts - 1];
+  if (kind === "refused" || !wait) {
+    await finish({
+      status: "failed",
+      attempts,
+      lastError:
+        kind === "refused"
+          ? "The email service refused this address. Check it for typos."
+          : `Not delivered after ${attempts} tries over a few days. Use "Send now" to try again.`,
+    });
+    return "failed";
+  }
+  await finish({ ...due(new Date(Date.now() + wait)), attempts, lastError: `Delayed: try ${attempts} didn't go through. We'll try again.` });
+  return "retry";
+}
 
 async function deliver(request: ReviewRequest, isReminder: boolean): Promise<Outcome> {
   if (request.status === "sending") return "busy";
   // Claim the row first so two app instances never send the same email.
   const claimed = await db.reviewRequest.updateMany({
     where: { id: request.id, status: request.status },
-    data: { status: "sending" },
+    data: { status: "sending", claimedAt: new Date() },
   });
   if (!claimed.count) return "busy";
   const finish = (data: Partial<ReviewRequest>) =>
-    db.reviewRequest.update({ where: { id: request.id }, data });
+    db.reviewRequest.updateMany({ where: { id: request.id }, data: { ...data, claimedAt: null } });
 
   try {
     return await deliverClaimed(request, isReminder, finish);
   } catch (error) {
-    // Never leave a row stuck in "sending" (it would never be picked up again).
+    // If the database is away too, the row stays "sending" and recoverStuck() picks it up.
     console.error(`[requests] delivery crashed for ${request.id}`, error);
-    await finish({ status: "failed", lastError: String(error).slice(0, 500) }).catch(() => {});
-    return "failed";
+    return afterFailure(request, isReminder, error, finish).catch(() => "retry" as const);
   }
 }
 
@@ -298,11 +357,12 @@ async function deliverClaimed(
     const now = new Date();
     await finish(
       isReminder
-        ? { status: "reminded", remindedAt: now, lastError: null }
+        ? { status: "reminded", remindedAt: now, lastError: null, attempts: 0 }
         : {
             status: "sent",
             sentAt: now,
             lastError: null,
+            attempts: 0,
             remindAt: settings.reminderEnabled ? new Date(now.getTime() + settings.reminderDelayDays * DAY) : null,
           },
     );
@@ -344,23 +404,25 @@ async function deliverClaimed(
       ...message,
       fromName: settings.emailSenderName || settings.shopName,
       replyTo: settings.emailReplyTo || settings.shopEmail,
+      // sentAt keeps a deliberate "Send now" for an email that already went out from counting as a duplicate.
+      key: `${request.id}:${isReminder ? "reminder" : "first"}:${request.sentAt?.getTime() ?? 0}`,
     });
   } catch (error) {
-    console.error(`[requests] send failed for ${request.id}`, error);
+    console.error(`[requests] send failed for ${request.id}: ${error instanceof Error ? error.message : error}`);
     await releaseDailySend();
     await releaseShopEmail(settings);
-    await finish({ status: "failed", lastError: String(error).slice(0, 500) });
-    return "failed";
+    return afterFailure(request, isReminder, error, finish);
   }
 
   const now = new Date();
   await finish(
     isReminder
-      ? { status: "reminded", remindedAt: now, lastError: null }
+      ? { status: "reminded", remindedAt: now, lastError: null, attempts: 0 }
       : {
           status: "sent",
           sentAt: now,
           lastError: null,
+          attempts: 0,
           remindAt: settings.reminderEnabled
             ? new Date(now.getTime() + settings.reminderDelayDays * DAY)
             : null,
@@ -370,45 +432,65 @@ async function deliverClaimed(
 }
 
 /**
- * Send every email that is due. Pro stores go first, so when the app-wide
+ * Puts emails back in the queue that were being sent when the server crashed or restarted.
+ * If the email had in fact gone out, Brevo recognises its key and doesn't send it again.
+ */
+export async function recoverStuck() {
+  const stuck = {
+    status: "sending",
+    OR: [{ claimedAt: null }, { claimedAt: { lt: new Date(Date.now() - STUCK_AFTER) } }],
+  };
+  const [first, reminders] = await db.$transaction([
+    db.reviewRequest.updateMany({ where: { ...stuck, sentAt: null }, data: { status: "scheduled", claimedAt: null } }),
+    db.reviewRequest.updateMany({ where: { ...stuck, sentAt: { not: null } }, data: { status: "sent", claimedAt: null } }),
+  ]);
+  const count = first.count + reminders.count;
+  if (count) console.warn(`[requests] put ${count} interrupted email(s) back in the queue`);
+  return count;
+}
+
+/** Oldest due emails of every store that has any, at most PER_SHOP each. */
+async function dueNow(now: Date) {
+  const kinds = [
+    { reminder: false, where: { status: "scheduled", sendAt: { lte: now } }, orderBy: { sendAt: "asc" as const } },
+    { reminder: true, where: { status: "sent", remindAt: { lte: now } }, orderBy: { remindAt: "asc" as const } },
+  ];
+  const jobs: Array<{ r: ReviewRequest; reminder: boolean; turn: number }> = [];
+  for (const { reminder, where, orderBy } of kinds) {
+    const shops = await db.reviewRequest.groupBy({ by: ["shop"], where });
+    for (const { shop } of shops) {
+      const rows = await db.reviewRequest.findMany({ where: { ...where, shop }, orderBy, take: PER_SHOP });
+      rows.forEach((r, turn) => jobs.push({ r, reminder, turn }));
+    }
+  }
+  return jobs;
+}
+
+/**
+ * Send every email that is due. Stores take turns. Pro stores go first, so when the app-wide
  * daily budget runs out it is free stores whose emails wait until tomorrow.
  */
-export async function processDueRequests(limit = 200) {
-  const now = new Date();
-  const [due, reminders] = await Promise.all([
-    db.reviewRequest.findMany({
-      where: { status: "scheduled", sendAt: { lte: now } },
-      orderBy: { sendAt: "asc" },
-      take: limit,
-    }),
-    db.reviewRequest.findMany({
-      where: { status: "sent", remindAt: { lte: now } },
-      orderBy: { remindAt: "asc" },
-      take: limit,
-    }),
-  ]);
-  if (!due.length && !reminders.length) return {};
+export async function processDueRequests() {
+  const recovered = await recoverStuck();
+  const results: Record<string, number> = recovered ? { recovered } : {};
+  if (emailPaused()) return { ...results, paused: 1 };
 
-  const shops = [...new Set([...due, ...reminders].map((r) => r.shop))];
-  const proShops = new Set(
-    (
-      await db.shopSettings.findMany({
-        where: { shop: { in: shops }, plan: "pro" },
-        select: { shop: true },
-      })
-    ).map((s) => s.shop),
+  const jobs = await dueNow(new Date());
+  if (!jobs.length) return results;
+  const shops = [...new Set(jobs.map((j) => j.r.shop))];
+  const pro = new Set(
+    (await db.shopSettings.findMany({ where: { shop: { in: shops }, plan: "pro" }, select: { shop: true } })).map((s) => s.shop),
   );
-  const jobs = [
-    ...due.map((r) => ({ r, reminder: false })),
-    ...reminders.map((r) => ({ r, reminder: true })),
-  ].sort((a, b) => Number(proShops.has(b.r.shop)) - Number(proShops.has(a.r.shop)));
+  jobs.sort((a, b) => Number(pro.has(b.r.shop)) - Number(pro.has(a.r.shop)) || a.turn - b.turn);
 
-  const results: Record<string, number> = {};
+  const end = Date.now() + RUN_TIME;
   for (const job of jobs) {
+    if (stopping || Date.now() > end) break;
     const outcome = await deliver(job.r, job.reminder);
     const key = job.reminder ? `reminder_${outcome}` : outcome;
     results[key] = (results[key] ?? 0) + 1;
-    if (outcome === "deferred") break; // daily budget used up
+    // Daily budget used up, or no email can be sent right now.
+    if (outcome === "deferred" || outcome === "paused") break;
   }
   return results;
 }
@@ -418,5 +500,7 @@ export async function sendRequestNow(shop: string, id: string) {
   const request = await db.reviewRequest.findFirst({ where: { shop, id } });
   if (!request) return "not_found";
   if (request.status === "completed") return "completed";
+  // A second click, or a page that was open while the email went out.
+  if (request.status === "sent" || request.status === "reminded") return "already_sent";
   return deliver(request, false);
 }

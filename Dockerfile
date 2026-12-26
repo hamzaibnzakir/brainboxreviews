@@ -25,4 +25,5 @@ USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s CMD wget -qO- http://127.0.0.1:3000/healthz || exit 1
 # Apply pending migrations, then start. (prisma generate already ran at build time.)
-CMD ["sh", "-c", "npx prisma migrate deploy && npm run start"]
+# "exec" makes node the main process, so it hears Docker's stop signal and can finish the email in hand.
+CMD ["sh", "-c", "npx prisma migrate deploy && exec node node_modules/@react-router/serve/bin.js ./build/server/index.js"]

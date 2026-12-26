@@ -20,7 +20,7 @@
     "vite": "vite",
     "typecheck": "react-router typegen && tsc --noEmit",
     "test": "tsx --test tests/unit.test.ts tests/widget-preview.test.ts",
-    "test:db": "tsx --test tests/email-limits.test.ts"
+    "test:db": "tsx --test --test-concurrency=1 tests/email-limits.test.ts tests/email-queue.test.ts"
   },
   "type": "module",
   "engines": {

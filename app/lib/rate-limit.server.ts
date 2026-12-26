@@ -5,7 +5,7 @@ const hits = new Map<string, number[]>();
 export function rateLimited(key: string, max: number, windowMs: number) {
   const now = Date.now();
   const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
-  recent.push(now);
+  if (recent.length <= max) recent.push(now); // one over is enough to say no
   hits.set(key, recent);
   if (hits.size > 10_000) {
     for (const [k, v] of hits) {
