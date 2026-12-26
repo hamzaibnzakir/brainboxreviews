@@ -31,5 +31,5 @@ async def main():
         await asyncio.gather(*[work(k) for k in range(W)]); print(n,z-a,'frames',round(time.time()-t0),'s',flush=True)
     if z<N: return
     subprocess.run([sys.executable,H+'/../loop/sound.py',O],check=True)
-    subprocess.run(['ffmpeg','-nostdin','-y','-v','error','-framerate',str(FPS),'-i',O+'/f/%05d.jpg','-i',O+'/mix.wav','-frames:v',str(N),'-c:v','libx264','-preset','medium','-crf','17','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709:out_range=tv','-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',f'{H}/out/{n}.mp4'],check=True)
+    subprocess.run(['ffmpeg','-nostdin','-y','-v','error','-framerate',str(FPS),'-i',O+'/f/%05d.jpg','-i',O+'/mix.wav','-frames:v',str(N),'-c:v','libx264','-preset','medium','-crf','20','-maxrate','12M','-bufsize','24M','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709:out_range=tv','-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',f'{H}/out/{n}.mp4'],check=True)
 asyncio.run(main())

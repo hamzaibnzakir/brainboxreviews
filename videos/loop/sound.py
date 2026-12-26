@@ -56,7 +56,7 @@ def music(dur,style,seed=1,quiet=()):
         if last and full: # a small turn before the next part
             for i in range(6): put(D,clap(),(o+3.25+i*.125)*b,.16+.05*i,(-.4,.4)[i%2])
     M2=np.stack([verb(M[:,i],1.2,.28,7000)[:n] for i in (0,1)],1)
-    Y=D*.8+(M2*2.3+(L*.40+hp(np.tanh(L*2.2),170)*.30)[:,None])*duck[:,None]; Y=np.stack([hp(Y[:,i],34) for i in (0,1)],1); return np.tanh(Y*.9)[:int(dur*SR)]
+    Y=D*1.25+(M2*2.0+(L*.40+hp(np.tanh(L*2.2),170)*.30)[:,None])*duck[:,None]; Y=np.stack([hp(Y[:,i],34) for i in (0,1)],1); return np.tanh(Y*.9)[:int(dur*SR)]
 def mix(d):
     c=json.load(open(d+'/cues.json')); dur=c['dur']; n=int(round(dur*SR)); FX=np.zeros((n+4*SR,2)); cache={}
     for t,name,g,*a in c['cues']:
