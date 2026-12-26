@@ -30,12 +30,12 @@ var F30 = "Free plan: any number of orders, up to 30 review emails a day.", D26 
     [8, "", "loop", { s: "tower", w: [["one review", .1, 3.9, 200], ["at a time", 4, 8.2, 190, "", "#fff", 1]] }],
     [5, "whipU", "flips", { w: ["day one", "day ten", ["day", "300"], ["still", "free"], "nice."], pal: ["white", "violet"], ac: [3] }],
     [6, "zoom", "count", { to: 1000, label: "reviews? no limit.", pal: "gold" }],
-    [6, "circle", "clip", { set: "D", map: [[0, 194], [4, 286], [6, 287]], w: [["stack them up", 1, 6.3, 190, 150, "#ffffff", 0, 1]], fine: "Sample reviews" }],
+    [6, "circle", "clip", { set: "D", map: [[0, 194], [4, 286], [6, 287]], w: [["stack them up", 1, 6.3, 190, 150, "#ffffff", 0, 1]], fine: "Sample reviews", fy: 1646 }],
     [7, "flash", "end", { pal: "pink", w: "Free plan. Shopify App Store." }]]) || fineAll(8, 25, F30),
   m07: () => FILM({ mu: { style: "glass", seed: 7 } }, [
     [8, "", "loop", { s: "cube", w: [["reviews", .1, 3.9, 190], ["shouldn't be", 4, 8.2, 180, 170], ["a puzzle", 4.5, 8.2, 330, 230, "#4b1fe0", 1]] }],
     [6, "cube", "switches", { top: "so they're not", w: ["Asks by itself", "Reminds once", "Shows them off"], pal: "white" }],
-    [6, "zoom", "clip", { set: "P", map: [[0, 6], [2.6, 32], [6, 62]], w: [["any page", 1.4, 6.3, 250, 200, "#ffffff", 0, 1]], fine: "Sample reviews" }],
+    [6, "zoom", "clip", { set: "P", map: [[0, 6], [2.6, 32], [6, 62]], w: [["any page", 1.4, 6.3, 250, 200, "#ffffff", 0, 1]], fine: "Sample reviews", fy: 1646 }],
     [6, "whipL", "path", { pal: "mint", w: [["no code.", null, 230], ["no card.", null, 230], ["no", null, 160], ["order limit.", null, 230, "", 0, 1]], seed: 6 }],
     [7, "out", "end", {}]]) || fineAll(8, 26, F30),
   m08: () => FILM({ mu: { style: "jersey", seed: 8 } }, [
@@ -46,24 +46,24 @@ var F30 = "Free plan: any number of orders, up to 30 review emails a day.", D26 
     [5, "zoom", "clip", { set: "D", map: [[0, 288], [4, 336], [5, 336]], w: [["and it's a lot", .2, 5.3, 470, 170], ["less after that", 1.6, 5.3, 1120, 170, "#ffd36b", 1]] }],
     [7, "out", "end", { pal: "coral" }]]) || (fineAll(0, 14, "A month: Judge.me Awesome $15, Loox Convert $49.99, Okendo Growth $119 and Power $299. All three also have free plans. " + D26), fineAll(14, 20, F30), fineAll(20, 25, "Compared with the paid plans of Judge.me, Loox, Okendo and Junip. " + D26)),
   m09: () => FILM({ mu: { style: "trap", seed: 9 } }, [
-    [8, "", "loop", { s: "locks", w: [["often", .1, 2.6, 170, 210], ["locked.", .8, 2.6, 330, 260, "#5a22f0"], ["open here.", 2.8, 8.2, 200, 210]] }],
-    [8, "whipL", "loop", { s: "locks", off: 8, w: [["all of it", .1, 3.9, 170, 230], ["free plan", 4, 8.2, 180, 230, "#5a22f0"]] }],
-    [5, "flash", "flips", { w: ["click.", "click.", "click.", ["click", "click"], "done."], pal: ["violet", "gold"], ac: [] }],
-    [7, "zoom", "end", {}]]) || (fineAll(0, 8, "Q&A is in paid plans on Judge.me and Okendo. Video reviews start at $49.99 on Loox. All three also have free plans. " + D26), fineAll(8, 21, F30)),
+    [5, "", "flips", { w: ["click.", "click.", "click.", ["click", "click"], "open."], pal: ["violet", "gold"], ac: [] }],
+    [6, "flash", "tiles", { w: [["often|locked", "black"], ["open|here", "mint"]] }],
+    [8, "zoom", "switches", { top: "all of it", w: ["Q&A", "Video reviews", "Photo reviews", "Your replies"], pal: "violet" }],
+    [7, "out", "end", { pal: "gold" }]]) || (fineAll(5, 11, "Q&A is in paid plans on Judge.me and Okendo. Video reviews start at $49.99 on Loox. All three also have free plans. " + D26), fineAll(11, 19, F30)),
   m10: () => FILM({ mu: { style: "glass", seed: 10 } }, [
-    [8, "", "loop", { s: "parcel", w: [["orders in.", .1, 3.9, 180, 220], ["reviews out.", 4, 8.2, 190, 190, "#ffd36b"]] }],
+    [8, "", "loop", { s: "parcel", note: "Sample reviews", w: [["orders in.", .1, 3.9, 180, 220], ["reviews out.", 4, 8.2, 190, 190, "#ffd36b"]] }],
     [8, "zoom", "mail", { it: "Headphones, 1 item", ask: "How do they<br>sound?", img: "phones", s: 440, y: 790, w: "loud and clear." }],
     [6, "circle", "ring", { w: ["photos", "videos", "stars"] }],
     [7, "out", "end", { w: "It asks, so you don't have to." }]]) || fineAll(8, 22, F30),
   m11: () => FILM({ mu: { style: "glass", seed: 11 } }, [
-    [6, "", "loop", { s: "marble", w: [["watch", .1, 2.9, 1130, 260, "#ffffff", 0, 1], ["your orders", 3, 6.3, 1130, 180, "#ffffff", 0, 1]] }],
-    [6, "cut", "loop", { s: "marble", off: 6, z: .05, w: [["turn", .1, 2.4, 1130, 260, "#ffffff", 0, 1], ["gold", 2.4, 6.3, 1100, 340, "#ffc23c", 1, 1]] }],
-    [6, "zoom", "clip", { set: "P", map: [[0, 218], [5, 278], [6, 284]], w: [["they ship,", .3, 3, 260, 190], ["we ask.", 3, 6.3, 1420, 230, "#ffd36b", 1]], fine: "Sample review" }],
+    [8, "", "loop", { s: "press", w: [["watch them", .1, 3.9, 175, 190], ["turn gold", 4, 8.2, 175, 210]] }],
+    [4, "flash", "loop", { s: "press", off: 8, z: .05, w: [["all day.", .1, 4.2, 175, 230]] }],
+    [6, "zoom", "clip", { set: "P", map: [[0, 218], [5, 278], [6, 284]], w: [["they ship,", .3, 3, 260, 190], ["we ask.", 3, 6.3, 1420, 230, "#ffd36b", 1]], fine: "Sample review", fy: 1646 }],
     [6, "whipR", "path", { pal: "gold", w: [["you", null, 170], ["pack", null, 260], ["the next", null, 170], ["box.", null, 300, "", 0, 1]], seed: 2 }],
     [7, "out", "end", {}]]) || fineAll(12, 24, F30),
   m12: () => FILM({ mu: { style: "phonk", seed: 12 } }, [
-    [8, "", "loop", { s: "tunnel", w: [["go", .1, 1, 700, 430, "#ffffff", 0, 1], ["through", 1, 2, 740, 260, "#ffffff", 0, 1], ["your", 2, 3, 720, 380, "#ffffff", 0, 1], ["reviews", 3, 5, 740, 280, "#ffc23c", 0, 1], ["not past them", 5, 8.2, 770, 190, "#ffffff", 1, 1]] }],
-    [8, "zoom", "morph", { w: [["summary", 560, "see it"], ["photo1", 520, "zoom in"], ["card3", 800, "read it"], ["card0", 560, "believe it"]] }],
+    [8, "", "clip", { set: "D", map: [[0, 14], [2.4, 60], [5.6, 150], [8, 188]], w: [["go through", .2, 2.6, 230, 190, "#ffffff", 0, 1], ["your reviews", 2.7, 5.2, 230, 165, "#ffffff", 0, 1], ["not past them", 5.3, 8.3, 1430, 170, "", 0, 0, 1]], fine: "Sample reviews" }],
+    [8, "zoom", "morph", { w: [["summary", 560, "see it"], ["photo1", 520, "zoom in"], ["card3", 800, "read it"], ["card0", 560, "answer it"]] }],
     [6, "whipL", "flips", { w: [["every", "photo"], ["every", "video"], ["every", "star"], ["every", "word"], ["every", "widget"], "free."], ac: [5] }],
     [7, "out", "end", {}]]) || fineAll(16, 22, F30),
   m13: () => FILM({ mu: { style: "phonk", seed: 13 } }, [
@@ -132,7 +132,7 @@ var F30 = "Free plan: any number of orders, up to 30 review emails a day.", D26 
   m23: () => FILM({ mu: { style: "jersey", seed: 23 } }, [
     [6, "", "search", { pal: "violet", n: "free review app", top: "you typed", bt: "Install" }],
     [6, "zoom", "path", { pal: "white", w: [["free", null, 300, "ac"], ["until when?", null, 210], "/", ["until", null, 160], ["never.", null, 280, "", 0, 1]], seed: 23 }],
-    [7, "flash", "clip", { set: "D", map: [[0, 14], [2.4, 48], [5, 100], [7, 140]], w: [["no trial", .6, 3.4, 250, 200, "#ffffff", 0, 1], ["no timer", 3.6, 7.3, 1430, 190, "", 0, 0, 1]], fine: "Sample reviews" }],
+    [7, "flash", "clip", { set: "D", map: [[0, 14], [2.4, 48], [5, 100], [7, 140]], w: [["no trial", .6, 3.4, 250, 200, "#ffffff", 0, 1], ["no timer", 3.6, 7.3, 1430, 190, "", 0, 0, 1]], fine: "Sample reviews", fy: 1646 }],
     [5, "whipR", "switches", { top: "forever in it", w: ["Reviews", "Q&A", "Replies"], pal: "gold" }],
     [7, "out", "end", {}]]) || fineAll(6, 24, F30),
   m24: () => FILM({ mu: { style: "trap", seed: 24 } }, [
@@ -168,10 +168,10 @@ var F30 = "Free plan: any number of orders, up to 30 review emails a day.", D26 
     [1, "zoom", "end", () => ({}), 1.5]]) || fineAll(20, 60, F30),
   w02: () => VFILM("w02", { mu: { style: "phonk", seed: 32, gain: .4 } }, [
     [1, "", "path", (B, t, d) => ({ pal: "black", seed: 32, w: sayw(t[0], d[0], [["quick", 190], ["question.", 230, "ac"], "/", ["what does it", 160], ["cost", 260], "/", ["when you", 170], ["grow?", 300, "", 0, 1]]) })],
-    [2, "flash", "prices", (B, t) => ({ top: "a month", w: [["Loox", "$49.99", "first 300 orders"], ["Loox", "+$50", "next 300 orders"], ["Loox", "+$50", "next 300 orders"]], st: (B - 2.4) / 3, pal: "coral" })],
+    [2, "flash", "prices", (B, t) => ({ top: "a month", w: [["Loox", "$49.99", "first 300 orders"], ["Loox", "+$50", "next 300 orders"], ["Loox", "+$50", "next 300 orders"]], st: (B - 2.4) / 3, pal: "coral", note: "Loox Convert: $49.99 a month covers 300 orders, then $50 per extra 300. Loox also has a free plan. " + D26 })],
     [1, "whipU", "path", (B, t, d) => ({ pal: "white", seed: 13, w: sayw(t[0], d[0], [["good", 200], ["month?", 230], "/", ["bigger", 200], ["bill.", 300, "ac", 1]]) })],
-    [2, "zoom", "count", () => ({ to: 10000, top: "orders:", label: "same free plan", pal: "violet" })],
-    [1, "out", "end", () => ({}), 3]]) || fineAll(8, 20, "Loox Convert: $49.99 a month covers 300 orders, then $50 per extra 300. Loox also has a free plan. " + D26),
+    [2, "zoom", "count", () => ({ to: 10000, top: "orders:", label: "same free plan", pal: "violet", note: F30 })],
+    [1, "out", "end", () => ({}), 3]]),
   w03: () => VFILM("w03", { mu: { style: "trap", seed: 33, gain: .42 } }, [
     [1, "", "path", (B, t, d) => ({ pal: "black", seed: 33, w: sayw(t[0], d[0], [["we made a", 160], ["review app.", 210], "/", ["it has", 150], ["zero", 300, "ac"], ["reviews.", 220]]) })],
     [1, "cut", "flips", () => ({ w: ["yeah.", ["we", "know."]], pal: ["gold", "black"], ac: [] })],
@@ -187,17 +187,17 @@ var F30 = "Free plan: any number of orders, up to 30 review emails a day.", D26 
     [1, "zoom", "end", () => ({ pal: "gold", w: "Replies are in the free plan." }), 1.5]]),
   w05: () => VFILM("w05", { mu: { style: "glass", seed: 35, gain: .42 } }, [
     [1, "", "path", (B, t, d) => ({ pal: "black", seed: 35, w: sayw(t[0], d[0], [["it's", 140], ["3 am.", 300, "ac"], "/", ["you're", 160], ["asleep.", 250, "", 1]]) })],
-    [3, "zoom", "mail", (B) => ({ it: "Headphones, 1 item", ask: "How do they<br>sound?", img: "phones", s: 440, y: 790, w: "one tap." })],
+    [3, "zoom", "mail", (B) => ({ it: "Headphones, 1 item", ask: "How do they<br>sound?", img: "phones", s: 440, y: 790, w: "one tap.", note: F30 })],
     [1, "flash", "path", (B, t, d) => ({ pal: "gold", seed: 5, w: sayw(t[0], d[0], [["good", 220], ["morning.", 260, "", 1]]) })],
     [1, "whipU", "path", (B, t, d) => ({ pal: "white", seed: 6, w: sayw(t[0], d[0], [["you did", 180], "/", ["nothing.", 290, "ac"], "/", ["that's the point.", 190, "", 0, 1]]) })],
-    [1, "out", "end", () => ({}), 1]]) || fineAll(8, 24, F30),
+    [1, "out", "end", () => ({}), 1]]),
   w06: () => VFILM("w06", { mu: { style: "jersey", seed: 36, gain: .4 } }, [
     [1, "", "flips", () => ({ w: ["what size?", "is it heavy?", "will it fit?"], pal: ["pink", "black"], ac: [] })],
     [1, "whipU", "path", (B, t, d) => ({ pal: "white", seed: 36, w: sayw(t[0], d[0], [["no answer,", 210], "/", ["no sale.", 290, "ac"]]) })],
-    [1, "flash", "prices", (B) => ({ top: "Q&A elsewhere", w: [["Judge.me", "$15", "Awesome plan"], ["Okendo", "$119", "Growth plan"]], st: (B - 1.4) / 2, pal: "coral" })],
-    [1, "zoom", "count", () => ({ to: 0, pre: "$", label: "Q&A with us", d: .6, pal: "violet" })],
+    [1, "flash", "prices", (B) => ({ top: "Q&A elsewhere", w: [["Judge.me", "$15", "Awesome plan"], ["Okendo", "$119", "Growth plan"]], st: (B - 1.4) / 2, pal: "coral", note: "First monthly plan with Q&A. Both also have free plans. " + D26 })],
+    [1, "zoom", "count", () => ({ to: 0, pre: "$", label: "Q&A with us", d: .6, pal: "violet", note: "In our free plan." })],
     [1, "whipU", "path", (B, t, d) => ({ pal: "mint", seed: 16, w: sayw(t[0], d[0], [["answer", 190], ["once.", 270], "/", ["everyone", 180], ["sees it.", 230, "", 0, 1]]) })],
-    [1, "zoom", "end", () => ({}), .5]]) || fineAll(8, 16, "First monthly plan with Q&A. Both also have free plans. " + D26),
+    [1, "zoom", "end", () => ({}), .5]]),
   /* ---- second set ---- */
   m28: () => FILM({ mu: { style: "jersey", seed: 41 } }, [
     [8, "", "chat", { w: [[0, "is this mug heavy?"], [0, "hello?"], [0, "anyone??"], [0, "ok bye"]], pal: "violet", st: 1.6 }],
@@ -208,7 +208,7 @@ var F30 = "Free plan: any number of orders, up to 30 review emails a day.", D26 
   m29: () => FILM({ mu: { style: "phonk", seed: 42 } }, [
     [6, "", "wall", { w: "no reviews", mid: "no reviews?" }],
     [6, "flash", "tiles", { w: [["no|photos", "coral"], ["no|proof", "black"], ["no|sale", "white"]] }],
-    [6, "zoom", "mail", { it: "T-shirt, 1 item", ask: "Does it<br>fit?", img: "tee", s: 330, y: 760, w: "like a glove." }],
+    [6, "zoom", "mail", { it: "T-shirt, 1 item", ask: "Does it<br>fit?", img: "tee", s: 300, y: 745, w: "like a glove." }],
     [6, "whipL", "wall", { pal: "violet", w: "love it", rows: ["love it", "fits great", "so soft", "bought two"], mid: "that's better" }],
     [7, "out", "end", {}]]) || fineAll(12, 24, "Sample reviews. " + F30),
   m30: () => FILM({ mu: { style: "trap", seed: 43 } }, [
@@ -264,9 +264,9 @@ var F30 = "Free plan: any number of orders, up to 30 review emails a day.", D26 
     [6, "zoom", "path", { pal: "white", w: [["you didn't", null, 200], ["say it.", null, 220], "/", ["they did.", null, 270, "", 0, 1]], seed: 51 }],
     [7, "out", "end", {}]]) || fineAll(6, 23, "Sample reviews. " + F30),
   m39: () => FILM({ mu: { style: "trap", seed: 52 } }, [
-    [6, "", "search", { pal: "white", n: "is it a scam", top: "they googled you", bt: "Hmm." }],
+    [6, "", "search", { pal: "white", n: "is it a scam", top: "they googled you", bt: "Hmm.", res: ["your store", "0 reviews"] }],
     [6, "zoom", "path", { pal: "black", w: [["no reviews", null, 220], ["looks like", null, 170], "/", ["yes.", null, 320, "ac", 1]], seed: 52 }],
-    [6, "flash", "ring", { w: ["so show", "real", "people"] }],
+    [6, "flash", "ring", { w: ["answer", "with", "reviews"] }],
     [6, "whipL", "switches", { top: "with proof", w: ["Verified buyer badge", "Photos & videos", "Your replies"], pal: "gold" }],
     [7, "out", "end", {}]]) || fineAll(18, 24, F30),
   m40: () => FILM({ mu: { style: "jersey", seed: 53 } }, [
@@ -339,4 +339,4 @@ var F30 = "Free plan: any number of orders, up to 30 review emails a day.", D26 
     [6, "whipL", "path", { pal: "gold", w: [["your", null, 180], ["customers", null, 230], "/", ["are ready.", null, 260, "", 0, 1]], seed: 67 }],
     [7, "out", "end", {}]]) || fineAll(13, 19, F30)
 };
-function fineAll(q0, q1, tx, dark) { var e = h('<div class="tag" style="z-index:70;top:1700px"><span style="display:inline-block;background:#120b26cc;color:#fff;border-radius:18px;padding:9px 20px 11px;max-width:900px">' + tx.replace(/&/g, "&amp;") + "</span></div>"); e.style.opacity = .92; show(e, q0 * b, q1 * b); }
+function fineAll(q0, q1, tx, dark) { var e = h('<div class="tag" style="z-index:70;top:1700px"><span style="display:inline-block;background:#120b26cc;color:#fff;border-radius:18px;padding:9px 20px 11px;max-width:980px">' + tx.replace(/&/g, "&amp;") + "</span></div>"); e.style.opacity = .92; show(e, q0 * b, q1 * b); }
