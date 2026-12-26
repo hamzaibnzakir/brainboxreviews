@@ -62,7 +62,7 @@ Replies are free with us. On Ali Reviews, that's in the *paid* plan. ~.3 || bg=y
 BrainBox Reviews, in the Shopify App Store. || end
 === b53 | pal=4,style=box,seed=56
 #cap Ask us anything about the app. We answer in the comments 👇
-You ask. We *answer.* ~.35 || photo=laptop-from-above
+You{So,_you} ask, and we *answer.* ~.35 || photo=laptop-from-above
 "Is it really *free?"* ~.2 || bg=paper; chat:Is it really free?/Yes. There's a paid plan too.
 "How many *orders?"* ~.2 || bg=paper; chat:How many orders?/We don't count them.
 "Can I bring my old *reviews?"* ~.2 || bg=paper; chat:Can I bring my old reviews?/Yes. One file.
