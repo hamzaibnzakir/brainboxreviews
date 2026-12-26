@@ -62,6 +62,14 @@ def mix(d):
     for t,name,g,*a in c['cues']:
         k=(name,tuple(a)); x=cache.get(k); x=cache.setdefault(k,S[name](*a)) if x is None else x; lead={'riser':len(x),'whoosh':int(len(x)*.55)}.get(name,0); p=max(0,int(t*SR)-lead); x=x[max(0,lead-int(t*SR)):]; x=x[:len(FX)-p]; FX[p:p+len(x)]+=x*g
     FX=np.stack([verb(FX[:,i],.9,.12)[:n] for i in (0,1)],1); m=c['music']; B=norm(music(dur,m['style'],m.get('seed',1),[tuple(x) for x in m.get('quiet',())]),.85)
+    if c.get('voice'):   # [[wav, second], ...]: the voice stands in front, music and effects step back while it speaks
+        from scipy.signal import resample_poly
+        V=np.zeros(n)
+        for f,t in c['voice']:
+            v,sr=sf.read(f); v=v.mean(1) if v.ndim>1 else v; v=resample_poly(v,SR,sr); v=hp(v,85); v=v+.22*hp(v,3500); e=np.sqrt(lp(v**2,9).clip(1e-9)); v=v*np.minimum(1,(.12/e.clip(.02))**.38); p=int(t*SR); v=v[:n-p]; V[p:p+len(v)]+=v
+        V=norm(V,.8); env=np.sqrt(lp(V**2,5).clip(0)); dk=(1/(1+env*8))[:,None]; VV=np.stack([V,V],1)
+        Y=VV*1.25+B*m.get('gain',.62)*.62*(.3+.7*dk)+FX*m.get('fx',.42)*.8*(.4+.6*dk); Y=np.tanh(Y*1.05); sf.write(d+'/raw.wav',Y,SR); q=np.abs(V)>.05; R0=(Y-np.tanh(VV*1.25*1.05)).mean(1); print('voice over the rest %.1f dB'%(10*np.log10(((1.25*V[q])**2).mean()/(R0[q]**2).mean())))
+        subprocess.run(['ffmpeg','-nostdin','-y','-v','error','-i',d+'/raw.wav','-af','loudnorm=I=-14:TP=-1.2:LRA=9','-ar','48000',d+'/mix.wav'],check=True); return
     Y=B*m.get('gain',.62)+FX*m.get('fx',.42); e=int(.06*SR); Y[-e:]*=np.linspace(1,0,e)[:,None]; Y=np.tanh(Y*1.1); sf.write(d+'/raw.wav',Y,SR)
     subprocess.run(['ffmpeg','-nostdin','-y','-v','error','-i',d+'/raw.wav','-af','loudnorm=I=-14:TP=-1.2:LRA=9','-ar','48000',d+'/mix.wav'],check=True); r=lambda x:20*np.log10(np.sqrt((x**2).mean())+1e-9); print('mix',round(dur,2),'s music/effects %.1f / %.1f dB'%(r(B*m.get('gain',.62)),r(FX*m.get('fx',.42))))
 if __name__=='__main__': mix(sys.argv[1])
