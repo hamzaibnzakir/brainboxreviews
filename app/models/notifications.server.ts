@@ -41,6 +41,7 @@ export async function afterReviewSubmitted(reviewId: string) {
   try {
     if (settings.alertsEnabled && review.rating <= settings.alertMaxRating) {
       await alertMerchant(settings, {
+        about: "review",
         subject: `New ${review.rating}★ review on ${review.productTitle || "a product"}`,
         heading: `${"★".repeat(review.rating)}${"☆".repeat(5 - review.rating)} from ${review.authorName}`,
         body: `${review.title ? `<strong>${escapeHtml(review.title)}</strong><br>` : ""}${escapeHtml(review.body)}`,
@@ -159,7 +160,8 @@ async function maybeReward(review: ReviewWithMedia, settings: Settings) {
   return code;
 }
 
-const ALERTS_A_DAY = 20;
+/** Per store. Counted apart, so junk questions can't silence the alerts about bad reviews. */
+const ALERTS_A_DAY = { review: 30, question: 10 };
 
 /** The alert's HTML as plain text. */
 const plain = (html: string) =>
@@ -174,12 +176,12 @@ const plain = (html: string) =>
 
 export async function alertMerchant(
   settings: Settings,
-  alert: { subject: string; heading: string; body: string; link: string; linkText: string },
+  alert: { about: "review" | "question"; subject: string; heading: string; body: string; link: string; linkText: string },
 ) {
   const to = settings.alertEmail || settings.shopEmail;
   if (!to) return;
   // All stores share one daily email budget. Someone posting dozens of questions must not use it up.
-  if (rateLimited(`alert:${settings.shop}`, ALERTS_A_DAY, 24 * 60 * 60 * 1000)) return;
+  if (rateLimited(`alert:${alert.about}:${settings.shop}`, ALERTS_A_DAY[alert.about], 24 * 60 * 60 * 1000)) return;
   if (!(await reserveDailySend())) return; // customer emails take priority
   const key = `alert:${settings.shop}:${alert.link}:${alert.subject}:${alert.heading}:${alert.body}`;
   try {

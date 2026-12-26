@@ -58,11 +58,9 @@ export function nextDayStart(date = new Date()) {
  */
 export async function onShopInstalled(shop: string, admin: AdminApiContext) {
   await ensureSettings(shop);
-  // installedAt tells a late "uninstalled" webhook apart from a new one.
-  await db.shopSettings.updateMany({
-    where: { shop, uninstalledAt: { not: null } },
-    data: { uninstalledAt: null, installedAt: new Date() },
-  });
+  // installedAt is the last time the merchant authorised the app. A webhook about an uninstall from
+  // before that moment is about an earlier installation.
+  await db.shopSettings.update({ where: { shop }, data: { uninstalledAt: null, installedAt: new Date() } });
 
   try {
     const res = await admin.graphql(`#graphql

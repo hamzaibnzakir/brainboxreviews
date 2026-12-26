@@ -107,8 +107,8 @@ export async function completeRequest(id: string) {
 
 async function loadProductDetails(shop: string, products: RequestProduct[]) {
   try {
-    const { admin } = await unauthenticated.admin(shop);
-    const asked = admin.graphql(
+    // Includes renewing the store's access token, which can hang just as well.
+    const asked = unauthenticated.admin(shop).then(({ admin }) => admin.graphql(
       `#graphql
       query BrainBoxRequestProducts($ids: [ID!]!) {
         nodes(ids: $ids) {
@@ -119,7 +119,7 @@ async function loadProductDetails(shop: string, products: RequestProduct[]) {
         }
       }`,
       { variables: { ids: products.map((p) => `gid://shopify/Product/${p.id}`) } },
-    );
+    ));
     const data = (await withTimeout(asked.then((r) => r.json()), 15_000, "product details")).data;
     // No answer isn't the same as "these products were deleted", which cancels the email.
     if (!Array.isArray(data?.nodes)) throw new Error("no products in the response");
@@ -219,17 +219,21 @@ function buildEmail(
 async function reserveShopEmail(settings: ShopSettings) {
   if (isPro(settings.plan)) return true;
   const key = dayKey();
-  const sameDay = await db.shopSettings.updateMany({
-    where: { shop: settings.shop, emailMonthKey: key, emailsSentThisMonth: { lt: FREE_DAILY_EMAILS } },
-    data: { emailsSentThisMonth: { increment: 1 } },
-  });
-  if (sameDay.count) return true;
+  const takeOne = async () =>
+    (
+      await db.shopSettings.updateMany({
+        where: { shop: settings.shop, emailMonthKey: key, emailsSentThisMonth: { lt: FREE_DAILY_EMAILS } },
+        data: { emailsSentThisMonth: { increment: 1 } },
+      })
+    ).count === 1;
+  if (await takeOne()) return true;
   // First email of a new day: reset the counter (only one caller wins).
   const newDay = await db.shopSettings.updateMany({
     where: { shop: settings.shop, emailMonthKey: { not: key } },
     data: { emailMonthKey: key, emailsSentThisMonth: 1 },
   });
-  return newDay.count === 1;
+  // If another email just started the new day, there is a place left for this one too.
+  return newDay.count === 1 || takeOne();
 }
 
 /** Give a send back when the email could not be delivered. */
@@ -262,14 +266,19 @@ async function afterFailure(
     return "paused";
   }
   const attempts = request.attempts + 1;
+  // Brevo recognises a repeat for 15 minutes. If it still isn't clear by then whether the email went
+  // out, more tries could mean more copies in the customer's inbox.
+  const unclear = error instanceof EmailError && error.unsure && attempts >= 3;
   const wait = RETRY_AFTER[attempts - 1];
-  if (kind === "refused" || !wait) {
+  if (kind === "refused" || !wait || unclear) {
     await finish({
       status: "failed",
       attempts,
       lastError:
         kind === "refused"
           ? "The email service refused this address. Check it for typos."
+          : unclear
+            ? 'We couldn\'t confirm that this email went out. If the customer didn\'t get it, use "Send now".'
           : `Not delivered after ${attempts} tries over a few days. Use "Send now" to try again.`,
     });
     return "failed";

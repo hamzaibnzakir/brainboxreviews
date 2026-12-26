@@ -8,14 +8,19 @@ import { clean, isEmail } from "../lib/moderation";
 import { verifyToken } from "../lib/token.server";
 import { clientIp, rateLimited } from "../lib/rate-limit.server";
 import { getSettings } from "../models/shop.server";
+import { withTimeout } from "../lib/timeout";
 import { isPro, REWARDS_ENABLED } from "../lib/plans";
 import { parseQuestions, readAnswers } from "../lib/review-questions";
 
 const MAX_REQUEST_BYTES = 120 * 1024 * 1024;
-/** Uploads are held in memory while they are passed on to Shopify, so only a few big ones at a time. */
+/**
+ * Uploads are held in memory while they are passed on to Shopify. Big ones share a budget, one per
+ * visitor at a time, and an upload that stalls gives its place back.
+ */
 const BIG_BYTES = 15 * 1024 * 1024;
-const MAX_BIG = 3;
-let bigUploads = 0;
+const BIG_BUDGET = 600 * 1024 * 1024;
+const RECEIVE_MS = 3 * 60_000;
+const bigUploads = new Map<string, number>();
 /** Reviews being saved right now, so a double tap on Submit can't save the same one twice. */
 const saving = new Set<string>();
 
@@ -23,9 +28,16 @@ const fail = (error: string, status = 400) => Response.json({ ok: false, error }
 
 // POST /apps/brainbox/submit (multipart/form-data)
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const big = Number(request.headers.get("content-length")) > BIG_BYTES;
-  if (big && bigUploads >= MAX_BIG) return fail("Many people are uploading right now. Please try again in a minute.", 503);
-  if (big) bigUploads++;
+  const size = Number(request.headers.get("content-length")) || 0;
+  const big = size > BIG_BYTES && size <= MAX_REQUEST_BYTES;
+  const visitor = clientIp(request);
+  if (big) {
+    const used = [...bigUploads.values()].reduce((sum, n) => sum + n, 0);
+    if (bigUploads.has(visitor) || used + size > BIG_BUDGET) {
+      return fail("Another upload is still running. Please try again in a minute.", 503);
+    }
+    bigUploads.set(visitor, size);
+  }
   const mine: string[] = [];
   try {
     return await submit(request, (key) => {
@@ -35,7 +47,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       return true;
     });
   } finally {
-    if (big) bigUploads--;
+    if (big) bigUploads.delete(visitor);
     for (const key of mine) saving.delete(key);
   }
 };
@@ -57,7 +69,7 @@ async function submit(request: Request, claim: (key: string) => boolean) {
 
   let form: FormData;
   try {
-    form = await request.formData();
+    form = await withTimeout(request.formData(), RECEIVE_MS, "upload");
   } catch {
     return fail("Invalid form data");
   }
@@ -119,6 +131,14 @@ async function submit(request: Request, claim: (key: string) => boolean) {
     });
     if (duplicate) return fail("You have already reviewed this product. Thank you!", 409);
   }
+
+  // The same text again, without an email address to recognise the shopper by: a second tap on Submit.
+  if (!claim(`text:${shop}:${productId}:${ip}:${body}`)) return fail("Your review is already being saved. Thank you!", 409);
+  const again = await db.review.findFirst({
+    where: { shop, productId, ip, body, createdAt: { gt: new Date(Date.now() - 10 * 60_000) } },
+    select: { id: true },
+  });
+  if (again) return fail("You have already reviewed this product. Thank you!", 409);
 
   // Custom review questions are a Pro feature; answers to unknown questions are dropped.
   const settings = await getSettings(shop);

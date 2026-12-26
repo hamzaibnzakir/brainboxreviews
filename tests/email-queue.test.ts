@@ -11,7 +11,7 @@ process.env.BREVO_API_KEY = "test-key";
 process.env.EMAIL_FROM_ADDRESS = "reviews@example.com";
 
 /** A stand-in for Brevo: remembers what it accepted, and drops repeats of the same key as Brevo does. */
-type Mode = "ok" | "500" | "429" | "401" | "bad-json" | "refused-connection" | "accept-then-drop" | "bad-address";
+type Mode = "ok" | "500" | "429" | "401" | "bad-json" | "refused-connection" | "accept-then-drop" | "bad-address" | "bad-sender" | "silent";
 let mode: Mode = "ok";
 let accepted: Array<{ to: string; key: string; subject: string }> = [];
 let calls = 0;
@@ -26,6 +26,8 @@ globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
   if (mode === "429") return reply(429, { code: "too_many_requests" });
   if (mode === "401") return reply(401, { code: "unauthorized", message: "unrecognised IP address" });
   if (mode === "refused-connection") throw new TypeError("fetch failed");
+  if (mode === "bad-sender" && mail.sender.name === "Odd") return reply(400, { code: "invalid_parameter", message: "sender name is not valid" });
+  if (mode === "silent") throw new DOMException("The operation timed out", "TimeoutError");
   if (mode === "bad-address" && to.startsWith("bad")) return reply(400, { code: "invalid_parameter", message: "email is not valid in to" });
   if (accepted.some((a) => a.key === key)) return reply(400, { code: "duplicate_parameter", message: "Email for the idempotency key has already been processed" });
   accepted.push({ to, key, subject: mail.subject });
@@ -203,4 +205,39 @@ test("a broken import doesn't stop the emails", async () => {
   await runBackgroundJobs();
   assert.equal(accepted.length, 1);
   await db.importJob.deleteMany({});
+});
+
+test("one store's odd sender name doesn't stop the other stores", async () => {
+  await db.shopSettings.update({ where: { shop: A }, data: { emailSenderName: "Odd" } });
+  await scheduleFromOrder(A, order());
+  for (let i = 0; i < 5; i++) await scheduleFromOrder(B, order());
+  mode = "bad-sender";
+  await processDueRequests();
+  assert.equal(accepted.length, 5);
+  const odd = await db.reviewRequest.findFirstOrThrow({ where: { shop: A } });
+  assert.deepEqual([odd.status, odd.attempts], ["scheduled", 1]);
+  // A name with nothing usable in it falls back to ours.
+  await db.shopSettings.update({ where: { shop: A }, data: { emailSenderName: "<>" } });
+  await fastForward();
+  await processDueRequests();
+  assert.equal(accepted.length, 6);
+});
+
+test("answers never come: stops after a few tries instead of filling the customer's inbox", async () => {
+  await scheduleFromOrder(A, order());
+  mode = "silent";
+  for (let i = 0; i < 9; i++) { await fastForward(); await processDueRequests(); }
+  assert.equal(calls, 3);
+  const row = await db.reviewRequest.findFirstOrThrow();
+  assert.equal(row.status, "failed");
+  assert.match(row.lastError ?? "", /couldn't confirm/);
+});
+
+test("the first emails of a new day can all start at once", async () => {
+  await db.shopSettings.update({ where: { shop: A }, data: { plan: "free", emailMonthKey: "2020-01-01", emailsSentThisMonth: 30 } });
+  for (let i = 0; i < 8; i++) await scheduleFromOrder(A, order());
+  const ids = (await db.reviewRequest.findMany()).map((r) => r.id);
+  const outcomes = await Promise.all(ids.map((id) => sendRequestNow(A, id)));
+  assert.deepEqual(new Set(outcomes), new Set(["sent"]));
+  assert.equal((await db.shopSettings.findUniqueOrThrow({ where: { shop: A } })).emailsSentThisMonth, 8);
 });

@@ -19,7 +19,13 @@ problem=""
 case "$body" in
   *'"ok":true'*) case "$body" in *'"jobs":"late"'*) problem="background jobs are hanging" ;; esac ;;
   *'"ok":false'*) problem="the database can't be reached" ;;
-  *) problem="no answer from the app" ;;
+  *)
+    # Our way to the app may be closed while the app is fine. Docker checks it from the inside.
+    if [ "$(docker inspect -f '{{.State.Health.Status}}' "$APP" 2>/dev/null)" = healthy ]; then
+      say "WARNING: no answer on $URL, but Docker says the app is healthy. Not restarting."
+      exit 0
+    fi
+    problem="no answer from the app" ;;
 esac
 # Restarting doesn't help here (the email account needs a person), so only write it down.
 case "$body" in *'"email":"paused"'*) say "WARNING: sending is paused, the email service refuses our account. See: docker logs $APP | grep PAUSED" ;; esac

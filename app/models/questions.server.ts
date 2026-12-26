@@ -37,6 +37,7 @@ export async function askQuestion(input: {
   if (settings.alertsEnabled && settings.alertOnQuestion) {
     // Not awaited: the shopper shouldn't wait for the merchant's email to go out.
     void alertMerchant(settings, {
+      about: "question",
       subject: `New question on ${question.productTitle || "a product"}`,
       heading: `${question.askerName} asked a question`,
       body: escapeHtml(question.body),

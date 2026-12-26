@@ -75,7 +75,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     );
   }
 
-  const productId = mode === "all" ? undefined : url.searchParams.get("product_id") || undefined;
+  const productId = mode === "all" ? undefined : url.searchParams.get("product_id")?.replace(/\D/g, "") || undefined;
   if (!productId && mode !== "all") {
     return Response.json({ error: "Missing product_id" }, { status: 400 });
   }

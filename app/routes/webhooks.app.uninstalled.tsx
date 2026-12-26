@@ -6,8 +6,8 @@ export const action = ({ request }: ActionFunctionArgs) =>
   handleWebhook(request, async ({ shop, triggeredAt }) => {
     // Webhooks can arrive more than once, so every step here is idempotent. A late one, from before
     // the merchant installed the app again, must not switch off the new installation.
-    const settings = await db.shopSettings.findUnique({ where: { shop }, select: { installedAt: true, uninstalledAt: true } });
-    if (triggeredAt && settings && !settings.uninstalledAt && settings.installedAt > triggeredAt) {
+    const settings = await db.shopSettings.findUnique({ where: { shop }, select: { installedAt: true } });
+    if (triggeredAt && settings && settings.installedAt > triggeredAt) {
       console.warn(`[webhook] app/uninstalled ${shop} ignored: the app was installed again after it`);
       return;
     }

@@ -9,7 +9,7 @@ import { clientIp, rateLimited } from "../lib/rate-limit.server";
 // GET  /apps/brainbox/questions?product_id=123&page=1
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { shop, url } = verifyProxy(request);
-  const productId = url.searchParams.get("product_id");
+  const productId = url.searchParams.get("product_id")?.replace(/\D/g, "");
   if (!productId) return Response.json({ error: "Missing parameters" }, { status: 400 });
   const settings = await getSettings(shop);
   if (!settings.qaEnabled) return Response.json({ enabled: false, questions: [], total: 0 });

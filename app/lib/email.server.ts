@@ -34,6 +34,8 @@ export class EmailError extends Error {
   constructor(
     readonly kind: "retry" | "provider" | "refused",
     message: string,
+    /** We asked, but never heard back: the email may have gone out. */
+    readonly unsure = false,
   ) {
     super(message);
     this.name = "EmailError";
@@ -48,13 +50,28 @@ export const emailPaused = () => Date.now() < pausedUntil;
 
 function classify(status: number, body: string): EmailError {
   const detail = `Brevo ${status}: ${body.slice(0, 300)}`;
-  if (status === 429 || status === 408 || status >= 500) return new EmailError("retry", detail);
-  // 401 and 403 are also what Brevo answers when it doesn't know the server's IP address.
-  if (status !== 400 || /not_enough_credits|under_validation|permission_denied|unauthorized|sender/i.test(body)) {
+  let code = "";
+  let message = "";
+  try {
+    ({ code = "", message = "" } = JSON.parse(body) as { code?: string; message?: string });
+  } catch {
+    // Not JSON: the status has to do.
+  }
+  // Only what is surely about our account may stop every store's emails. 401 and 403 are also what
+  // Brevo answers when it doesn't know the server's IP address.
+  if ([401, 402, 403].includes(status) || /^(not_enough_credits|account_under_validation|permission_denied|unauthorized)$/.test(code)) {
     return new EmailError("provider", detail);
   }
-  return new EmailError("refused", detail);
+  if (status === 400 && /\bin to\b|recipient/i.test(message)) return new EmailError("refused", detail);
+  // Anything unclear is tried again a few times, without holding up the others.
+  return new EmailError("retry", detail);
 }
+
+/** Errors from before the request left us. After any other error, the email may have gone out. */
+const NOT_SENT = /ECONNREFUSED|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH|UND_ERR_CONNECT_TIMEOUT/;
+
+const senderName = (name: string | null | undefined) =>
+  (name ?? "").replace(/[<>"\r\n]/g, "").trim().slice(0, 70);
 
 /** Brevo wants a UUID. The same key text always gives the same one. */
 function uuidFrom(key: string) {
@@ -122,9 +139,7 @@ export async function sendEmail(email: OutgoingEmail) {
       body: JSON.stringify({
         sender: {
           email: address,
-          name: (email.fromName || process.env.EMAIL_FROM_NAME || "BrainBox Reviews")
-            .replace(/[<>"]/g, "")
-            .slice(0, 70),
+          name: senderName(email.fromName) || senderName(process.env.EMAIL_FROM_NAME) || "BrainBox Reviews",
         },
         to: [{ email: email.to, ...(email.toName ? { name: email.toName.slice(0, 70) } : {}) }],
         subject: email.subject,
@@ -137,7 +152,8 @@ export async function sendEmail(email: OutgoingEmail) {
     status = res.status;
     body = await res.text();
   } catch (error) {
-    throw new EmailError("retry", `Brevo could not be reached: ${String(error)}`);
+    const cause = (error as { cause?: { code?: string } }).cause?.code ?? "";
+    throw new EmailError("retry", `Brevo could not be reached: ${String(error)} ${cause}`, !NOT_SENT.test(cause));
   }
   // It already has this exact email from an earlier try whose answer we never got.
   // Seen live: 400 duplicate_parameter "Email for the idempotency key has already been processed".
