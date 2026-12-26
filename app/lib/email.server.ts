@@ -34,8 +34,6 @@ export class EmailError extends Error {
   constructor(
     readonly kind: "retry" | "provider" | "refused",
     message: string,
-    /** We asked, but never heard back: the email may have gone out. */
-    readonly unsure = false,
   ) {
     super(message);
     this.name = "EmailError";
@@ -66,9 +64,6 @@ function classify(status: number, body: string): EmailError {
   // Anything unclear is tried again a few times, without holding up the others.
   return new EmailError("retry", detail);
 }
-
-/** Errors from before the request left us. After any other error, the email may have gone out. */
-const NOT_SENT = /ECONNREFUSED|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH|UND_ERR_CONNECT_TIMEOUT/;
 
 const senderName = (name: string | null | undefined) =>
   (name ?? "").replace(/[<>"\r\n]/g, "").trim().slice(0, 70);
@@ -152,12 +147,11 @@ export async function sendEmail(email: OutgoingEmail) {
     status = res.status;
     body = await res.text();
   } catch (error) {
-    const cause = (error as { cause?: { code?: string } }).cause?.code ?? "";
-    throw new EmailError("retry", `Brevo could not be reached: ${String(error)} ${cause}`, !NOT_SENT.test(cause));
+    throw new EmailError("retry", `Brevo could not be reached: ${String(error)}`);
   }
   // It already has this exact email from an earlier try whose answer we never got.
   // Seen live: 400 duplicate_parameter "Email for the idempotency key has already been processed".
-  if (status === 400 && /idempotency key|duplicate_request/i.test(body)) return { messageId: "duplicate" };
+  if (status === 400 && /already been processed|duplicate_request/i.test(body)) return { messageId: "duplicate" };
   if (status < 200 || status > 299) {
     const error = classify(status, body);
     if (error.kind === "provider") {

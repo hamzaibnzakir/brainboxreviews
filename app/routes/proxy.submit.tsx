@@ -18,7 +18,7 @@ const MAX_REQUEST_BYTES = 120 * 1024 * 1024;
  * visitor at a time, and an upload that stalls gives its place back.
  */
 const BIG_BYTES = 15 * 1024 * 1024;
-const BIG_BUDGET = 600 * 1024 * 1024;
+const BIG_BUDGET = 300 * 1024 * 1024;
 const RECEIVE_MS = 3 * 60_000;
 const bigUploads = new Map<string, number>();
 /** Reviews being saved right now, so a double tap on Submit can't save the same one twice. */
@@ -132,13 +132,15 @@ async function submit(request: Request, claim: (key: string) => boolean) {
     if (duplicate) return fail("You have already reviewed this product. Thank you!", 409);
   }
 
-  // The same text again, without an email address to recognise the shopper by: a second tap on Submit.
-  if (!claim(`text:${shop}:${productId}:${ip}:${body}`)) return fail("Your review is already being saved. Thank you!", 409);
-  const again = await db.review.findFirst({
-    where: { shop, productId, ip, body, createdAt: { gt: new Date(Date.now() - 10 * 60_000) } },
-    select: { id: true },
-  });
-  if (again) return fail("You have already reviewed this product. Thank you!", 409);
+  // Without an email address, the same name and text from the same place is a second tap on Submit.
+  if (!authorEmail) {
+    if (!claim(`text:${shop}:${productId}:${ip}:${authorName}:${body}`)) return fail("Your review is already being saved. Thank you!", 409);
+    const again = await db.review.findFirst({
+      where: { shop, productId, ip, authorName, body, createdAt: { gt: new Date(Date.now() - 10 * 60_000) } },
+      select: { id: true },
+    });
+    if (again) return fail("You have already reviewed this product. Thank you!", 409);
+  }
 
   // Custom review questions are a Pro feature; answers to unknown questions are dropped.
   const settings = await getSettings(shop);

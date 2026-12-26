@@ -161,7 +161,7 @@ export function WidgetMap({ look, spots, active, loading, unavailable }: WidgetM
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const watch = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { rootMargin: "80px" });
+    const watch = new IntersectionObserver((es) => setSeen(es[es.length - 1].isIntersecting), { rootMargin: "80px" });
     watch.observe(el);
     return () => watch.disconnect();
   }, []);

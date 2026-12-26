@@ -223,14 +223,16 @@ test("one store's odd sender name doesn't stop the other stores", async () => {
   assert.equal(accepted.length, 6);
 });
 
-test("answers never come: stops after a few tries instead of filling the customer's inbox", async () => {
-  await scheduleFromOrder(A, order());
+test("a long network outage loses nothing", async () => {
+  for (let i = 0; i < 4; i++) await scheduleFromOrder(A, order());
   mode = "silent";
-  for (let i = 0; i < 9; i++) { await fastForward(); await processDueRequests(); }
-  assert.equal(calls, 3);
-  const row = await db.reviewRequest.findFirstOrThrow();
-  assert.equal(row.status, "failed");
-  assert.match(row.lastError ?? "", /couldn't confirm/);
+  for (let i = 0; i < 5; i++) { await fastForward(); await processDueRequests(); }
+  assert.equal(await db.reviewRequest.count({ where: { status: "failed" } }), 0);
+  mode = "ok";
+  await fastForward();
+  await processDueRequests();
+  assert.equal(accepted.length, 4);
+  assert.equal(await db.reviewRequest.count({ where: { status: "sent" } }), 4);
 });
 
 test("the first emails of a new day can all start at once", async () => {

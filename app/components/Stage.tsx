@@ -77,6 +77,8 @@ export function Stage({ scene, reviews = NONE, level = 1, flow, gather, spin, hi
     const load = async () => {
       try {
         const { createStage } = await import("../lib/stage/engine");
+        // Shopify can load the app before it shows it. The scene is built to size, so wait for one.
+        while (!gone && root.current && !root.current.clientWidth) await new Promise((r) => setTimeout(r, 120));
         if (gone || !root.current) return;
         const now = latest.current;
         stage.current = createStage(root.current, el, {
@@ -94,10 +96,17 @@ export function Stage({ scene, reviews = NONE, level = 1, flow, gather, spin, hi
         });
         if (now.spin) stage.current.setSpin(true);
         if (now.only) stage.current.setOnly(now.only);
-      } catch {
+      } catch (error) {
+        console.error("[brainbox] 3D could not start", error);
         if (!gone) setState("flat");
       }
     };
+    // Never leave the card empty. After a few seconds, nudge the renderer and show the drawn star;
+    // the real one takes over whenever it is ready.
+    const nudge = window.setTimeout(() => {
+      setState((s) => (s === "loading" ? "flat" : s));
+      if (!document.hidden) stage.current?.wake();
+    }, 5000);
     // Let the page paint and become usable first.
     const idle = window.requestIdleCallback?.(() => void load(), { timeout: 600 });
     const timer = idle === undefined ? window.setTimeout(() => void load(), 60) : 0;
@@ -105,6 +114,7 @@ export function Stage({ scene, reviews = NONE, level = 1, flow, gather, spin, hi
       gone = true;
       if (idle !== undefined) window.cancelIdleCallback(idle);
       clearTimeout(timer);
+      clearTimeout(nudge);
       stage.current?.destroy();
       stage.current = null;
     };

@@ -63,6 +63,8 @@ export interface StageHandle {
   /** Sends a new review into the star, from a point on screen or as a card that shows itself first. */
   addReview(from?: { x: number; y: number }, review?: StageReview): void;
   burst(): void;
+  /** Draws a frame right now, for a browser that never got round to the first one. */
+  wake(): void;
   /** Puts the opened card back, or into the next free place in the star. */
   closeCard(joins?: boolean): void;
   destroy(): void;
@@ -623,6 +625,15 @@ export function createStage(root: HTMLElement, canvas: HTMLCanvasElement, option
   function frame(now: number) {
     raf = 0;
     if (dead) return;
+    try {
+      step(now);
+    } catch (error) {
+      console.error("[brainbox] 3D stopped", error);
+      dead = true;
+      opts.onFail?.();
+    }
+  }
+  function step(now: number) {
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     last = now;
     const ease = (rate: number) => (reduce ? 1 : 1 - Math.exp(-dt * rate));
@@ -770,8 +781,8 @@ export function createStage(root: HTMLElement, canvas: HTMLCanvasElement, option
     kick();
   });
   ro.observe(root);
-  const io = new IntersectionObserver(([entry]) => {
-    onScreen = entry.isIntersecting;
+  const io = new IntersectionObserver((entries) => {
+    onScreen = entries[entries.length - 1].isIntersecting;
     last = performance.now();
     kick();
   });
@@ -851,6 +862,11 @@ export function createStage(root: HTMLElement, canvas: HTMLCanvasElement, option
     burst() {
       if (!reduce) S.burstV = 4.6;
       kick();
+    },
+    wake() {
+      cancelAnimationFrame(raf);
+      last = performance.now();
+      frame(last);
     },
     closeCard(joins) {
       if (S.hand !== "open" || !S.openTo) return;

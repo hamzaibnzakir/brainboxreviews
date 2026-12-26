@@ -266,19 +266,16 @@ async function afterFailure(
     return "paused";
   }
   const attempts = request.attempts + 1;
-  // Brevo recognises a repeat for 15 minutes. If it still isn't clear by then whether the email went
-  // out, more tries could mean more copies in the customer's inbox.
-  const unclear = error instanceof EmailError && error.unsure && attempts >= 3;
+  // After a cut connection the email may have gone out after all. Brevo recognises a repeat for 15
+  // minutes; later, a rare second copy is better than losing every email of a longer outage.
   const wait = RETRY_AFTER[attempts - 1];
-  if (kind === "refused" || !wait || unclear) {
+  if (kind === "refused" || !wait) {
     await finish({
       status: "failed",
       attempts,
       lastError:
         kind === "refused"
           ? "The email service refused this address. Check it for typos."
-          : unclear
-            ? 'We couldn\'t confirm that this email went out. If the customer didn\'t get it, use "Send now".'
           : `Not delivered after ${attempts} tries over a few days. Use "Send now" to try again.`,
     });
     return "failed";
