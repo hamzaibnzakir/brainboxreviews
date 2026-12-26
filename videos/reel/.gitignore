@@ -1,0 +1,9 @@
+# made again by mk.py, factory.py and render.py
+b[0-9][0-9]/
+b[0-9][0-9].html
+sheets/
+factory.log
+factory.done
+hold.json
+all_names.json
+__pycache__/

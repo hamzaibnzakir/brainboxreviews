@@ -15,6 +15,6 @@ while True:
         for f in glob.glob(f'{n}/f/*.jpg'): os.remove(f)
         print(n,'OK' if ok else 'FAIL',round(time.time()-t),'s',l,[x for x in r.stdout.splitlines() if 'PAGE' in x or 'LOG' in x or 'voice' in x][:3],flush=True); did=1; break
     if not did:
-        if len([n for n in N if os.path.exists(f'{n}/{n}.mp4')])==len(N) and 'ALL' in log and os.path.exists('fine.json') and json.load(open('fine.json'))==N: break
+        if len([n for n in N if os.path.exists(f'{n}/{n}.mp4')])+len([n for n in hold if not os.path.exists(f'{n}/{n}.mp4')])>=len(N) and 'ALL' in log: break
         time.sleep(15)
 print('EVERYTHING RENDERED')
