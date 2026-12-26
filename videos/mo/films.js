@@ -106,7 +106,7 @@ var F30 = "Free plan: any number of orders, up to 30 review emails a day.", D26 
     [7, "zoom", "end", {}]]) || fineAll(18, 24, F30),
   m19: () => FILM({ mu: { style: "trap", seed: 19 } }, [
     [6, "", "path", { pal: "black", w: [["3 am.", null, 300, "ac"], "/", ["you're", null, 160], ["asleep.", null, 250, "", 1]], seed: 19 }],
-    [7, "zoom", "clip", { set: "P", map: [[0, 218], [5.6, 280], [7, 285]], w: [["we're not.", .4, 7.3, 1430, 210, "#ffffff"]], fine: "Sample review" }],
+    [7, "zoom", "clip", { set: "P", map: [[0, 218], [5.6, 280], [7, 285]], w: [["we're not.", .4, 7.3, 1450, 200, "", 0, 0, 1]], fine: "Sample review" }],
     [6, "whipR", "switches", { top: "while you sleep", w: ["Email sent", "Reminder sent", "Review in"], pal: "violet" }],
     [5, "flash", "flips", { w: ["morning.", ["new", "photo"], ["new", "review"], ["new", "sale?"], "maybe."], pal: ["gold", "white"], ac: [] }],
     [7, "out", "end", {}]]) || fineAll(13, 19, F30),
@@ -144,11 +144,11 @@ var F30 = "Free plan: any number of orders, up to 30 review emails a day.", D26 
   m25: () => FILM({ mu: { style: "glass", seed: 25 } }, [
     [7, "", "clip", { set: "P", map: [[0, 146], [2, 166], [7, 212]], w: [["pick a card", .8, 7.3, 260, 190, "#ffffff", 0, 1]], fine: "Sample reviews" }],
     [5, "flash", "flips", { w: [["your", "buyers"], ["their", "photos"], ["their", "words"], ["their", "stars"], "verified."], pal: ["violet", "white"], ac: [4] }],
-    [7, "zoom", "clip", { set: "D", map: [[0, 150], [2.6, 192], [6.2, 284], [7, 287]], w: [["every star", .3, 2.2, 780, 200, "#ffffff"], ["counts", 4.2, 7.3, 1400, 260, "#ffd36b", 1]] }],
+    [7, "zoom", "clip", { set: "D", map: [[0, 150], [2.6, 192], [6.2, 284], [7, 287]], w: [["every star", 1.2, 2.7, 780, 210, "#120b26"], ["counts", 4.2, 7.3, 1400, 260, "#ffd36b", 1]] }],
     [7, "out", "end", {}]]),
   m26: () => FILM({ mu: { style: "phonk", seed: 26 } }, [
     [5, "", "flips", { w: ["screenshot", ["this", "review"], ["paste", "it"], ["crop", "it"], "stop."], ac: [4], pal: ["white", "black"] }],
-    [7, "zoom", "clip", { set: "P", map: [[0, 74], [3, 104], [7, 134]], w: [["there's an app", .5, 7.3, 220, 170, "#ffffff", 0, 1], ["for that", 1.1, 7.3, 1450, 200, "", 0, 0, 1]], fine: "Sample reviews" }],
+    [7, "zoom", "clip", { set: "P", map: [[0, 74], [3, 104], [7, 134]], w: [["there's an app", .5, 3.9, 220, 170, "#ffffff", 0, 1], ["for that", 1.1, 7.3, 1450, 200, "", 0, 0, 1]], fine: "Sample reviews" }],
     [6, "whipL", "switches", { top: "it collects", w: ["Stars", "Photos", "Videos"], pal: "pink" }],
     [7, "zoom", "end", { pal: "pink" }]]) || fineAll(12, 18, F30),
   m27: () => FILM({ mu: { style: "jersey", seed: 27 } }, [

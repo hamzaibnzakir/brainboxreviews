@@ -3,21 +3,27 @@ m04 | A review app with zero reviews. Yeah, that's us. Tell us what annoys you a
 m02 | What does your review app cost you every month? Say it out loud 👇 | cover=3400
 m03 | Nice mug. Says who? Tag a store that needs to hear this. | cover=1500
 m05 | You don't need 500 reviews. You need five. How many does your best seller have? 👇 | cover=4500
+w01 | You didn't lose them on price. You lost them on silence. How many reviews does your best product have? 👇 | cover=2500 voice=1
 m18 | "Smells great" means nothing from the person selling it. Ask someone who owns it. | cover=3600
 m16 | Got a 3 star review? Don't hide it. Answer it. What's the hardest review you ever replied to? 👇 | cover=1500
 m17 | Switching review apps shouldn't mean starting from zero. Which one are you on now? 👇 | cover=4600
+w03 | We're a review app with zero reviews. Be nice. Or don't 👇 | cover=2500 voice=1
 m21 | "Free plan" always has a catch. Here's ours, all of it. | cover=1500
 m20 | Would you trust a perfect 5.0? Or does 4.6 feel more real? 👇 | cover=1100
 m23 | Free until when? Until never. | cover=3600
+w02 | What does your review app cost when you grow? Check your plan and tell us 👇 | cover=2000 voice=1
 m24 | Your free review app is fine. Until order 51. What's the limit on yours? 👇 | cover=1700
 m15 | Your shoppers are asking. Is anyone answering? | cover=600
 m27 | Nobody knows us yet. So roast it, break it, tell us 👇 We read every comment. | cover=4700
+w04 | Three stars. Hide it or answer it? 👇 | cover=1500 voice=1
 m22 | There are good review apps out there. Honestly. Try ours next to them and tell us which one wins 👇 | cover=1900
 m07 | Reviews shouldn't be a puzzle. | cover=2200
 m14 | Your product page, piece by piece. What's missing on yours? 👇 | cover=3200
+w05 | 3 am. You're asleep. Your store isn't. | cover=1800 voice=1
 m19 | 3 am. You're asleep. Your store is still asking for reviews. | cover=1500
 m25 | Pick a card. Any card. Every one of them helps you sell. | cover=1200
 m26 | Still pasting screenshots of reviews on your page? Be honest 👇 | cover=600
+w06 | What question do your customers ask you the most? 👇 | cover=1200 voice=1
 m11 | Watch your orders turn gold. We could watch this all day. | cover=3300
 m06 | One review at a time. How many are you at? 👇 | cover=1000
 m08 | Every step up costs more. Guess where ours starts. | cover=1100
