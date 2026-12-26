@@ -2,7 +2,7 @@
 import base64, asyncio, sys, os, json, time, subprocess, numpy as np, cv2
 from playwright.async_api import async_playwright
 H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H); import post
-n=sys.argv[1]; PORT=int(os.environ.get('PORT','4841')); W=int(os.environ.get('WORKERS','2')); SUB=int(os.environ.get('SUB','6')); FPS=30; O=f'{H}/out/{n}'; os.makedirs(O+'/f',exist_ok=True)
+n=sys.argv[1]; PORT=int(os.environ.get('PORT','4841')); W=int(os.environ.get('WORKERS','2')); SUB=int(os.environ.get('SUB','5')); FPS=30; O=f'{H}/out/{n}'; os.makedirs(O+'/f',exist_ok=True)
 async def open_(p):
     b=await p.chromium.launch(); pg=await b.new_page(viewport={'width':1080,'height':1920}); pg.on('console',lambda m:print('LOG',m.text[:300],flush=True) if m.type=='error' else None); pg.on('pageerror',lambda e:print('PAGE',e,flush=True)); await pg.goto(f'http://127.0.0.1:{PORT}/videos/mo/'+(f'{n}.html' if os.path.exists(f'{H}/{n}.html') else f'f.html?n={n}'),wait_until='commit'); await pg.wait_for_function('window.READY||document.readyState=="complete"&&!window.NM',timeout=60000); pg._c=await pg.context.new_cdp_session(pg); await pg.evaluate("Promise.all([...document.images].map(i=>i.decode().catch(()=>0))).then(()=>document.fonts.load('italic 90px ISer')).then(()=>document.fonts.ready).then(()=>1)"); return b,pg
 async def moment(pg,t,c=None): p=json.loads(await pg.evaluate(f'draw({t},{t if c is None else c})')); return cv2.imdecode(np.frombuffer(base64.b64decode((await pg._c.send('Page.captureScreenshot',dict(format='jpeg',quality=93,optimizeForSpeed=True)))['data']),np.uint8),1),p
@@ -12,7 +12,7 @@ async def one(pg,i,sub):
     if sub<2: return post.finish([im],P,i)
     a,_=await moment(pg,at(0.),i/FPS); d=np.abs(a[::6,::6].astype(int)-im[::6,::6]).mean()
     if d<.25: return post.finish([im],P,i)
-    k=sub if d<3 else sub*2 if d<9 else sub*3; ims=[a,im]
+    k=sub if d<3 else round(sub*1.7) if d<9 else round(sub*2.4); ims=[a,im]
     for q in range(1,k): 
         if q*2!=k: ims.append((await moment(pg,at(q/k),i/FPS))[0])
     return post.finish(ims,P,i)
