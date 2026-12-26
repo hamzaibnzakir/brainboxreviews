@@ -1,0 +1,50 @@
+# n01 sc=press mu=phonk:1 pun=8,16,24
+0-8 back rise at=0,1,2,4 : MORE SALES,|BIGGER|*BILL?*
+8-16 back slam : $50 MORE|PER 300|ORDERS.
+fine 8-16 : Loox Convert: $49.99 a month covers 300 orders, then $50 per extra 300. Loox also has a free plan. Shopify App Store, 26 December 2026.
+16-24 back rise : WE DON'T|COUNT YOUR|*ORDERS.*
+24-32 back flip at=0,1,4,5 : {0>10,000>6}|ORDERS?|STILL *FREE.*
+fine 16-32 : Free plan: any number of orders, up to 30 review emails a day. Sample stars.
+end 32
+# n02 sc=steps mu=jersey:2 pun=4,8,12,24
+0-4 back drop : REVIEW APPS|GO *UP.*
+4-8 back slam H=300 : *$15*
+8-12 back slam H=300 : *$49.99*
+12-16 back slam H=300 : *$119*
+16-20 back slam H=300 : *$299?!*
+fine 4-20 : A month: Judge.me Awesome $15, Loox Convert $49.99, Okendo Growth $119, Okendo Power $299. All three also have free plans. Shopify App Store, 26 December 2026.
+20-26 back rise : EVERY STEP|COSTS *MORE.*
+26-32 back pop at=0,1,2,3 : OUR FIRST STEP|IS *FREE.*
+fine 26-32 : Free plan: up to 30 review emails a day.
+end 32
+# n03 sc=parcel mu=glass:3 pun=8,16,24
+0-8 back rise at=0,1,4,5 : ORDERS IN.|*REVIEWS* OUT.
+8-16 back flip : WE ASK FOR|THE REVIEW.
+16-24 back drop : YOU PACK|THE NEXT *BOX.*
+24-32 list y=1130 : Asks by itself;Reminds once;Free plan
+fine 24-32 : Free plan: up to 30 review emails a day. Sample reviews.
+end 32
+# n04 sc=locks mu=trap:1 pun=0,2,4,6,8,10,12,14
+0-6 back slam at=0,1,2,3 : OFTEN|*LOCKED.*
+6-16 back rise at=0,1,2 : *FREE* WITH|US.
+fine 0-16 : Q&A is in paid plans on Judge.me and Okendo. Video reviews start at $49.99 on Loox. All three also have free plans. Shopify App Store, 26 December 2026.
+16-24 back flip : NO ORDER|*LIMIT.*
+24-32 back pop : NO CARD.|JUST *INSTALL.*
+fine 16-32 : Free plan: any number of orders, up to 30 review emails a day.
+end 32
+# n05 sc=marble mu=glass:1 pun=8,16,24
+0-8 front slam plate : WATCH|YOUR ORDERS|TURN *GOLD.*
+8-16 front slam plate : ORDER SHIPS.|WE ASK FOR|A *REVIEW.*
+16-24 front slam plate : AGAIN.|AND AGAIN.|AND *AGAIN.*
+24-32 front slam plate : YOU DO|*NOTHING.*
+fine 8-32 : Free plan: up to 30 review emails a day.
+end 32
+# n06 sc=tunnel mu=phonk:3 pun=4,8,12,16,20,24,28
+0-4 front slam : ZERO|REVIEWS?
+4-8 front slam : ZERO|*TRUST.*
+8-16 front slam at=0,1,2,4 : FIVE REVIEWS|CAN SELL|{0>270>4}%|*MORE.*
+fine 8-16 : A product with five reviews was 270% more likely to be bought than one with none. Spiegel Research Center, Northwestern University.
+16-24 front rise : GET YOUR|FIRST *FIVE.*
+24-32 front flip : THEN GET|THE NEXT|*FIVE HUNDRED.*
+fine 16-32 : Sample reviews. Free plan: up to 30 review emails a day.
+end 32
