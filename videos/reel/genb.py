@@ -36,4 +36,5 @@ for n in N:
         q=int(.01*R); y=y.copy(); y[:q]*=np.linspace(0,1,q); y[-q:]*=np.linspace(1,0,q); g=np.zeros(int(l["gap"]*R),np.float32)
         L.append(dict(text=l["text"],start=round(pos/R,3),end=round((pos+len(y))/R,3))); out+=[y,g]; pos+=len(y)+len(g)
     A=np.concatenate(out); sf.write(f"out/{n}/voice24.wav",A,R); json.dump(L,open(f"out/{n}/lines.json","w")); tot+=len(A)/R; print("DONE",n,round(len(A)/R,1),"s","new",new,"total",round(tot/60,1),"min after",round((time.time()-T0)/60,1),flush=True)
+    if int(open('/proc/self/statm').read().split()[1])*4096>4.0e9: print('restarting to free memory',flush=True); os._exit(3)
 print("ALL",flush=True)
