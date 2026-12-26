@@ -1,5 +1,5 @@
 import type { ActionFunctionArgs } from "react-router";
-import { authenticate } from "../shopify.server";
+import { verifyProxy } from "../lib/proxy.server";
 import db from "../db.server";
 import { createReview, MAX_MEDIA, mediaKind, uploadMedia } from "../models/reviews.server";
 import { completeRequest, type RequestProduct } from "../models/requests.server";
@@ -12,15 +12,36 @@ import { isPro, REWARDS_ENABLED } from "../lib/plans";
 import { parseQuestions, readAnswers } from "../lib/review-questions";
 
 const MAX_REQUEST_BYTES = 120 * 1024 * 1024;
+/** Uploads are held in memory while they are passed on to Shopify, so only a few big ones at a time. */
+const BIG_BYTES = 15 * 1024 * 1024;
+const MAX_BIG = 3;
+let bigUploads = 0;
+/** Reviews being saved right now, so a double tap on Submit can't save the same one twice. */
+const saving = new Set<string>();
 
 const fail = (error: string, status = 400) => Response.json({ ok: false, error }, { status });
 
 // POST /apps/brainbox/submit (multipart/form-data)
 export const action = async ({ request }: ActionFunctionArgs) => {
-  await authenticate.public.appProxy(request);
-  const url = new URL(request.url);
-  const shop = url.searchParams.get("shop");
-  if (!shop) return fail("Missing shop");
+  const big = Number(request.headers.get("content-length")) > BIG_BYTES;
+  if (big && bigUploads >= MAX_BIG) return fail("Many people are uploading right now. Please try again in a minute.", 503);
+  if (big) bigUploads++;
+  const mine: string[] = [];
+  try {
+    return await submit(request, (key) => {
+      if (saving.has(key)) return false;
+      saving.add(key);
+      mine.push(key);
+      return true;
+    });
+  } finally {
+    if (big) bigUploads--;
+    for (const key of mine) saving.delete(key);
+  }
+};
+
+async function submit(request: Request, claim: (key: string) => boolean) {
+  const { shop, url } = verifyProxy(request);
   const loggedInCustomerId = url.searchParams.get("logged_in_customer_id") || null;
 
   const ip = clientIp(request);
@@ -66,6 +87,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     if (req && item) {
       // One verified review per product per order: the emailed link must not be
       // reusable to post many "Verified buyer" reviews.
+      if (!claim(`order:${shop}:${req.orderId}:${item.id}`)) return fail("Your review is already being saved. Thank you!", 409);
       const already = await db.review.findFirst({
         where: { shop, orderId: req.orderId, productId: item.id },
         select: { id: true },
@@ -90,6 +112,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   if (authorEmail && !isEmail(authorEmail)) return fail("Please enter a valid email");
 
   if (authorEmail) {
+    if (!claim(`email:${shop}:${productId}:${authorEmail}`)) return fail("Your review is already being saved. Thank you!", 409);
     const duplicate = await db.review.findFirst({
       where: { shop, productId, authorEmail },
       select: { id: true },
@@ -167,6 +190,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   });
   const { reward } = REWARDS_ENABLED ? await after : { reward: null };
   return Response.json({ ok: true, status: review.status, reward, rejectedFiles });
-};
+}
 
 export const loader = () => new Response("Method Not Allowed", { status: 405 });

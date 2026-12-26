@@ -14,7 +14,7 @@ import {
   sendEmail,
 } from "../lib/email.server";
 import { signToken } from "../lib/token.server";
-import { dayKey, getSettings, nextDayStart } from "./shop.server";
+import { dayKey, FREE_LIMIT_NOTE, getSettings, nextDayStart } from "./shop.server";
 import { KLAVIYO_REQUEST_METRIC, klaviyoEvent } from "../lib/integrations.server";
 import { withTimeout } from "../lib/timeout";
 
@@ -28,6 +28,7 @@ const RETRY_AFTER = [2 * MINUTE, 10 * MINUTE, HOUR, 4 * HOUR, 12 * HOUR, DAY, DA
 const STUCK_AFTER = 3 * MINUTE;
 /** Emails per store and run, so one store with a long queue can't hold up the others. */
 const PER_SHOP = 40;
+const MAX_PRODUCTS = 10;
 /** Then let the other background jobs have a turn. The rest goes out in the next run. */
 const RUN_TIME = 4 * MINUTE;
 
@@ -307,6 +308,10 @@ async function deliverClaimed(
     await finish({ status: "cancelled" });
     return "cancelled";
   }
+  if (isReminder && !settings.reminderEnabled) {
+    await finish({ status: "sent", remindAt: null });
+    return "skipped";
+  }
   if (await isOptedOut(request.shop, request.customerEmail)) {
     await finish({ status: "cancelled", remindAt: null, lastError: "The customer unsubscribed from review emails" });
     return "cancelled";
@@ -372,11 +377,11 @@ async function deliverClaimed(
   // Free plan: today's allowance is used up. Nothing is lost; the email goes out tomorrow.
   if (!(await reserveShopEmail(settings))) {
     const tomorrow = nextDayStart();
-    const note = `Free plan: ${FREE_DAILY_EMAILS} emails a day. This one goes out tomorrow. Pro sends without a daily limit.`;
+    const note = `${FREE_LIMIT_NOTE} ${FREE_DAILY_EMAILS} emails a day. This one goes out tomorrow. Pro sends without a daily limit.`;
     await finish(
       isReminder
         ? { status: "sent", remindAt: tomorrow, lastError: note }
-        : { status: request.status, sendAt: tomorrow, lastError: note },
+        : { status: "scheduled", sendAt: tomorrow, lastError: note },
     );
     return "queued";
   }
@@ -384,7 +389,7 @@ async function deliverClaimed(
   // App-wide daily budget (Brevo free plan). Out of budget: try again tomorrow.
   if (!(await reserveDailySend())) {
     await releaseShopEmail(settings);
-    await finish({ status: request.status });
+    await finish({ status: isReminder ? "sent" : "scheduled" });
     return "deferred";
   }
 
@@ -396,7 +401,8 @@ async function deliverClaimed(
     return "cancelled";
   }
 
-  const message = buildEmail(request, settings, products, isReminder);
+  // A very long email gets cut off by Gmail. The review page links to the rest of the order.
+  const message = buildEmail(request, settings, products.slice(0, MAX_PRODUCTS), isReminder);
   try {
     await sendEmail({
       to: request.customerEmail,
@@ -473,24 +479,29 @@ async function dueNow(now: Date) {
 export async function processDueRequests() {
   const recovered = await recoverStuck();
   const results: Record<string, number> = recovered ? { recovered } : {};
-  if (emailPaused()) return { ...results, paused: 1 };
-
   const jobs = await dueNow(new Date());
   if (!jobs.length) return results;
   const shops = [...new Set(jobs.map((j) => j.r.shop))];
-  const pro = new Set(
-    (await db.shopSettings.findMany({ where: { shop: { in: shops }, plan: "pro" }, select: { shop: true } })).map((s) => s.shop),
-  );
+  const proShops = await db.shopSettings.findMany({
+    where: { shop: { in: shops }, plan: "pro" },
+    select: { shop: true, requestChannel: true, klaviyoKey: true },
+  });
+  const pro = new Set(proShops.map((s) => s.shop));
+  // These stores send through their own Klaviyo account, so trouble with ours doesn't concern them.
+  const own = new Set(proShops.filter((s) => s.requestChannel === "klaviyo" && s.klaviyoKey).map((s) => s.shop));
+  let ours = !emailPaused();
+  if (!ours) results.paused = 1;
   jobs.sort((a, b) => Number(pro.has(b.r.shop)) - Number(pro.has(a.r.shop)) || a.turn - b.turn);
 
   const end = Date.now() + RUN_TIME;
   for (const job of jobs) {
     if (stopping || Date.now() > end) break;
+    if (!ours && !own.has(job.r.shop)) continue;
     const outcome = await deliver(job.r, job.reminder);
     const key = job.reminder ? `reminder_${outcome}` : outcome;
     results[key] = (results[key] ?? 0) + 1;
     // Daily budget used up, or no email can be sent right now.
-    if (outcome === "deferred" || outcome === "paused") break;
+    if (outcome === "deferred" || outcome === "paused") ours = false;
   }
   return results;
 }

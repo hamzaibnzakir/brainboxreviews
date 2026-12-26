@@ -1,17 +1,17 @@
 import type { ActionFunctionArgs } from "react-router";
-import { authenticate } from "../shopify.server";
+import { verifyProxy } from "../lib/proxy.server";
 import db from "../db.server";
+import { clean } from "../lib/moderation";
 import { clientIp, rateLimited } from "../lib/rate-limit.server";
 
 // POST /apps/brainbox/helpful  body: review_id=... or question_id=...
 export const action = async ({ request }: ActionFunctionArgs) => {
-  await authenticate.public.appProxy(request);
-  const shop = new URL(request.url).searchParams.get("shop");
-  const form = await request.formData();
-  const reviewId = String(form.get("review_id") ?? "");
-  const questionId = String(form.get("question_id") ?? "");
+  const { shop } = verifyProxy(request);
+  const form = await request.formData().catch(() => null);
+  const reviewId = clean(form?.get("review_id"), 40);
+  const questionId = clean(form?.get("question_id"), 40);
   const id = reviewId || questionId;
-  if (!shop || !id) return Response.json({ ok: false }, { status: 400 });
+  if (!id) return Response.json({ ok: false }, { status: 400 });
   if (rateLimited(`helpful:${clientIp(request)}:${id}`, 1, 24 * 60 * 60 * 1000)) {
     return Response.json({ ok: true });
   }

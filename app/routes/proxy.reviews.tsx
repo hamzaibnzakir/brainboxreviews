@@ -1,6 +1,6 @@
 import { REWARDS_ENABLED } from "../lib/plans";
 import type { LoaderFunctionArgs } from "react-router";
-import { authenticate } from "../shopify.server";
+import { verifyProxy } from "../lib/proxy.server";
 import db from "../db.server";
 import {
   getRatingSummary,
@@ -22,10 +22,7 @@ const SORTS: SortKey[] = ["newest", "highest", "lowest", "media", "helpful"];
 // GET /apps/brainbox/reviews?mode=carousel       homepage carousel
 // GET /apps/brainbox/reviews?mode=summary        store-wide summary (floating tab)
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  await authenticate.public.appProxy(request);
-  const url = new URL(request.url);
-  const shop = url.searchParams.get("shop");
-  if (!shop) return Response.json({ error: "Missing shop" }, { status: 400 });
+  const { shop, url } = verifyProxy(request);
 
   const settings = await getSettings(shop);
   const mode = url.searchParams.get("mode");

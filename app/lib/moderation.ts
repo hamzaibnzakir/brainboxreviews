@@ -36,7 +36,9 @@ export function clean(text: unknown, max: number) {
     // eslint-disable-next-line no-control-regex -- strips control characters on purpose
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
     .trim()
-    .slice(0, max);
+    .slice(0, max)
+    // Half an emoji (cut at the limit, or sent like that) can't be stored: Postgres refuses the text.
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
 }
 
 export function isEmail(value: string) {

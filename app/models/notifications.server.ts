@@ -15,6 +15,7 @@ import { emailButton } from "../lib/email-html";
 import { showWatermark } from "../lib/plans";
 import { getSettings } from "./shop.server";
 import { emitReviewSubmitted } from "../lib/integrations.server";
+import { rateLimited } from "../lib/rate-limit.server";
 
 /**
  * Runs after a customer submits a review (and its media is attached):
@@ -158,12 +159,27 @@ async function maybeReward(review: ReviewWithMedia, settings: Settings) {
   return code;
 }
 
+const ALERTS_A_DAY = 20;
+
+/** The alert's HTML as plain text. */
+const plain = (html: string) =>
+  html
+    .replace(/<br\s*\/?>/g, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&");
+
 export async function alertMerchant(
   settings: Settings,
   alert: { subject: string; heading: string; body: string; link: string; linkText: string },
 ) {
   const to = settings.alertEmail || settings.shopEmail;
   if (!to) return;
+  // All stores share one daily email budget. Someone posting dozens of questions must not use it up.
+  if (rateLimited(`alert:${settings.shop}`, ALERTS_A_DAY, 24 * 60 * 60 * 1000)) return;
   if (!(await reserveDailySend())) return; // customer emails take priority
   const key = `alert:${settings.shop}:${alert.link}:${alert.subject}:${alert.heading}:${alert.body}`;
   try {
@@ -171,7 +187,7 @@ export async function alertMerchant(
       key,
       to,
       subject: `[BrainBox] ${alert.subject}`,
-      text: `${alert.heading}\n\n${alert.body.replace(/<[^>]+>/g, "")}\n\n${alert.link}`,
+      text: `${alert.heading}\n\n${plain(alert.body)}\n\n${alert.link}`,
       html: emailLayout({
         shopName: settings.shopName || settings.shop,
         watermark: false,

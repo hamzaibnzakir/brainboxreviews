@@ -1,5 +1,5 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { authenticate } from "../shopify.server";
+import { verifyProxy } from "../lib/proxy.server";
 import { askQuestion, listPublicQuestions } from "../models/questions.server";
 import { getSettings } from "../models/shop.server";
 import { clean, isEmail } from "../lib/moderation";
@@ -8,11 +8,9 @@ import { clientIp, rateLimited } from "../lib/rate-limit.server";
 
 // GET  /apps/brainbox/questions?product_id=123&page=1
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  await authenticate.public.appProxy(request);
-  const url = new URL(request.url);
-  const shop = url.searchParams.get("shop");
+  const { shop, url } = verifyProxy(request);
   const productId = url.searchParams.get("product_id");
-  if (!shop || !productId) return Response.json({ error: "Missing parameters" }, { status: 400 });
+  if (!productId) return Response.json({ error: "Missing parameters" }, { status: 400 });
   const settings = await getSettings(shop);
   if (!settings.qaEnabled) return Response.json({ enabled: false, questions: [], total: 0 });
   const list = await listPublicQuestions({
@@ -28,9 +26,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 // POST /apps/brainbox/questions  (form: product_id, product_title, product_handle, body, name, email)
 export const action = async ({ request }: ActionFunctionArgs) => {
-  await authenticate.public.appProxy(request);
-  const shop = new URL(request.url).searchParams.get("shop");
-  if (!shop) return Response.json({ ok: false, error: "Missing shop" }, { status: 400 });
+  const { shop } = verifyProxy(request);
   const settings = await getSettings(shop);
   if (!settings.qaEnabled) return Response.json({ ok: false, error: "Questions are turned off" }, { status: 403 });
 
@@ -38,7 +34,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   if (rateLimited(`question:${shop}:${ip}`, 5, 10 * 60 * 1000)) {
     return Response.json({ ok: false, error: "Too many questions. Please try again later." }, { status: 429 });
   }
-  const form = await request.formData();
+  const form = await request.formData().catch(() => null);
+  if (!form) return Response.json({ ok: false, error: "Invalid form data" }, { status: 400 });
   if (clean(form.get("website"), 200)) return Response.json({ ok: true });
 
   const productId = clean(form.get("product_id"), 40).replace(/\D/g, "");

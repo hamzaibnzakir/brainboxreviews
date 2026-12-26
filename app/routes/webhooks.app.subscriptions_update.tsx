@@ -2,7 +2,7 @@ import type { ActionFunctionArgs } from "react-router";
 import { unauthenticated } from "../shopify.server";
 import { handleWebhook } from "../lib/webhook.server";
 import db from "../db.server";
-import { ensureSettings } from "../models/shop.server";
+import { setPlan } from "../models/shop.server";
 import { isProPlanName } from "../lib/plans";
 
 // Keeps the cached plan in sync when a merchant approves, cancels or lets a
@@ -54,6 +54,5 @@ export const action = ({ request }: ActionFunctionArgs) =>
       return;
     }
 
-    await ensureSettings(shop);
-    await db.shopSettings.update({ where: { shop }, data: { plan } });
+    await setPlan(shop, plan);
   });

@@ -3,6 +3,7 @@
  * then renders each admin page on the server, as production does. Shopify itself is faked.
  *   DATABASE_URL=postgresql://... node .preview/server-check.mjs   (never point it at a real store's database)
  */
+import { createHmac } from "node:crypto";
 import path from "node:path";
 import { createServer } from "vite";
 if (!/127\.0\.0\.1|localhost/.test(process.env.DATABASE_URL ?? "")) throw new Error("Local databases only");
@@ -51,7 +52,12 @@ await db.reviewRequest.create({ data: { id: "q1", shop, orderId: "o1", orderName
 await pages("busy store");
 await db.shopSettings.update({ where: { shop }, data: { plan: "pro", formQuestions: JSON.stringify([{ id: "fit", type: "scale", label: "Fit", low: "Small", high: "Large" }]) } });
 await pages("pro store ");
-const call = async (f, kind, url, form) => { const m = await mod(`routes/${f}.tsx`), request = new Request("https://app.example" + url, form ? { method: "POST", body: new URLSearchParams(form) } : undefined); const id = /reviews\/(\w+)/.exec(url)?.[1]; const r = await m[kind]({ request, params: { id }, context: {} }); return r instanceof Response ? (r.headers.get("content-type")?.includes("json") ? r.json() : r.text()) : r; };
+const sign = (url) => { // as Shopify does for storefront requests
+  const u = new URL(url, "https://app.example"); u.searchParams.set("timestamp", String(Math.floor(Date.now() / 1000)));
+  const text = [...u.searchParams].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${k}=${v}`).join("");
+  u.searchParams.set("signature", createHmac("sha256", process.env.SHOPIFY_API_SECRET).update(text).digest("hex")); return u.pathname + u.search;
+};
+const call = async (f, kind, url, form) => { if (f.startsWith("proxy.")) url = sign(url); const m = await mod(`routes/${f}.tsx`), request = new Request("https://app.example" + url, form ? { method: "POST", body: new URLSearchParams(form) } : undefined); const id = /reviews\/(\w+)/.exec(url)?.[1]; const r = await m[kind]({ request, params: { id }, context: {} }); return r instanceof Response ? (r.headers.get("content-type")?.includes("json") ? r.json() : r.text()) : r; };
 const proxy = async (name, url, test) => { try { const r = await call(name.split(" ")[0], "loader", url); ok(name, test(r), typeof r === "string" ? `${Math.round(r.length / 1024)} KB` : JSON.stringify(r).slice(0, 90)); } catch (e) { ok(name, false, String(e.stack).slice(0, 500)); } };
 await db.shopSettings.update({ where: { shop }, data: { plan: "pro" } }); // the Plans page above asked fake Shopify and found no subscription
 const s = `shop=${shop}`, tok = encodeURIComponent(signToken({ r: "q1", p: "1" }));

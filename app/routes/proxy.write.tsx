@@ -1,5 +1,6 @@
 import type { LoaderFunctionArgs } from "react-router";
-import { authenticate } from "../shopify.server";
+import { unauthenticated } from "../shopify.server";
+import { liquid, verifyProxy } from "../lib/proxy.server";
 import db from "../db.server";
 import { verifyToken } from "../lib/token.server";
 import { isPro, showWatermark } from "../lib/plans";
@@ -23,20 +24,17 @@ const strings: Strings = Object.fromEntries(
   Object.entries(locales).map(([path, file]) => [path.split("/").pop()!.split(".")[0], file.brainbox]),
 );
 
-type Admin = Awaited<ReturnType<typeof authenticate.public.appProxy>>["admin"];
-
 /** The product's photo and the look picked in the app. Both only decorate, so they may not delay or break the page. */
-async function decoration(admin: Admin, productId: string) {
-  if (!admin) return null;
+async function decoration(shop: string, productId: string) {
   try {
-    const query = admin.graphql(
+    const query = unauthenticated.admin(shop).then(({ admin }) => admin.graphql(
       `#graphql
       query BrainBoxWritePage($id: ID!) {
         product(id: $id) { featuredMedia { preview { image { url(transform: { maxWidth: 240 }) } } } }
         currentAppInstallation { metafield(namespace: "brainbox", key: "look") { value } }
       }`,
       { variables: { id: `gid://shopify/Product/${productId}` } },
-    );
+    ));
     const res = await Promise.race([query, new Promise<null>((done) => setTimeout(done, 1500, null))]);
     query.catch(() => {});
     if (!res) return null;
@@ -55,9 +53,7 @@ async function decoration(admin: Admin, productId: string) {
 }
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { liquid, admin } = await authenticate.public.appProxy(request);
-  const url = new URL(request.url);
-  const shop = url.searchParams.get("shop") ?? "";
+  const { shop, url } = verifyProxy(request);
   const rawToken = url.searchParams.get("token") ?? "";
   const token = verifyToken<{ r: string; p: string }>(rawToken);
   const preset = Math.min(5, Math.max(0, Math.floor(Number(url.searchParams.get("rating"))) || 0));
@@ -84,7 +80,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   if (done.has(product.id)) return liquid(writeNotice({ kind: "already", productTitle: product.title, more }, strings));
 
-  const [settings, extra] = await Promise.all([getSettings(shop), decoration(admin, product.id)]);
+  const [settings, extra] = await Promise.all([getSettings(shop), decoration(shop, product.id)]);
   return liquid(
     writePage(
       {

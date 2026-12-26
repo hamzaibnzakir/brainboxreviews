@@ -3,8 +3,14 @@ import { handleWebhook } from "../lib/webhook.server";
 import db from "../db.server";
 
 export const action = ({ request }: ActionFunctionArgs) =>
-  handleWebhook(request, async ({ shop }) => {
-    // Webhooks can arrive more than once, so every step here is idempotent.
+  handleWebhook(request, async ({ shop, triggeredAt }) => {
+    // Webhooks can arrive more than once, so every step here is idempotent. A late one, from before
+    // the merchant installed the app again, must not switch off the new installation.
+    const settings = await db.shopSettings.findUnique({ where: { shop }, select: { installedAt: true, uninstalledAt: true } });
+    if (triggeredAt && settings && !settings.uninstalledAt && settings.installedAt > triggeredAt) {
+      console.warn(`[webhook] app/uninstalled ${shop} ignored: the app was installed again after it`);
+      return;
+    }
     await db.session.deleteMany({ where: { shop } });
     await db.shopSettings.updateMany({
       where: { shop },

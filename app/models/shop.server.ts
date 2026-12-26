@@ -17,6 +17,22 @@ export async function getSettings(shop: string) {
   return db.shopSettings.findUniqueOrThrow({ where: { shop } });
 }
 
+/** Emails that wait for tomorrow because the free daily allowance is used up start their note with this. */
+export const FREE_LIMIT_NOTE = "Free plan:";
+
+/** Saves the plan. After an upgrade, emails that were waiting for tomorrow's free allowance go out now. */
+export async function setPlan(shop: string, plan: "free" | "pro") {
+  await ensureSettings(shop);
+  const changed = await db.shopSettings.updateMany({ where: { shop, plan: { not: plan } }, data: { plan } });
+  if (!changed.count || plan !== "pro") return;
+  const waiting = { shop, lastError: { startsWith: FREE_LIMIT_NOTE } };
+  await db.reviewRequest.updateMany({ where: { ...waiting, status: "scheduled" }, data: { sendAt: new Date(), lastError: null } });
+  await db.reviewRequest.updateMany({
+    where: { ...waiting, status: "sent", remindAt: { not: null } },
+    data: { remindAt: new Date(), lastError: null },
+  });
+}
+
 export function monthKey(date = new Date()) {
   return date.toISOString().slice(0, 7);
 }
@@ -42,7 +58,11 @@ export function nextDayStart(date = new Date()) {
  */
 export async function onShopInstalled(shop: string, admin: AdminApiContext) {
   await ensureSettings(shop);
-  await db.shopSettings.update({ where: { shop }, data: { uninstalledAt: null } });
+  // installedAt tells a late "uninstalled" webhook apart from a new one.
+  await db.shopSettings.updateMany({
+    where: { shop, uninstalledAt: { not: null } },
+    data: { uninstalledAt: null, installedAt: new Date() },
+  });
 
   try {
     const res = await admin.graphql(`#graphql

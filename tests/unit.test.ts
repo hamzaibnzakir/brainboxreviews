@@ -261,3 +261,37 @@ test("packHistory groups neighbours in big stores and copes with rows it was not
   assert.equal(entryAt(h, 1199).rating, 5);
   assert.equal(entryAt(h, 0).several, true);
 });
+
+test("storefront requests: only Shopify's own signature is accepted", async () => {
+  const { proxySignatureValid, verifyProxy } = await import("../app/lib/proxy.server");
+  const { createHmac } = await import("node:crypto");
+  const secret = "hush";
+  const signed = (query: string) => {
+    const params = new URLSearchParams(query);
+    const text = [...new Set(params.keys())].sort().map((k) => `${k}=${params.getAll(k).join(",")}`).join("");
+    params.set("signature", createHmac("sha256", secret).update(text).digest("hex"));
+    return params;
+  };
+  const now = Math.floor(Date.now() / 1000);
+  const query = `shop=a.myshopify.com&logged_in_customer_id=&path_prefix=%2Fapps%2Fbrainbox&timestamp=${now}&extra=1&extra=2`;
+  assert.ok(proxySignatureValid(signed(query), secret));
+  assert.ok(!proxySignatureValid(signed(query), "other"));
+  assert.ok(!proxySignatureValid(signed(query), ""));
+  const changed = signed(query);
+  changed.set("logged_in_customer_id", "5");
+  assert.ok(!proxySignatureValid(changed, secret));
+  const twice = signed(query);
+  twice.append("shop", "b.myshopify.com");
+  assert.ok(!proxySignatureValid(twice, secret));
+  const get = (params: URLSearchParams) => verifyProxy(new Request(`https://app.example/proxy/reviews?${params}`), secret);
+  assert.equal(get(signed(query)).shop, "a.myshopify.com");
+  assert.throws(() => get(signed(query.replace(String(now), String(now - 600)))), "an old request can't be replayed");
+  assert.throws(() => get(new URLSearchParams("shop=a.myshopify.com")));
+});
+
+test("text cut in the middle of an emoji can still be stored", async () => {
+  const { clean } = await import("../app/lib/moderation");
+  assert.equal(clean("abc😀", 4), "abc");
+  assert.equal(clean("abc😀", 5), "abc😀");
+  assert.ok((clean("\ude00 ok 👍🏽", 50) as string & { isWellFormed(): boolean }).isWellFormed());
+});

@@ -10,6 +10,8 @@ export interface VerifiedWebhook {
   shop: string;
   topic: string;
   webhookId: string;
+  /** When it happened, which can be long before it arrives. */
+  triggeredAt: Date | null;
   payload: unknown;
 }
 
@@ -45,7 +47,14 @@ export async function verifyWebhook(
   } catch {
     reject(400, "Bad Request");
   }
-  return { shop, topic, webhookId: request.headers.get("x-shopify-webhook-id") ?? "", payload };
+  const at = new Date(request.headers.get("x-shopify-triggered-at") ?? "");
+  return {
+    shop,
+    topic,
+    webhookId: request.headers.get("x-shopify-webhook-id") ?? "",
+    triggeredAt: Number.isNaN(at.getTime()) ? null : at,
+    payload,
+  };
 }
 
 /**
