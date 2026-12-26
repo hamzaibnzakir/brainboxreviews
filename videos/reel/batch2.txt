@@ -25,7 +25,7 @@ Our marketing *budget.* ~.4 || photo=purse-with-money
 Ready? ~.4 || bg=ink; mid
 !Zero.! ~.45 || bg=red; num:0|0|$|a month
 So this video is the ad. *Hi.* ~.4 || bg=yel; big:Hi.; hit=6
-We can't outspend the big apps. We can out-*listen* them. ~.4 || photo=cup-of-herbal-tea
+We can't outspend the big apps. We can *out-listen* them. ~.4 || photo=cup-of-herbal-tea
 Tell us one thing you want in a review app. One. ~.35 || photo=laptop-from-above; com:One thing I want is…
 We read every comment. And the good ones, we *build.* ~.35 || bg=paper; cards:Read/Build/Show you
 BrainBox Reviews, in the Shopify App Store. || end
@@ -137,7 +137,7 @@ BrainBox Reviews, in the Shopify App Store. || end
 Which one is *worse?* ~.35 || photo=stationery-and-pin-badges
 One. A !bad! review. ~.35 || bg=ink; stars:2
 Two. *No* reviews. ~.45 || bg=paper; rev:No reviews yet|Be the first…||||0
-Most people say one. ~.3 || photo=browsing-clothing; mid
+You'd probably say one. ~.3 || photo=browsing-clothing; mid
 It's *two.* ~.4 || bg=red; big:Two.; hit=1
 A bad review tells me you're *real.* ~.35 || photo=retail-shopping-package
 No reviews? I think I'm the first !customer.! Ever. ~.4 || photo=small-business-interior
@@ -178,7 +178,7 @@ BrainBox Reviews, in the Shopify App Store. || end
 #cap Too much? How many review emails is okay? 👇
 "Leave us a review!" ~.25 || photo=hands-typing-on-laptop; toast:Leave us a review!|Day 1
 "Still waiting for your !review!!" ~.25 || bg=paper; toast:Leave us a review!|Day 1/Still waiting!|Day 2/Last chance!|Day 3
-"[gasp] We miss *you!"* ~.45 || bg=red; toast:We miss you!|Day 4/Are you there?|Day 5/Hello???|Day 6
+[gasp] "We miss *you!"* ~.45 || bg=red; toast:We miss you!|Day 4/Are you there?|Day 5/Hello???|Day 6
 !Stop.! ~.45 || bg=ink; mid; slam
 One email. One *reminder.* Then leave them alone. ~.4 || bg=yel; ui:timeline
 People remember shops that don't *beg.* ~.35 || photo=cup-of-herbal-tea
@@ -210,7 +210,7 @@ Your page is *loading.* ~.4 || photo=laptop-from-above; num:0|3||seconds
 And loading. ~.35 || bg=paper; num:3|5||seconds
 And your customer is… !gone.! ~.45 || bg=red; mid
 Every app adds *weight.* ~.35 || photo=folded-clothes
-So we kept ours *light.* Heavy things only load when somebody scrolls to them. ~.35 || photo=hand-with-heart; ticks:Small files/Loads when needed/Nothing from other servers
+So we kept ours *light.* Heavy things only load when somebody scrolls to them. ~.35 || photo=hand-with-heart; ticks:Small files/Loads when needed/Keeps your design
 Your photos stay sharp. Your page stays *fast.* ~.35 || photo=mens-leather-dress-shoes; ui:rv
 Test it. Then tell us if we're !wrong.! ~.3 || photo=organized-workspace; com:My page took…
 BrainBox Reviews, in the Shopify App Store. || end
