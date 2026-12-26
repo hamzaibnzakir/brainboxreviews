@@ -9,10 +9,16 @@
 {%- assign bb_count = bb_product.metafields.reviews.rating_count.value | default: 0 -%}
 {%- assign bb_heading = block.settings.heading | default: '' -%}
 {%- if bb_heading == blank -%}{%- assign bb_heading = 'brainbox.reviews_heading' | t -%}{%- endif -%}
+{%- comment -%} The look: this block's own choice, or the one picked in the BrainBox app. {%- endcomment -%}
+{%- assign bb_look = block.settings.look | default: 'app' -%}
+{%- if bb_look == 'app' -%}{%- assign bb_look = app.metafields.brainbox.look.value | default: 'glass' -%}{%- endif -%}
 <div
   id="bb-reviews"
-  class="bb bb-widget page-width"
+  class="bb bb-rv bb-widget page-width"
   data-bb-widget="reviews"
+  data-look="{{ bb_look | escape }}"
+  data-bb-write="{{ 'bb-write.js' | asset_url }}"
+  data-bb-write-css="{{ 'bb-write.css' | asset_url }}"
   data-bb-api="{{ routes.root_url | append: '/apps/brainbox' | replace: '//', '/' }}"
   data-product-id="{{ bb_product.id }}"
   data-product-title="{{ bb_product.title | escape }}"
@@ -28,20 +34,8 @@
   {{ block.shopify_attributes }}
 >
   <h2 class="bb-title">{{ bb_heading | escape_once }}</h2>
-  <div class="bb-summary bb-summary--ssr">
-    {%- if bb_count > 0 -%}
-      <div class="bb-summary__score">
-        <span class="bb-summary__avg">{{ bb_rating | round: 1 }}</span>
-        {% render 'bb-stars', rating: bb_rating %}
-        <span class="bb-summary__count">
-          {%- if bb_count == 1 -%}{{ 'brainbox.based_on_one' | t | replace: '[count]', bb_count }}{%- else -%}{{ 'brainbox.based_on_other' | t | replace: '[count]', bb_count }}{%- endif -%}
-        </span>
-      </div>
-    {%- else -%}
-      <p class="bb-empty">{{ 'brainbox.no_reviews' | t }}</p>
-    {%- endif -%}
-  </div>
-  <div class="bb-mount" aria-live="polite"></div>
+  {% render 'bb-summary', look: bb_look, rating: bb_rating, count: bb_count, write: block.settings.allow_reviews %}
+  <div class="bb-mount"></div>
   {% render 'bb-i18n' %}
 </div>
 
@@ -67,6 +61,16 @@
     { "type": "checkbox", "id": "show_media", "label": "Show customer photos & videos strip", "default": true },
     { "type": "checkbox", "id": "allow_reviews", "label": "Show “Write a review” button", "default": true },
     { "type": "header", "content": "Style" },
+    {
+      "type": "select", "id": "look", "label": "Look", "default": "app",
+      "options": [
+        { "value": "app", "label": "Same as the BrainBox app" },
+        { "value": "glass", "label": "Liquid glass" },
+        { "value": "paper", "label": "Paper" },
+        { "value": "poster", "label": "Poster" },
+        { "value": "clean", "label": "Clean" }
+      ]
+    },
     { "type": "color", "id": "star_color", "label": "Stars", "default": "#FFB400" },
     { "type": "color", "id": "accent_color", "label": "Buttons", "default": "#111111" },
     { "type": "range", "id": "radius", "label": "Corner radius", "min": 0, "max": 20, "step": 1, "unit": "px", "default": 8 },

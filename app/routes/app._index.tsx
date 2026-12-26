@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import type { Ref } from "react";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Link, useFetcher, useLoaderData, useRevalidator, useSubmit } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
@@ -6,24 +7,28 @@ import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { getRatingSummary } from "../models/reviews.server";
 import { dayKey, getSettings } from "../models/shop.server";
+import { readLook } from "../models/widgets.server";
 import { syncPlan, testBillingFor } from "../lib/billing.server";
 import { FREE_DAILY_EMAILS, PRO_ANNUAL_MONTHLY, PRO_TRIAL_DAYS, isPro } from "../lib/plans";
 import { emailConfigured } from "../lib/email.server";
 import { recentProductHandles } from "../lib/products.server";
 import { timeAgo } from "../components/Stars";
-import { Avatar, Card, Empty, Icon, StarIcon, Stars, Tile, useMounted, type IconName } from "../components/brand";
-import { Stage, type StageControls, type StageReview } from "../components/Stage";
+import { Avatar, Card, Empty, Icon, RATING_LIGHT, StarIcon, Stars, Tile, useMounted, type IconName } from "../components/brand";
+import { Stage, type StageControls, type StagePick } from "../components/Stage";
 import { reviewGoal } from "../lib/goal";
+import { entryAt, packHistory, type ReviewHistory } from "../lib/history";
+import type { loader as pulseLoader } from "./app.pulse";
 import { SetupChecklist, type SetupStep } from "../components/SetupChecklist";
 import { useThemeStatus } from "../components/useThemeStatus";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session, billing, admin } = await authenticate.admin(request);
   const shop = session.shop;
-  const [{ plan }, settings, [productHandle]] = await Promise.all([
+  const [{ plan }, settings, [productHandle], { look }] = await Promise.all([
     testBillingFor(shop, admin).then((test) => syncPlan(shop, billing, test)),
     getSettings(shop),
     recentProductHandles(admin, 1),
+    readLook(admin),
   ]);
 
   const monthStart = new Date();
@@ -34,7 +39,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   since.setUTCHours(0, 0, 0, 0);
   since.setUTCDate(since.getUTCDate() - (DAYS - 1));
 
-  const [totalReviews, summary, pending, unansweredQuestions, withPhotos, reviewsThisMonth, recent, requestsSent, requestsCompleted, lately] =
+  const [totalReviews, summary, pending, unansweredQuestions, withPhotos, reviewsThisMonth, recent, requestsSent, requestsCompleted, lately, published, photographed] =
     await Promise.all([
       db.review.count({ where: { shop } }),
       getRatingSummary(shop),
@@ -52,6 +57,14 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       db.reviewRequest.count({ where: { shop, sentAt: { not: null } } }),
       db.reviewRequest.count({ where: { shop, status: "completed", sentAt: { not: null } } }),
       db.review.findMany({ where: { shop, createdAt: { gte: since } }, select: { createdAt: true }, take: 20_000 }),
+      // The star is made of these: every published review in the order it was written.
+      db.review.findMany({ where: { shop, status: "published" }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true, rating: true, createdAt: true }, take: 10_000 }),
+      db.review.findMany({
+        where: { shop, status: "published", media: { some: { type: "image", url: { not: "" } } } },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, media: { where: { type: "image", url: { not: "" } }, orderBy: { position: "asc" }, take: 1, select: { url: true, thumbnailUrl: true } } },
+        take: 8,
+      }),
     ]);
   // Reviews per day for the last 30 days, oldest first.
   const daily = Array.from({ length: DAYS }, () => 0);
@@ -75,8 +88,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     withPhotos,
     reviewsThisMonth,
     hasProducts: Boolean(productHandle),
+    lookPicked: look !== null,
     totalReviews,
     daily,
+    history: packHistory(published, summary.count, photographed.map((r) => ({ id: r.id, url: r.media[0].thumbnailUrl ?? r.media[0].url }))),
     last30: lately.length,
     rewardEnabled: settings.rewardEnabled,
     recent: recent.map((r) => ({
@@ -129,6 +144,21 @@ function Attention({ to, icon, tone, title, sub, count }: { to: string; icon: Ic
   );
 }
 
+const shortDate = (d: Date) => d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+
+/** The rating and date of the card under the pointer. On its own, so moving the mouse redraws only this. */
+function Tip({ history, tell }: { history: ReviewHistory; tell: Ref<(rank: number | null) => void> }) {
+  const [rank, setRank] = useState<number | null>(null);
+  useImperativeHandle(tell, () => setRank, []);
+  if (rank === null || rank >= history.count) return null;
+  const at = entryAt(history, rank);
+  return (
+    <span className="bb-tip" aria-hidden="true">
+      {at.several ? "Around" : `${at.rating} star${at.rating === 1 ? "" : "s"},`} {shortDate(at.date)}
+    </span>
+  );
+}
+
 export default function Dashboard() {
   const d = useLoaderData<typeof loader>();
   const mounted = useMounted();
@@ -147,6 +177,7 @@ export default function Dashboard() {
     { id: "widget", title: "Add the reviews widget to product pages", desc: "The rating summary, photos and reviews, placed under each product.", href: d.links.addWidget, cta: "Add reviews widget", done: live("product-reviews"), checking },
     { id: "badge", title: "Add the star rating badge", desc: "Stars and review count under the product title, where shoppers decide.", href: d.links.addBadge, cta: "Add star badge", done: live("star-rating"), checking },
     { id: "reviews", title: "Bring in your first reviews", desc: "Switching from another review app? Import its CSV export. New reviews come in from your shoppers.", href: "/app/import", cta: "Import reviews", done: d.totalReviews > 0 },
+    { id: "look", title: "Choose how your widgets look", desc: "See your own reviews in four looks and pick one for your whole store.", href: "/app/widgets", cta: "Open Widgets", done: d.lookPicked, optional: true },
     { id: "qa", title: "Add Questions & answers", desc: "Shoppers ask on the product page, you answer once and everyone sees it.", href: d.links.addQa, cta: "Add Q&A block", done: live("questions"), checking, optional: true },
     { id: "carousel", title: "Show a reviews carousel on your homepage", desc: "Your best reviews where new visitors land.", href: d.links.addCarousel, cta: "Add carousel", done: live("reviews-carousel"), checking, optional: true },
   ];
@@ -155,18 +186,37 @@ export default function Dashboard() {
   const photoShare = d.totalReviews ? Math.round((d.withPhotos / d.totalReviews) * 100) : 0;
 
   const stage = useRef<StageControls | null>(null);
+  const tell = useRef<(rank: number | null) => void>(null);
   const submit = useSubmit();
-  const [picked, setPicked] = useState<StageReview | null>(null);
-  const open = picked ? d.recent.find((r) => r.id === picked.id) : undefined;
-  const onPick = useCallback((r: StageReview | null) => setPicked(r), []);
+  const [only, setOnly] = useState(0);
+  const waiting = useMemo(() => d.recent.filter((r) => r.status === "pending"), [d.recent]);
+  const newest = d.recent.find((r) => r.status === "published");
+
+  // Opening a card. Waiting reviews are here already; one from the star is looked up by its place in line.
+  const [picked, setPicked] = useState<StagePick | null>(null);
+  const lookup = useFetcher<typeof pulseLoader>();
+  const { load } = lookup;
+  const onPick = useCallback(
+    (pick: StagePick | null) => {
+      setPicked(pick);
+      if (pick?.rank !== undefined) void load(`/app/pulse?at=${pick.rank}`);
+    },
+    [load],
+  );
+  const onPoint = useCallback((rank: number | null) => tell.current?.(rank), []);
+  const found = lookup.state === "idle" ? lookup.data?.review : null;
+  const open = picked ? (picked.id ? d.recent.find((r) => r.id === picked.id) : found) : undefined;
+  useEffect(() => {
+    if (picked?.rank !== undefined && found) stage.current?.show(found);
+  }, [picked, found]);
+
   const nextStep = visible.find((s) => !s.done && !s.checking);
   const doneSteps = visible.filter((s) => s.done).length;
   const level = isNew ? (doneSteps / visible.length) * 0.6 : goal.level;
 
-  // While Home is open, look for new reviews every 45 seconds and fly them into the star.
-  const pulse = useFetcher<{ total: number }>();
+  // While Home is open, look for new reviews every 45 seconds.
+  const pulse = useFetcher<typeof pulseLoader>();
   const revalidator = useRevalidator();
-  const seen = useRef(d.totalReviews);
   const ask = useRef(() => {});
   useEffect(() => {
     ask.current = () => {
@@ -183,13 +233,17 @@ export default function Dashboard() {
     };
   }, []);
   const total = pulse.data?.total;
+  const asked = useRef(d.totalReviews);
   useEffect(() => {
-    if (total !== undefined && total > seen.current) {
-      stage.current?.addReview();
-      void revalidator.revalidate();
-    }
-    seen.current = Math.max(seen.current, total ?? 0, d.totalReviews);
+    if (total !== undefined && total > asked.current) void revalidator.revalidate();
+    asked.current = Math.max(asked.current, total ?? 0, d.totalReviews);
   }, [total, d.totalReviews, revalidator]);
+  // A new one shows itself, then takes its place: in the star, or among the reviews that wait.
+  const seen = useRef(d.totalReviews);
+  useEffect(() => {
+    if (d.totalReviews > seen.current && d.recent[0]) stage.current?.addReview(undefined, d.recent[0]);
+    seen.current = d.totalReviews;
+  }, [d.totalReviews, d.recent]);
 
   return (
     <s-page heading="Home" inlineSize="large">
@@ -201,8 +255,20 @@ export default function Dashboard() {
       </s-button>
 
       <div className="bb-page">
-        <Stage scene="star" className={`bb-hero${open ? " is-picked" : ""}`} reviews={d.recent} level={level} onPick={onPick} handle={stage} label="Your reviews at a glance">
-          <div className="bb-hero__star" data-anchor="0" />
+        <Stage scene="star" className={`bb-hero${picked ? " is-picked" : ""}`} floor reviews={d.recent} history={isNew ? undefined : d.history} waiting={waiting} only={only} level={level} onPick={onPick} onPoint={onPoint} handle={stage} label="Your reviews at a glance">
+          <div className="bb-hero__star" data-anchor="0">
+            {newest && (
+              <span className="bb-tide">
+                <b>Newest</b> {timeAgo(newest.createdAt)}
+              </span>
+            )}
+            {d.history.count > 1 && (
+              <span className="bb-tide bb-tide--first">
+                <b>First review</b> {shortDate(new Date(d.history.days[0] * 86_400_000))}
+              </span>
+            )}
+          </div>
+          <Tip history={d.history} tell={tell} />
           <div className="bb-hero__focus" data-focus />
 
           <div className="bb-hero__copy" data-quiet="">
@@ -216,7 +282,8 @@ export default function Dashboard() {
                 <div className="bb-hero__num">{d.summary.count ? d.summary.average.toFixed(1) : "–"}</div>
                 <Stars rating={d.summary.average || 0} size="lg" />
                 <p data-quiet="">
-                  {d.summary.count.toLocaleString()} published review{d.summary.count === 1 ? "" : "s"}. {goal.left.toLocaleString()} more to fill the star.
+                  {d.summary.count.toLocaleString()} published review{d.summary.count === 1 ? "" : "s"}, stacked by date. {goal.left.toLocaleString()} more to fill the star.
+                  {waiting.length > 0 && " The loose cards wait for your approval."}
                 </p>
               </>
             )}
@@ -235,6 +302,20 @@ export default function Dashboard() {
               )}
             </div>
           ) : (
+            <>
+            <div className="bb-glass bb-light" data-glass="22" role="group" aria-label="Light up one rating in the star">
+              {[5, 4, 3, 2, 1].map((n) => {
+                const count = d.summary.distribution[n] ?? 0;
+                return (
+                  <button key={n} type="button" aria-pressed={only === n} disabled={!count} aria-label={`${count.toLocaleString()} with ${n} star${n === 1 ? "" : "s"}`} onClick={() => setOnly(only === n ? 0 : n)}>
+                    <span>
+                      {n} <StarIcon color={RATING_LIGHT[n]} />
+                    </span>
+                    <b className="bb-num">{count.toLocaleString()}</b>
+                  </button>
+                );
+              })}
+            </div>
             <div className="bb-hero__stats">
               <div className="bb-glass" data-glass="18">
                 <span className="bb-glass__label">Last 30 days</span>
@@ -256,30 +337,30 @@ export default function Dashboard() {
                 <span className="bb-glass__hint">{d.requestsSent.toLocaleString()} sent so far</span>
               </Link>
             </div>
+            </>
           )}
 
-          {open && (
-            <div className="bb-glass bb-hero__detail" data-glass="20" role="dialog" aria-label={`Review by ${open.author}`}>
+          {picked && (
+            <div className="bb-glass bb-hero__detail" data-glass="20" role="dialog" aria-label={open ? `Review by ${open.author}` : "Review"} aria-busy={!open}>
               <button type="button" className="bb-hero__close" aria-label="Close" onClick={() => stage.current?.closeCard()}>
                 <Icon name="x" size={16} />
               </button>
-              <b>{open.author}</b>
-              <span className="bb-glass__hint">
-                {open.product}, {timeAgo(open.createdAt)}
-              </span>
-              <p>{open.body || open.title}</p>
+              <b>{open ? open.author : "Finding this review"}</b>
+              <span className="bb-glass__hint">{open ? `${open.product}, ${timeAgo(open.createdAt)}` : "One moment"}</span>
+              {open && <p>{open.body || open.title}</p>}
               <div>
-                <Link to={`/app/reviews/${open.id}`} className="bb-round bb-round--go">
-                  Open review
-                </Link>
-                {open.status === "pending" && (
+                {open && (
+                  <Link to={`/app/reviews/${open.id}`} className="bb-round bb-round--go">
+                    Open review
+                  </Link>
+                )}
+                {open?.status === "pending" && (
                   <button
                     type="button"
                     className="bb-round bb-round--line"
                     onClick={() => {
                       void submit({ intent: "published", ids: open.id }, { method: "post", action: "/app/reviews", navigate: false, fetcherKey: `publish-${open.id}` });
-                      stage.current?.closeCard();
-                      stage.current?.burst();
+                      stage.current?.closeCard(true);
                     }}
                   >
                     Publish
@@ -368,25 +449,6 @@ export default function Dashboard() {
           </div>
 
           <div className="bb-col">
-            <Card title="Ratings" sub={d.summary.count ? undefined : "Fills in as reviews arrive"} className="bb-fade">
-              <div className="bb-bars">
-                {[5, 4, 3, 2, 1].map((n) => {
-                  const count = d.summary.distribution[n] ?? 0;
-                  const pct = d.summary.count ? Math.round((count / d.summary.count) * 100) : 0;
-                  return (
-                    <div key={n} className="bb-bar">
-                      <span>{n}</span>
-                      <StarIcon />
-                      <div className="bb-bar__track">
-                        <div className="bb-bar__fill" style={{ width: mounted ? `${pct}%` : 0 }} />
-                      </div>
-                      <span className="bb-bar__count">{count}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
-
             {pro ? (
               <Card title="BrainBox Pro" action={<span className="bb-pill bb-pill--on">Active</span>} className="bb-fade">
                 <p className="bb-note">Unlimited emails, Google Shopping stars, integrations and no watermark.</p>

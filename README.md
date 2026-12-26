@@ -4,7 +4,7 @@ A Shopify app for product reviews: photo and video reviews, review request email
 
 **Plans**
 - The thank-you / order status review prompt (`extensions/review-prompt`) stays hidden until `CHECKOUT_PROMPT_LIVE=true` (needs Shopify network access approval first).
-- **Free:** unlimited reviews, every widget, Q&A, rewards, 30 review-request emails a day, unlimited CSV imports, 30 marketplace reviews per product. "Powered by BrainBox Reviews" watermark. See `app/lib/plans.ts`.
+- **Free:** unlimited reviews, every widget, Q&A, rewards, 30 review-request emails a day, unlimited CSV imports, 30 marketplace reviews per product. A BrainBox mark on widgets (24x24 px at most, App Store rule 5.1.4) and "Powered by BrainBox Reviews" in emails. See `app/lib/plans.ts`.
 - **Pro:** $9 every 30 days, or $84 a year, with a 30-day free trial. Adds the Google Shopping reviews feed, AI summaries and reply drafts (hidden until `DEEPINFRA_API_KEY` is set), custom review questions, product groups, Klaviyo / Shopify Flow / webhooks, unlimited emails, 2,000 marketplace reviews per import, no watermark.
 
 Built on the Shopify React Router app template, with Prisma + PostgreSQL, Polaris web components and a theme app extension.

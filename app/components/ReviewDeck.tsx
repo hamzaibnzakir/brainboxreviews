@@ -158,7 +158,7 @@ export function ReviewDeck({ queue, waiting, printed, level, onDecide, onReply }
   };
 
   return (
-    <Stage scene="star" className="bb-deck" reviews={printed} level={level} handle={stage} label="Reviews waiting for approval">
+    <Stage scene="star" floor className="bb-deck" reviews={printed} level={level} handle={stage} label="Reviews waiting for approval">
       <div className="bb-deck__star" data-anchor="0" />
       <div className="bb-deck__copy" data-quiet="">
         {current ? (

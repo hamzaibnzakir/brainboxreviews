@@ -3,9 +3,9 @@ import db from "../db.server";
 import { isOptedOut, unsubscribeUrl } from "../lib/unsubscribe.server";
 import { unauthenticated } from "../shopify.server";
 import { FREE_DAILY_EMAILS, isPro, showWatermark } from "../lib/plans";
+import { requestEmail } from "../lib/email-html";
 import {
-  emailLayout,
-  escapeHtml,
+  emailBrand,
   fillTemplate,
   releaseDailySend,
   reserveDailySend,
@@ -148,39 +148,19 @@ function buildEmail(
   const heading = fillTemplate(settings.emailHeading, vars);
   const unsubscribe = unsubscribeUrl(request.shop, request.customerEmail);
   const body = fillTemplate(settings.emailBody, vars);
-  const star = settings.starColor || "#FFB400";
+  const watermark = showWatermark(settings.plan);
 
-  const items = products
-    .map((p) => {
-      const url = writeReviewUrl(request.shop, request.id, p.id);
-      const stars = [1, 2, 3, 4, 5]
-        .map(
-          (n) =>
-            `<a href="${url}&amp;rating=${n}" style="color:${star};font-size:30px;text-decoration:none;padding:0 2px">&#9733;</a>`,
-        )
-        .join("");
-      return `
-        <tr><td style="padding:16px 0;border-top:1px solid #eee">
-          <table role="presentation" width="100%"><tr>
-            ${p.image ? `<td width="88" valign="top"><img src="${escapeHtml(p.image)}" width="72" height="72" alt="" style="border-radius:8px;object-fit:cover;display:block"></td>` : ""}
-            <td valign="top">
-              <div style="font-weight:600;font-size:16px;margin-bottom:6px">${escapeHtml(p.title)}</div>
-              <div>${stars}</div>
-              <a href="${url}" style="display:inline-block;margin-top:8px;background:#111;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-size:14px">Write a review</a>
-            </td>
-          </tr></table>
-        </td></tr>`;
-    })
-    .join("");
-
-  const html = emailLayout({
+  const html = requestEmail({
     shopName,
-    watermark: showWatermark(settings.plan),
-    content: `
-        <h1 style="font-size:22px;margin:0 0 12px">${escapeHtml(heading)}</h1>
-        <p style="font-size:15px;line-height:1.55;margin:0 0 16px">${escapeHtml(body)}</p>
-        <table role="presentation" width="100%">${items}</table>`,
-    footer: `You're receiving this because you ordered ${escapeHtml(request.orderName || "from us")} at ${escapeHtml(shopName)}. <a href="${escapeHtml(unsubscribe)}" style="color:#999">Unsubscribe from review emails</a>`,
+    orderName: request.orderName,
+    heading,
+    body,
+    star: settings.starColor,
+    products: products.map((p) => ({ title: p.title, image: p.image, url: writeReviewUrl(request.shop, request.id, p.id) })),
+    unsubscribe,
+    isReminder,
+    watermark,
+    brand: emailBrand(),
   });
 
   const text = [
@@ -193,6 +173,7 @@ function buildEmail(
     ),
     "",
     `Unsubscribe from review emails: ${unsubscribe}`,
+    ...(watermark ? ["", "Powered by BrainBox Reviews"] : []),
   ].join("\n");
 
   return {

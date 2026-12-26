@@ -10,6 +10,7 @@ import {
   reserveDailySend,
   sendEmail,
 } from "../lib/email.server";
+import { emailButton } from "../lib/email-html";
 import { showWatermark } from "../lib/plans";
 import { getSettings } from "./shop.server";
 import { emitReviewSubmitted } from "../lib/integrations.server";
@@ -139,11 +140,11 @@ async function maybeReward(review: ReviewWithMedia, settings: Settings) {
           shopName,
           watermark: showWatermark(settings.plan),
           content: `
-            <h1 style="font-size:22px;margin:0 0 12px">Thank you for your review!</h1>
-            <p style="font-size:15px;line-height:1.55">Here is <strong>${escapeHtml(amount)} off</strong> your next order.</p>
-            <p style="font-size:26px;font-weight:700;letter-spacing:2px;border:2px dashed #ccc;border-radius:8px;padding:14px;text-align:center">${code}</p>
-            <p style="font-size:13px;color:#666">One use, valid until ${endsAt.toDateString()}.</p>
-            <a href="https://${review.shop}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none">Shop now</a>`,
+            <h1 style="font-size:26px;line-height:32px;margin:0 0 10px">Thank you for your review!</h1>
+            <p style="margin:0 0 16px">Here is <strong>${escapeHtml(amount)} off</strong> your next order.</p>
+            <p style="font-size:26px;font-weight:700;letter-spacing:2px;border:2px dashed #ccc;border-radius:8px;padding:14px;text-align:center;margin:0 0 12px">${code}</p>
+            <p class="bb-soft" style="font-size:13px;color:#5f5f66;margin:0 0 20px">One use, valid until ${endsAt.toDateString()}.</p>
+            ${emailButton(`https://${review.shop}`, "Shop now")}`,
           footer: `You received this because you reviewed ${escapeHtml(review.productTitle)} at ${escapeHtml(shopName)}.`,
         }),
       });
@@ -172,9 +173,9 @@ export async function alertMerchant(
         shopName: settings.shopName || settings.shop,
         watermark: false,
         content: `
-          <h1 style="font-size:20px;margin:0 0 12px">${escapeHtml(alert.heading)}</h1>
-          <p style="font-size:15px;line-height:1.55">${alert.body}</p>
-          <a href="${escapeHtml(alert.link)}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none">${escapeHtml(alert.linkText)}</a>`,
+          <h1 style="font-size:22px;line-height:28px;margin:0 0 10px">${escapeHtml(alert.heading)}</h1>
+          <p style="margin:0 0 22px">${alert.body}</p>
+          ${emailButton(alert.link, alert.linkText)}`,
         footer: "Change alerts in BrainBox Reviews &rarr; Settings.",
       }),
     });

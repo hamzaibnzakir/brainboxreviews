@@ -1,0 +1,41 @@
+{%- comment -%}
+  Rating summary drawn by the server, with the same boxes brainbox.js draws, so nothing moves when
+  the script takes over. Only the average and the total are known here; the count per star comes later.
+  Params: look, rating, count, write (boolean).
+{%- endcomment -%}
+{%- assign bb_avg = rating | round: 1 | append: '' -%}
+{%- unless bb_avg contains '.' -%}{%- assign bb_avg = bb_avg | append: '.0' -%}{%- endunless -%}
+{%- if count > 0 -%}
+<div class="bb-summary bb-summary--ssr">
+  <div class="bb-summary__score">
+    <span class="bb-summary__avg">{{ bb_avg }}<small>/5</small></span>
+    {% render 'bb-stars', rating: rating %}
+    <span class="bb-summary__count">{% if count == 1 %}{{ 'brainbox.based_on_one' | t | replace: '[count]', count }}{% else %}{{ 'brainbox.based_on_other' | t | replace: '[count]', count }}{% endif %}</span>
+  </div>
+  {%- if look == 'clean' -%}
+    <div class="bb-bars" aria-hidden="true">
+      {%- for i in (1..5) -%}<span class="bb-bar"><span class="bb-bar__label">{{ 6 | minus: i }}<span class="bb-bar__star"><span class="bb-stars__s is-on"></span></span></span><span class="bb-bar__track"></span><span class="bb-bar__count">&nbsp;</span></span>{%- endfor -%}
+    </div>
+  {%- else -%}
+    <div class="bb-rate" aria-hidden="true">
+      {%- if look == 'glass' -%}<svg class="bb-globes" viewBox="0 -54 500 128"><defs><radialGradient id="bbvg" fx=".42" fy=".36"><stop class="g0" offset=".62"/><stop class="g1" offset=".87"/><stop class="g2" offset=".97"/><stop class="g1" offset="1"/></radialGradient></defs><path class="v-body" d="M91.07-20.7a10 10 0 0 0 17.86 0a46 46 0 0 1 82.14 0a10 10 0 0 0 17.86 0a46 46 0 0 1 82.14 0a10 10 0 0 0 17.86 0a46 46 0 0 1 82.14 0a10 10 0 0 0 17.86 0a46 46 0 1 1 0 41.4a10 10 0 0 0-17.86 0a46 46 0 0 1-82.14 0a10 10 0 0 0-17.86 0a46 46 0 0 1-82.14 0a10 10 0 0 0-17.86 0a46 46 0 0 1-82.14 0a10 10 0 0 0-17.86 0a46 46 0 1 1 0-41.4z"/>{%- for i in (0..4) -%}<g transform="translate({{ i | times: 100 | plus: 50 }})"><circle r="46" fill="url(#bbvg)"/><circle class="v-wall" r="40.5"/><path class="v-spec" d="M-34-11A36 36 0 0 1 8-35A52 52 0 0 0-34-11z"/></g>{%- endfor -%}<path class="v-edge" d="M91.07-20.7a10 10 0 0 0 17.86 0a46 46 0 0 1 82.14 0a10 10 0 0 0 17.86 0a46 46 0 0 1 82.14 0a10 10 0 0 0 17.86 0a46 46 0 0 1 82.14 0a10 10 0 0 0 17.86 0a46 46 0 1 1 0 41.4a10 10 0 0 0-17.86 0a46 46 0 0 1-82.14 0a10 10 0 0 0-17.86 0a46 46 0 0 1-82.14 0a10 10 0 0 0-17.86 0a46 46 0 0 1-82.14 0a10 10 0 0 0-17.86 0a46 46 0 1 1 0-41.4z"/></svg>{%- endif -%}
+      {%- for i in (1..5) -%}<span class="bb-rate__b">{% if look == 'paper' %}<span class="bb-pile"></span>{% endif %}<span class="bb-rate__n">{% if look == 'glass' %}{{ i }}{% else %}{{ 6 | minus: i }}{% endif %}<span class="bb-rate__star"><span class="bb-stars__s is-on"></span></span></span><span class="bb-rate__c">&nbsp;</span></span>{%- endfor -%}
+    </div>
+  {%- endif -%}
+  {%- if write or look == 'clean' -%}
+    <div class="bb-summary__side">
+      {%- if look == 'clean' -%}<div class="bb-summary__rec"><span class="bb-ring"></span><span style="visibility: hidden">{{ 'brainbox.recommend' | t | replace: '[percent]', '98' }}</span></div>{%- endif -%}
+      {%- if write -%}<span class="bb-btn bb-btn--primary">{{ 'brainbox.write_review' | t }}</span>{%- endif -%}
+    </div>
+  {%- endif -%}
+</div>
+{%- else -%}
+<div class="bb-summary bb-summary--ssr bb-summary--empty">
+  <div class="bb-summary__empty">
+    <div class="bb-summary__emptystars" aria-hidden="true">{% render 'bb-stars', rating: 0 %}</div>
+    <p class="bb-empty">{{ 'brainbox.no_reviews' | t }}</p>
+    <p class="bb-muted">{{ 'brainbox.be_first' | t }}</p>
+    {%- if write -%}<span class="bb-btn bb-btn--primary">{{ 'brainbox.write_review' | t }}</span>{%- endif -%}
+  </div>
+</div>
+{%- endif -%}

@@ -1,20 +1,30 @@
 {%- comment -%} Homepage / any page: carousel of the store's best reviews. {%- endcomment -%}
 {%- assign bb_heading = block.settings.heading | default: '' -%}
 {%- if bb_heading == blank -%}{%- assign bb_heading = 'brainbox.carousel_heading' | t -%}{%- endif -%}
+{%- comment -%} The look: this block's own choice, or the one picked in the BrainBox app. {%- endcomment -%}
+{%- assign bb_look = block.settings.look | default: 'app' -%}
+{%- if bb_look == 'app' -%}{%- assign bb_look = app.metafields.brainbox.look.value | default: 'glass' -%}{%- endif -%}
+{%- comment -%} The default card colour means "let the look decide", so it isn't passed on. {%- endcomment -%}
+{%- assign bb_card = block.settings.card_bg | append: '' | downcase -%}
+{{ 'bb-carousel.css' | asset_url | stylesheet_tag }}
 <div
   class="bb bb-widget page-width"
   data-bb-widget="carousel"
+  data-look="{{ bb_look | escape }}"
   data-bb-api="{{ routes.root_url | append: '/apps/brainbox' | replace: '//', '/' }}"
   data-min-rating="{{ block.settings.min_rating }}"
   data-limit="{{ block.settings.limit }}"
   data-autoplay="{{ block.settings.autoplay }}"
   data-show-product="{{ block.settings.show_product }}"
   data-root-url="{{ routes.root_url }}"
-  style="--bb-star: {{ block.settings.star_color }}; --bb-accent: {{ block.settings.accent_color }}; --bb-card-bg: {{ block.settings.card_bg }}; --bb-radius: {{ block.settings.radius }}px; padding-top: {{ block.settings.padding_top }}px; padding-bottom: {{ block.settings.padding_bottom }}px;"
+  data-arrangement="{{ block.settings.arrangement }}"
+  data-bb-carousel="{{ 'bb-carousel.js' | asset_url }}"
+  data-bb-show="{{ 'bb-show.js' | asset_url }}"
+  style="--bb-star: {{ block.settings.star_color }}; --bb-accent: {{ block.settings.accent_color }}; {% if bb_card != '#f7f7f7' and bb_card != blank %}--bb-card-bg: {{ block.settings.card_bg }}; {% endif %}--bb-radius: {{ block.settings.radius }}px; padding-top: {{ block.settings.padding_top }}px; padding-bottom: {{ block.settings.padding_bottom }}px;"
   {{ block.shopify_attributes }}
 >
   <h2 class="bb-title bb-title--center">{{ bb_heading | escape_once }}</h2>
-  <div class="bb-mount" aria-live="polite"></div>
+  <div class="bb-mount"></div>
   {% render 'bb-i18n' %}
 </div>
 
@@ -39,6 +49,23 @@
     { "type": "checkbox", "id": "autoplay", "label": "Auto-scroll", "default": true },
     { "type": "checkbox", "id": "show_product", "label": "Show product name", "default": true },
     { "type": "header", "content": "Style" },
+    {
+      "type": "select", "id": "look", "label": "Look", "default": "app",
+      "options": [
+        { "value": "app", "label": "Same as the BrainBox app" },
+        { "value": "glass", "label": "Liquid glass" },
+        { "value": "paper", "label": "Paper" },
+        { "value": "poster", "label": "Poster" },
+        { "value": "clean", "label": "Clean" }
+      ]
+    },
+    {
+      "type": "select", "id": "arrangement", "label": "Arrangement", "default": "3d", "info": "Shoppers can turn the 3D version by hand. Clean always shows a row.",
+      "options": [
+        { "value": "3d", "label": "3D, turning round your star" },
+        { "value": "row", "label": "Simple row" }
+      ]
+    },
     { "type": "color", "id": "star_color", "label": "Stars", "default": "#FFB400" },
     { "type": "color", "id": "accent_color", "label": "Buttons", "default": "#111111" },
     { "type": "color", "id": "card_bg", "label": "Card background", "default": "#F7F7F7" },

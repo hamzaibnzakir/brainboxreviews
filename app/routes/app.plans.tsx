@@ -155,7 +155,7 @@ export default function PlansPage() {
               </span>
               {pro && <span className="bb-pill bb-pill--on">Current plan</span>}
             </div>
-            <div>
+            <div data-quiet="">
               <div className="bb-plan__price">
                 ${(pro ? subscription?.name === PRO_ANNUAL_PLAN : yearly) ? PRO_ANNUAL_MONTHLY : PRO_PRICE}
                 <small> / month</small>

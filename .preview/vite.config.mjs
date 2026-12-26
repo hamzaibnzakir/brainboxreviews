@@ -1,6 +1,8 @@
 import { defineConfig } from "vite";
+import fs from "node:fs";
 import path from "node:path";
 const root = path.resolve(import.meta.dirname);
+const ext = path.resolve(root, "../extensions/brainbox-reviews/assets");
 /** Replaces server-only imports with an inert stand-in, so the real route files run in a browser. */
 const stubServer = {
   name: "stub-server", enforce: "pre",
@@ -18,11 +20,17 @@ const stubServer = {
     });
   },
 };
+/** The storefront extension's assets, served unbundled from one folder, as on Shopify's CDN. */
+const extAssets = {
+  name: "ext-assets",
+  closeBundle() { fs.cpSync(ext, path.join(root, "dist/ext"), { recursive: true }); fs.copyFileSync(path.resolve(root, "../public/email-mark.png"), path.join(root, "dist/email-mark.png")); },
+};
+const pages = fs.readdirSync(root).filter((f) => f.endsWith(".html"));
 export default defineConfig({
   root, base: process.env.PREVIEW_BASE ?? "./", publicDir: path.join(root, "public"),
-  plugins: [stubServer],
+  plugins: [stubServer, extAssets],
   esbuild: { jsx: "automatic" },
   resolve: { alias: { "@shopify/app-bridge-react": path.join(root, "bridge.ts") } },
   define: { "process.env.SHOPIFY_API_KEY": '""' },
-  build: { outDir: path.join(root, "dist"), emptyOutDir: true, assetsInlineLimit: 0 },
+  build: { outDir: path.join(root, "dist"), emptyOutDir: true, assetsInlineLimit: 0, rollupOptions: { input: Object.fromEntries(pages.map((f) => [f.replace(".html", ""), path.join(root, f)])) } },
 });

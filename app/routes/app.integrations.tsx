@@ -16,7 +16,7 @@ import {
   postWebhook,
   validateWebhookUrl,
 } from "../lib/integrations.server";
-import { ExternalLink, Tile, type IconName } from "../components/brand";
+import { ExternalLink, Icon, Tile, type IconName } from "../components/brand";
 import { PRO_REQUIRED, ProChip, ProUpsell } from "../components/pro";
 import { isPro, type ProFeature } from "../lib/plans";
 
@@ -103,7 +103,44 @@ function Hidden({ intent }: { intent: string }) {
   return <input type="hidden" name="intent" value={intent} />;
 }
 
+/** Where a new review goes the moment it comes in. Lines that carry something are lit. */
+function Wires({ to }: { to: Array<{ id: string; icon: IconName; name: string; what: string; on: boolean }> }) {
+  return (
+    <section className="bb-card bb-wires" aria-label="Where new reviews go">
+      <div className="bb-wires__from">
+        <span aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <b>New review</b>
+      </div>
+      <ul>
+        {to.map((t) => (
+          <li key={t.id} className={t.on ? "is-on" : ""}>
+            <a
+              href={`#${t.id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+                document.getElementById(t.id)?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" });
+              }}
+            >
+              <Icon name={t.icon} size={18} />
+              <span>
+                <b>{t.name}</b>
+                <small>{t.what}</small>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function IntegrationCard({
+  id,
   icon,
   title,
   sub,
@@ -111,6 +148,7 @@ function IntegrationCard({
   locked,
   children,
 }: {
+  id: string;
   icon: IconName;
   title: string;
   sub: string;
@@ -120,7 +158,7 @@ function IntegrationCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="bb-card bb-fade">
+    <section className="bb-card" id={id}>
       <div className="bb-int__head">
         <Tile name={icon} size="lg" />
         <div>
@@ -158,8 +196,18 @@ export default function IntegrationsPage() {
 
   return (
     <s-page heading="Integrations" inlineSize="large">
+      <div className="bb-page">
+      <Wires
+        to={[
+          { id: "google", icon: "search", name: "Google Shopping", what: d.feed && d.pro ? `${d.feed.reviews.toLocaleString()} in the feed` : "Not set up", on: Boolean(d.feed && d.pro) },
+          { id: "klaviyo", icon: "mail", name: "Klaviyo", what: d.klaviyo.connected && d.pro ? "Connected" : "Not set up", on: d.klaviyo.connected && d.pro },
+          { id: "flow", icon: "bolt", name: "Shopify Flow", what: d.pro ? "Ready for your workflows" : "Not set up", on: d.pro },
+          { id: "webhook", icon: "link", name: "Webhook", what: d.webhook.url && d.pro ? "Connected" : "Not set up", on: Boolean(d.webhook.url && d.pro) },
+        ]}
+      />
       <div className="bb-grid2">
         <IntegrationCard
+          id="google"
           icon="search"
           title="Google Shopping reviews feed"
           sub="Star ratings on your Google Shopping ads and free listings."
@@ -175,8 +223,8 @@ export default function IntegrationsPage() {
                 </s-button>
               </div>
               <p className="bb-note">
-                {d.feed.reviews} review{d.feed.reviews === 1 ? "" : "s"} in the feed. Google needs at least 50 to show stars. Reviews imported
-                from AliExpress, Amazon and Temu are left out, as Google requires.
+                {d.feed.reviews} review{d.feed.reviews === 1 ? "" : "s"} in the feed. Google needs at least 50 to show stars. Marketplace
+                imports are left out, as Google requires.
               </p>
               <ol className="bb-howto">
                 <li>
@@ -212,6 +260,7 @@ export default function IntegrationsPage() {
         </IntegrationCard>
 
         <IntegrationCard
+          id="klaviyo"
           icon="mail"
           title="Klaviyo"
           sub="Review events for segments and flows, or send review requests from Klaviyo."
@@ -268,6 +317,7 @@ export default function IntegrationsPage() {
         </IntegrationCard>
 
         <IntegrationCard
+          id="flow"
           icon="bolt"
           title="Shopify Flow"
           sub="Automate on new reviews: tag customers, alert your team, thank happy buyers."
@@ -286,6 +336,7 @@ export default function IntegrationsPage() {
         </IntegrationCard>
 
         <IntegrationCard
+          id="webhook"
           icon="link"
           title="Webhook"
           sub="Zapier, Make, Google Sheets, Slack or your own system."
@@ -325,6 +376,7 @@ export default function IntegrationsPage() {
             </div>
           )}
         </IntegrationCard>
+      </div>
       </div>
     </s-page>
   );

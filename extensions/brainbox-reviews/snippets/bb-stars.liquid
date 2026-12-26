@@ -1,18 +1,13 @@
 {%- comment -%}
   Star rating. Params: rating (number 0-5), label (string, optional).
-  Whole numbers are drawn star by star, so a theme can never stretch a clipped overlay and
-  show more gold stars than the rating. Averages such as 3.9 use a partly filled overlay.
+  Every rating is drawn star by star and only one star can be partly filled, so a theme's font,
+  width or overflow rules can never show more gold stars than the rating. --f is how full a star is.
+  The drawing lives in brainbox.css (.bb-stars__s) and changes with the look. Same as stars() in brainbox.js.
 {%- endcomment -%}
 {%- assign bb_num = rating | default: 0 | times: 1.0 -%}
-{%- assign bb_floor = bb_num | floor -%}
-{%- assign bb_pct = bb_num | times: 20 -%}
-{%- if bb_num == bb_floor -%}
 <span class="bb-stars" role="img" aria-label="{{ label | default: rating | escape }}">
-  {%- for i in (1..5) -%}<span class="bb-stars__s{% if i <= bb_floor %} is-on{% endif %}" aria-hidden="true">★</span>{%- endfor -%}
+  {%- for i in (0..4) -%}
+    {%- assign bb_fill = bb_num | minus: i | times: 100 | round -%}
+    <span class="bb-stars__s{% if bb_fill >= 100 %} is-on{% endif %}" aria-hidden="true"{% if bb_fill > 0 and bb_fill < 100 %} style="--f:{{ bb_fill }}%"{% endif %}></span>
+  {%- endfor -%}
 </span>
-{%- else -%}
-<span class="bb-stars bb-stars--avg" role="img" aria-label="{{ label | default: rating | escape }}">
-  <span class="bb-stars__base" aria-hidden="true">★★★★★</span>
-  <span class="bb-stars__fill" aria-hidden="true" style="width: {{ bb_pct }}%">★★★★★</span>
-</span>
-{%- endif -%}

@@ -64,6 +64,21 @@
     "q_middle": "Genau richtig",
     "customers_say": "Das sagen Kunden",
     "ai_note": "KI-generiert aus dem Text der Kundenbewertungen",
-    "trust_verified": "[percent]% verifizierte Käufer"
+    "trust_verified": "[percent]% verifizierte Käufer",
+    "w_hint": "Wie war es im Gebrauch? Was sollten andere wissen?",
+    "w_remove": "[name] entfernen",
+    "w_max": "Du kannst bis zu 5 Dateien hinzufügen. Die ersten 5 sind auf deiner Karte.",
+    "w_type": "[name] kann nicht hinzugefügt werden. Nimm ein Foto als JPG, PNG, WebP, GIF oder HEIC oder ein Video als MP4, MOV oder WebM.",
+    "w_size": "[name] ist zu groß. Fotos dürfen bis zu 10 MB und Videos bis zu 100 MB groß sein.",
+    "w_total": "Zusammen sind diese Dateien zu groß. Bleib insgesamt unter 110 MB.",
+    "w_rejected": "Deine Bewertung wurde gespeichert, aber nicht alle Dateien. Nicht gespeichert: [count].",
+    "w_more": "Auch in dieser Bestellung",
+    "w_review_product": "[product] bewerten",
+    "w_order": "Bestellung [order]. Deine Bewertung erhält das Abzeichen „Verifizierter Käufer“.",
+    "w_link_old": "Dieser Bewertungslink ist nicht mehr gültig",
+    "w_link_old_text": "Du kannst weiterhin auf der Produktseite eine Bewertung schreiben.",
+    "w_already": "Danke, du hast [product] bereits bewertet",
+    "carousel_pause": "Anhalten",
+    "carousel_play": "Abspielen"
   }
 }

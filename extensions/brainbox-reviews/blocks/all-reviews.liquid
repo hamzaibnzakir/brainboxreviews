@@ -1,9 +1,13 @@
 {%- comment -%} All reviews in the store, e.g. on a "Reviews" page. {%- endcomment -%}
 {%- assign bb_heading = block.settings.heading | default: '' -%}
 {%- if bb_heading == blank -%}{%- assign bb_heading = 'brainbox.all_reviews_heading' | t -%}{%- endif -%}
+{%- comment -%} The look: this block's own choice, or the one picked in the BrainBox app. {%- endcomment -%}
+{%- assign bb_look = block.settings.look | default: 'app' -%}
+{%- if bb_look == 'app' -%}{%- assign bb_look = app.metafields.brainbox.look.value | default: 'glass' -%}{%- endif -%}
 <div
-  class="bb bb-widget page-width"
+  class="bb bb-rv bb-widget page-width"
   data-bb-widget="all"
+  data-look="{{ bb_look | escape }}"
   data-bb-api="{{ routes.root_url | append: '/apps/brainbox' | replace: '//', '/' }}"
   data-per-page="{{ block.settings.per_page }}"
   data-show-media="{{ block.settings.show_media }}"
@@ -13,7 +17,7 @@
   {{ block.shopify_attributes }}
 >
   <h2 class="bb-title">{{ bb_heading | escape_once }}</h2>
-  <div class="bb-mount" aria-live="polite"></div>
+  <div class="bb-mount"></div>
   {% render 'bb-i18n' %}
 </div>
 
@@ -36,6 +40,16 @@
     { "type": "range", "id": "per_page", "label": "Reviews per page", "min": 6, "max": 30, "step": 1, "default": 12 },
     { "type": "checkbox", "id": "show_media", "label": "Show customer photos & videos strip", "default": true },
     { "type": "header", "content": "Style" },
+    {
+      "type": "select", "id": "look", "label": "Look", "default": "app",
+      "options": [
+        { "value": "app", "label": "Same as the BrainBox app" },
+        { "value": "glass", "label": "Liquid glass" },
+        { "value": "paper", "label": "Paper" },
+        { "value": "poster", "label": "Poster" },
+        { "value": "clean", "label": "Clean" }
+      ]
+    },
     { "type": "color", "id": "star_color", "label": "Stars", "default": "#FFB400" },
     { "type": "color", "id": "accent_color", "label": "Buttons", "default": "#111111" },
     { "type": "range", "id": "radius", "label": "Corner radius", "min": 0, "max": 20, "step": 1, "unit": "px", "default": 8 },

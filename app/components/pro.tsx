@@ -17,7 +17,7 @@ export function ProUpsell({ feature, children }: { feature: ProFeature; children
     <div className="bb-upsell">
       <Tile name="lock" />
       <div className="bb-upsell__text">
-        <b>{PRO_ONLY[feature]} is part of Pro</b>
+        <b>{PRO_ONLY[feature]} {feature === "googleFeed" ? "is" : "are"} part of Pro</b>
         <p>
           {children ? <>{children} </> : null}From ${PRO_ANNUAL_MONTHLY}/month, free for {PRO_TRIAL_DAYS} days.
         </p>

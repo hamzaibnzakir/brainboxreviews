@@ -6,7 +6,7 @@ async def main():
         pg = await (await b.new_context(viewport={'width':1280,'height':900})).new_page(); errs=[]
         pg.on('pageerror', lambda e: errs.append(str(e)[:400])); pg.on('console', lambda m: errs.append(m.text[:300]) if m.type=='error' else None); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
         S=lambda n: pg.screenshot(path=f'.preview/out/{n}.jpg',type='jpeg',quality=86,timeout=60000); T=lambda s: pg.evaluate("s=>document.querySelector(s)?.textContent?.trim()",s); go=lambda r: pg.evaluate("r=>{location.hash='#'+r}",r)
-        await pg.goto('http://127.0.0.1:4801/#/app/reviews', wait_until='domcontentloaded'); await pg.wait_for_selector('.bb-stage.is-ready',timeout=30000); await pg.wait_for_timeout(2500)
+        await pg.goto(f'http://127.0.0.1:{__import__("os").environ.get("PORT","4801")}/index.html#/app/reviews', wait_until='domcontentloaded'); await pg.wait_for_selector('.bb-stage.is-ready',timeout=30000); await pg.wait_for_timeout(2500)
         print('deck:', await T('.bb-deck h2'), '| top:', await T('.bb-pcard:not([aria-hidden=true]) h3'))
         box=await (await pg.query_selector('.bb-pcard:not([aria-hidden=true])')).bounding_box(); x,y=box['x']+150,box['y']+290
         await pg.mouse.move(x,y); await pg.mouse.down(); await pg.mouse.move(x+90,y+5,steps=6); await pg.wait_for_timeout(200); await S('drag'); await pg.mouse.move(x+190,y+8,steps=4); await pg.mouse.up(); await pg.wait_for_timeout(300); await S('fly'); await pg.wait_for_timeout(2500)

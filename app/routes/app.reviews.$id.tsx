@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { Form, redirect, useActionData, useLoaderData, useNavigation } from "react-router";
+import { Form, redirect, useActionData, useLoaderData, useNavigation, useSubmit } from "react-router";
 import { useAppBridge } from "@shopify/app-bridge-react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
@@ -17,7 +17,8 @@ import { aiConfigured, draftReply } from "../lib/ai.server";
 import { getSettings } from "../models/shop.server";
 import { parseAnswers, parseQuestions } from "../lib/review-questions";
 import { ProChip } from "../components/pro";
-import { StatusBadge, Stars, formatDate } from "../components/ui";
+import { formatDate } from "../components/ui";
+import { Avatar, Icon, Stars } from "../components/brand";
 
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -94,12 +95,21 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
   return { ok: false, message: "Unknown action" };
 };
 
+const STATE: Record<string, { tone: string; label: string; text: string }> = {
+  published: { tone: "published", label: "Published", text: "Every shopper can see it." },
+  pending: { tone: "pending", label: "Pending", text: "Waiting for you. Shoppers can't see it yet." },
+  rejected: { tone: "rejected", label: "Hidden", text: "Only you can see it." },
+};
+
 export default function ReviewDetail() {
   const { review, pro, aiReady, answers } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const nav = useNavigation();
+  const submit = useSubmit();
   const shopify = useAppBridge();
   const busy = nav.state !== "idle";
+  const state = STATE[review.status] ?? STATE.pending;
+  const live = review.status === "published";
 
   const [reply, setReplyText] = useState(review.reply ?? "");
   // Put a new AI draft into the reply box (state adjusted during render, not in an effect).
@@ -117,113 +127,150 @@ export default function ReviewDetail() {
       <s-link slot="breadcrumb-actions" href="/app/reviews">
         Reviews
       </s-link>
+      {review.status === "pending" && review.source !== "manual" && (
+        <s-button
+          slot="primary-action"
+          variant="primary"
+          disabled={busy}
+          onClick={() => submit({ intent: "save", status: "published", ...(review.featured ? { featured: "on" } : {}) }, { method: "post" })}
+        >
+          Publish
+        </s-button>
+      )}
 
-      <s-section heading="Review">
-        <s-stack direction="block" gap="base">
-          <s-stack direction="inline" gap="base" alignItems="center">
-            <Stars rating={review.rating} />
-            <StatusBadge status={review.status} />
-            {review.verified && <s-badge tone="success">Verified buyer</s-badge>}
-            {review.featured && <s-badge tone="info">Featured</s-badge>}
-          </s-stack>
-          {review.title && <s-heading>{review.title}</s-heading>}
-          <p className="bb-quote">{review.body}</p>
-          {answers.length > 0 && (
-            <s-stack direction="inline" gap="base">
-              {answers.map((a) => (
-                <s-badge key={a.label}>
-                  {a.label}: {a.value}
-                </s-badge>
-              ))}
-            </s-stack>
-          )}
-          {review.media.length > 0 && (
-            <s-stack direction="inline" gap="base">
-              {review.media.map((m) => (
-                <s-stack key={m.id} direction="block" gap="small-100" alignItems="center">
-                  {m.url ? (
-                    m.type === "video" ? (
-                      <video src={m.url} poster={m.thumbnailUrl ?? undefined} controls width={160} style={{ borderRadius: 8 }}>
-                        <track kind="captions" />
-                      </video>
+      <div className="bb-page">
+        <div className="bb-desk">
+          <article className={`bb-sheet${review.media.length ? " has-prints" : ""}${review.media.length > 2 ? " has-many" : ""}`}>
+            <div className="bb-sheet__top">
+              <Stars rating={review.rating} size="lg" />
+              {review.featured && <span className="bb-pill bb-pill--info">Featured</span>}
+            </div>
+            {review.title && <h2>{review.title}</h2>}
+            <p className="bb-sheet__body">{review.body}</p>
+            {answers.length > 0 && (
+              <dl className="bb-sheet__answers">
+                {answers.map((a) => (
+                  <div key={a.label}>
+                    <dt>{a.label}</dt>
+                    <dd>{a.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <footer>
+              <Avatar name={review.authorName} />
+              <span>
+                <b>{review.authorName}</b>
+                {review.verified && (
+                  <em>
+                    <Icon name="check" size={12} /> Verified buyer
+                  </em>
+                )}
+                <small>
+                  {review.productTitle || review.productId}, {formatDate(review.createdAt)}
+                </small>
+              </span>
+            </footer>
+            {review.media.length > 0 && (
+              <div className="bb-prints">
+                {review.media.map((m) => (
+                  <figure key={m.id}>
+                    {m.url ? (
+                      m.type === "video" ? (
+                        <video src={m.url} poster={m.thumbnailUrl ?? undefined} controls>
+                          <track kind="captions" />
+                        </video>
+                      ) : (
+                        <a href={m.url} target="_blank" rel="noreferrer" aria-label="Open photo in a new tab">
+                          <img src={m.url} alt={`From ${review.authorName}`} />
+                        </a>
+                      )
                     ) : (
-                      <a href={m.url} target="_blank" rel="noreferrer">
-                        <img src={m.url} alt="Customer upload" width={110} height={110} style={{ objectFit: "cover", borderRadius: 8 }} />
-                      </a>
-                    )
-                  ) : (
-                    <s-box padding="base" borderWidth="base" borderRadius="base">
-                      <s-text color="subdued">Processing…</s-text>
-                    </s-box>
-                  )}
+                      <span className="bb-prints__wait">Processing</span>
+                    )}
+                    <Form method="post">
+                      <input type="hidden" name="intent" value="deleteMedia" />
+                      <input type="hidden" name="mediaId" value={m.id} />
+                      <s-button type="submit" variant="tertiary" tone="critical" disabled={busy}>
+                        Remove
+                      </s-button>
+                    </Form>
+                  </figure>
+                ))}
+              </div>
+            )}
+          </article>
+
+          <section className="bb-slip" aria-labelledby="bb-reply-title">
+            <div className="bb-slip__head">
+              <h3 id="bb-reply-title">Your reply</h3>
+              <span>
+                {review.reply && review.repliedAt
+                  ? live
+                    ? `Under the review since ${formatDate(review.repliedAt)}`
+                    : `Saved ${formatDate(review.repliedAt)}, shown once the review is published`
+                  : live
+                    ? "Every shopper sees it under the review"
+                    : "Shown once the review is published"}
+              </span>
+            </div>
+            <Form method="post">
+              <input type="hidden" name="intent" value="reply" />
+              <s-text-area
+                label="Reply"
+                labelAccessibilityVisibility="exclusive"
+                name="reply"
+                rows={4}
+                value={reply}
+                onInput={(e: Event) => setReplyText((e.currentTarget as HTMLTextAreaElement).value)}
+                placeholder={review.rating < 4 ? "Say what you'll do about it. Other shoppers read this too." : "Thank them, or add something that helps the next shopper."}
+              />
+              <div className="bb-slip__acts">
+                <s-button type="submit" variant="primary" disabled={busy}>
+                  Save reply
+                </s-button>
+              </div>
+            </Form>
+            {aiReady && (
+              <div className="bb-slip__more">
+                {pro ? (
                   <Form method="post">
-                    <input type="hidden" name="intent" value="deleteMedia" />
-                    <input type="hidden" name="mediaId" value={m.id} />
-                    <s-button type="submit" variant="tertiary" tone="critical" disabled={busy}>
-                      Remove
+                    <input type="hidden" name="intent" value="ai-draft" />
+                    <s-button type="submit" icon="wand" disabled={busy}>
+                      {busy ? "Writing…" : "Draft reply with AI"}
                     </s-button>
                   </Form>
-                </s-stack>
-              ))}
-            </s-stack>
-          )}
-        </s-stack>
-      </s-section>
-
-      <s-section heading="Your public reply">
-        <Form method="post">
-          <input type="hidden" name="intent" value="reply" />
-          <s-stack direction="block" gap="base">
-            <s-text-area
-              label="Reply"
-              labelAccessibilityVisibility="exclusive"
-              name="reply"
-              rows={4}
-              value={reply}
-              onInput={(e: Event) => setReplyText((e.currentTarget as HTMLTextAreaElement).value)}
-              placeholder="Thank the customer or address their concern. Shown under the review."
-            />
-            <s-stack direction="inline" gap="base">
-              <s-button type="submit" variant="primary" disabled={busy}>
-                Save reply
-              </s-button>
-            </s-stack>
-          </s-stack>
-        </Form>
-        <div style={aiReady ? { marginTop: 16, paddingTop: 16, borderTop: "1px solid #ebebeb" } : { display: "none" }}>
-          {!aiReady ? null : pro ? (
-            <Form method="post">
-              <input type="hidden" name="intent" value="ai-draft" />
-              <s-button type="submit" icon="wand" disabled={busy}>
-                {busy ? "Writing…" : "Draft reply with AI"}
-              </s-button>
-            </Form>
-          ) : (
-            <s-stack direction="inline" gap="small-200" alignItems="center">
-              <s-text color="subdued">Draft replies with AI in one click.</s-text>
-              <ProChip />
-              <s-link href="/app/plans">Try Pro free</s-link>
-            </s-stack>
-          )}
+                ) : (
+                  <s-stack direction="inline" gap="small-200" alignItems="center">
+                    <s-text color="subdued">Draft replies with AI in one click.</s-text>
+                    <ProChip />
+                    <s-link href="/app/plans">Try Pro free</s-link>
+                  </s-stack>
+                )}
+              </div>
+            )}
+          </section>
         </div>
-      </s-section>
+      </div>
 
-      <s-section heading="Moderation">
+      <s-section slot="aside" heading="On your store">
         <Form method="post">
           <input type="hidden" name="intent" value="save" />
           <s-stack direction="block" gap="base">
+            <div className="bb-state">
+              <span className={`bb-pill bb-pill--${state.tone}`}>{state.label}</span>
+              <span>{state.text}</span>
+            </div>
             <s-select label="Status" name="status" value={review.status}>
               <s-option value="published">Published</s-option>
               <s-option value="pending">Pending</s-option>
               <s-option value="rejected">Hidden</s-option>
             </s-select>
-            <s-checkbox name="featured" label="Feature this review (shown first and in the carousel)" defaultChecked={review.featured} />
-            <s-text color="subdued">Reviews show exactly as the customer wrote them. You can publish or hide them and reply, but not change them.</s-text>
-            <s-stack direction="inline" gap="base">
-              <s-button type="submit" variant="primary" disabled={busy}>
-                Save
-              </s-button>
-            </s-stack>
+            <s-checkbox name="featured" label="Feature this review" details="Shown first, and in the carousel." defaultChecked={review.featured} />
+            <s-button type="submit" disabled={busy}>
+              Save
+            </s-button>
+            <s-text color="subdued">You can publish, hide and reply. The words stay exactly as the customer wrote them.</s-text>
           </s-stack>
         </Form>
       </s-section>
@@ -263,7 +310,7 @@ export default function ReviewDetail() {
         </dl>
       </s-section>
 
-      <s-section slot="aside" heading="Danger zone">
+      <s-section slot="aside" heading="Delete">
         <Form
           method="post"
           onSubmit={(e) => {
@@ -271,9 +318,12 @@ export default function ReviewDetail() {
           }}
         >
           <input type="hidden" name="intent" value="delete" />
-          <s-button type="submit" tone="critical" disabled={busy}>
-            Delete review
-          </s-button>
+          <s-stack direction="block" gap="base">
+            <s-text color="subdued">Hiding keeps it for later. Deleting can&apos;t be undone.</s-text>
+            <s-button type="submit" tone="critical" disabled={busy}>
+              Delete review
+            </s-button>
+          </s-stack>
         </Form>
       </s-section>
     </s-page>

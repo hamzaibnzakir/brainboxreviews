@@ -171,6 +171,7 @@ export default function RequestsPage() {
       <div className="bb-page">
         <Stage
           scene="flow"
+          floor
           className="bb-flow"
           reviews={d.printed}
           level={d.stats.sent ? Math.max(0.06, d.stats.rate / 100) : 0}

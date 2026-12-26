@@ -64,6 +64,21 @@
     "q_middle": "Just right",
     "customers_say": "Customers say",
     "ai_note": "AI-generated from the text of customer reviews",
-    "trust_verified": "[percent]% verified buyers"
+    "trust_verified": "[percent]% verified buyers",
+    "w_hint": "What was it like to use? What should others know?",
+    "w_remove": "Remove [name]",
+    "w_max": "You can add up to 5 files. The first 5 are on your card.",
+    "w_type": "[name] can't be added. Use a JPG, PNG, WebP, GIF or HEIC photo, or an MP4, MOV or WebM video.",
+    "w_size": "[name] is too big. Photos can be up to 10 MB and videos up to 100 MB.",
+    "w_total": "Together these files are too big. Keep them under 110 MB in total.",
+    "w_rejected": "Your review was saved, but not all of your files could be. Not saved: [count].",
+    "w_more": "Also in this order",
+    "w_review_product": "Review [product]",
+    "w_order": "Order [order]. Your review will show a Verified buyer badge.",
+    "w_link_old": "This review link is no longer valid",
+    "w_link_old_text": "You can still leave a review on the product page.",
+    "w_already": "Thanks, you've already reviewed [product]",
+    "carousel_pause": "Pause",
+    "carousel_play": "Play"
   }
 }

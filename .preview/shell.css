@@ -1,11 +1,12 @@
 body { margin: 0; background: #f1f1f1; font-family: Inter, -apple-system, "Segoe UI", sans-serif; }
 .shell { display: grid; grid-template-columns: 216px minmax(0, 1fr); min-height: 100vh; }
-.shell aside { position: sticky; top: 0; height: 100vh; box-sizing: border-box; padding: 20px 12px; background: #e9e9e9; display: flex; flex-direction: column; font-size: 13px; }
-.shell aside > b { padding: 0 10px; font-size: 14px; } .shell aside > span { padding: 2px 10px 16px; color: #616161; }
-.shell nav { display: grid; gap: 2px; }
-.shell aside button { border: 0; background: none; font: inherit; font-weight: 550; text-align: left; padding: 8px 10px; border-radius: 8px; cursor: pointer; color: #303030; white-space: nowrap; }
-.shell aside button:hover { background: #f1f1f1; } .shell nav button[aria-current] { background: #fff; }
-.shell .tools { margin-top: auto; display: grid; gap: 6px; } .shell .tools button { background: #fff; box-shadow: inset 0 0 0 1px #d4d4d4; text-align: center; }
+.shell > aside { position: sticky; top: 0; height: 100vh; box-sizing: border-box; padding: 20px 12px; background: #e9e9e9; display: flex; flex-direction: column; font-size: 13px; }
+.shell > aside > b { padding: 0 10px; font-size: 14px; } .shell > aside > span { padding: 2px 10px 16px; color: #616161; }
+.shell > aside nav { display: grid; gap: 2px; }
+.shell > aside button { border: 0; background: none; font: inherit; font-weight: 550; text-align: left; padding: 8px 10px; border-radius: 8px; cursor: pointer; color: #303030; white-space: nowrap; }
+.shell > aside button:hover { background: #f1f1f1; } .shell > aside nav button[aria-current] { background: #fff; }
+.shell > aside .tools { margin-top: auto; display: grid; gap: 6px; } .shell > aside .tools button { background: #fff; box-shadow: inset 0 0 0 1px #d4d4d4; text-align: center; }
 .shell main { min-width: 0; padding: 0 0 40px; }
 .toast { position: fixed; z-index: 99; left: 50%; bottom: 26px; translate: -50% 0; background: #1f1f1f; color: #fff; padding: 11px 18px; border-radius: 12px; font-size: 13.5px; font-weight: 550; } .toast.bad { background: #b3261e; }
-@media (max-width: 1080px) { .shell { grid-template-columns: minmax(0, 1fr); } .shell aside { position: static; height: auto; padding: 12px; } .shell aside > span { padding-bottom: 10px; } .shell nav { display: flex; overflow-x: auto; scrollbar-width: none; } .shell .tools { grid-template-columns: 1fr 1fr; margin-top: 10px; } }
+@media (max-width: 1080px) { .shell { grid-template-columns: minmax(0, 1fr); } .shell > aside { position: static; height: auto; padding: 12px; } .shell > aside > span { padding-bottom: 10px; } .shell > aside nav { display: flex; overflow-x: auto; scrollbar-width: none; } .shell > aside .tools { grid-template-columns: 1fr 1fr; margin-top: 10px; } }
+.shell .tools a { padding: 9px 10px; border-radius: 8px; background: #1f1f1f; color: #fff; text-align: center; text-decoration: none; font-weight: 600; grid-column: 1 / -1; }

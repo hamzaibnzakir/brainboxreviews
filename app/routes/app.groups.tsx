@@ -10,7 +10,7 @@ import { listGroups, parseGroupProducts, type GroupProduct } from "../models/gro
 import { syncProductRating } from "../models/reviews.server";
 import { clean } from "../lib/moderation";
 import { isPro } from "../lib/plans";
-import { Card, Empty, Icon } from "../components/brand";
+import { Card, Icon } from "../components/brand";
 import { PRO_REQUIRED, ProChip, ProUpsell } from "../components/pro";
 
 const MAX_PRODUCTS = 100;
@@ -118,6 +118,31 @@ function numericId(gid: string) {
   return gid.split("/").pop() ?? gid;
 }
 
+/** Three products, one pile of reviews. */
+function SharePicture() {
+  return (
+    <svg className="bb-share__pic" viewBox="0 0 220 130" aria-hidden="true">
+      <g fill="none" stroke="#b2a8ff" strokeWidth="1.5">
+        <path d="M58 26C104 26 96 65 134 65M58 65H134M58 104C104 104 96 65 134 65" />
+      </g>
+      {[8, 47, 86].map((y, i) => (
+        <g key={y}>
+          <rect x="22" y={y} width="36" height="36" rx="9" fill={["#e8e5ff", "#d3cdff", "#b2a8ff"][i]} />
+          <path d={`M33 ${y + 13}h14l2 13h-18z`} fill="#fff" />
+        </g>
+      ))}
+      <g stroke="#e4dcec">
+        <rect x="138" y="36" width="64" height="44" rx="6" fill="#f4eee2" transform="rotate(7 170 58)" />
+        <rect x="134" y="42" width="64" height="44" rx="6" fill="#fdfaf3" />
+      </g>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <circle key={i} cx={144 + i * 8} cy="53" r="2.8" fill="#f5a524" />
+      ))}
+      <path d="M141 65h48M141 73h34" stroke="#c9c1da" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export default function GroupsPage() {
   const d = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -211,59 +236,48 @@ export default function GroupsPage() {
           </Card>
         )}
 
-        <s-section padding="none">
-          {d.groups.length === 0 ? (
-            <Empty icon="box" title="No groups yet">
-              <p>Reviews show only on the product they were written for.</p>
-              {d.pro && !draft && <s-button onClick={() => setDraft({ id: "", name: "", products: [] })}>Create group</s-button>}
-            </Empty>
-          ) : (
-            <s-table>
-              <s-table-header-row>
-                <s-table-header listSlot="primary">Group</s-table-header>
-                <s-table-header>Products</s-table-header>
-                <s-table-header format="numeric">Reviews</s-table-header>
-                <s-table-header />
-              </s-table-header-row>
-              <s-table-body>
-                {d.groups.map((g) => (
-                  <s-table-row key={g.id}>
-                    <s-table-cell>
-                      <s-text type="strong">{g.name}</s-text>
-                    </s-table-cell>
-                    <s-table-cell>
-                      {g.products
-                        .slice(0, 3)
-                        .map((p) => p.title)
-                        .join(", ")}
-                      {g.products.length > 3 ? ` and ${g.products.length - 3} more` : ""}
-                    </s-table-cell>
-                    <s-table-cell>{g.reviews}</s-table-cell>
-                    <s-table-cell>
-                      <s-stack direction="inline" gap="small-200" justifyContent="end">
-                        {d.pro && (
-                          <s-button variant="tertiary" onClick={() => setDraft({ id: g.id, name: g.name, products: g.products })}>
-                            Edit
-                          </s-button>
-                        )}
-                        <Form method="post">
-                          <input type="hidden" name="intent" value="delete" />
-                          <input type="hidden" name="id" value={g.id} />
-                          <s-button type="submit" variant="tertiary" tone="critical" disabled={busy}>
-                            Delete
-                          </s-button>
-                        </Form>
-                      </s-stack>
-                    </s-table-cell>
-                  </s-table-row>
-                ))}
-              </s-table-body>
-            </s-table>
-          )}
-          {!d.pro && d.groups.length > 0 && (
-            <div className="bb-card__foot">Groups are paused on the Free plan: each product shows its own reviews.</div>
-          )}
-        </s-section>
+        {d.groups.length === 0 ? (
+          !draft && (
+            <section className="bb-card bb-share">
+              <SharePicture />
+              <div>
+                <h2>No groups yet</h2>
+                <p>Reviews show only on the product they were written for. Put products together, and each one shows the reviews of all.</p>
+                {d.pro && <s-button onClick={() => setDraft({ id: "", name: "", products: [] })}>Create group</s-button>}
+              </div>
+            </section>
+          )
+        ) : (
+          <div className="bb-groups">
+            {d.groups.map((g) => (
+              <article key={g.id} className="bb-group">
+                <header>
+                  <h2>{g.name}</h2>
+                  <p>
+                    <b className="bb-num">{g.reviews.toLocaleString()}</b> review{g.reviews === 1 ? "" : "s"} on {g.products.length === 2 ? "both" : `all ${g.products.length}`} products
+                  </p>
+                </header>
+                <ul>
+                  {g.products.slice(0, 5).map((p) => (
+                    <li key={p.id}>{p.title}</li>
+                  ))}
+                  {g.products.length > 5 && <li className="is-more">{g.products.length - 5} more</li>}
+                </ul>
+                <footer>
+                  {d.pro && <s-button onClick={() => setDraft({ id: g.id, name: g.name, products: g.products })}>Edit</s-button>}
+                  <Form method="post">
+                    <input type="hidden" name="intent" value="delete" />
+                    <input type="hidden" name="id" value={g.id} />
+                    <s-button type="submit" variant="tertiary" tone="critical" disabled={busy}>
+                      Delete
+                    </s-button>
+                  </Form>
+                </footer>
+              </article>
+            ))}
+          </div>
+        )}
+        {!d.pro && d.groups.length > 0 && <p className="bb-note">Groups are paused on the Free plan: each product shows its own reviews.</p>}
       </div>
     </s-page>
   );

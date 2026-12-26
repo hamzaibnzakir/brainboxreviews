@@ -64,6 +64,21 @@
     "q_middle": "Justo bien",
     "customers_say": "Los clientes dicen",
     "ai_note": "Generado por IA a partir de las reseñas de clientes",
-    "trust_verified": "[percent]% compradores verificados"
+    "trust_verified": "[percent]% compradores verificados",
+    "w_hint": "¿Qué tal te resultó usarlo? ¿Qué deberían saber los demás?",
+    "w_remove": "Quitar [name]",
+    "w_max": "Puedes añadir hasta 5 archivos. Los 5 primeros están en tu tarjeta.",
+    "w_type": "[name] no se puede añadir. Usa una foto JPG, PNG, WebP, GIF o HEIC, o un vídeo MP4, MOV o WebM.",
+    "w_size": "[name] es demasiado grande. Las fotos pueden tener hasta 10 MB y los vídeos hasta 100 MB.",
+    "w_total": "Estos archivos juntos son demasiado grandes. No superes los 110 MB en total.",
+    "w_rejected": "Tu reseña se ha guardado, pero no todos tus archivos. Sin guardar: [count].",
+    "w_more": "También en este pedido",
+    "w_review_product": "Valorar [product]",
+    "w_order": "Pedido [order]. Tu reseña mostrará el distintivo de comprador verificado.",
+    "w_link_old": "Este enlace para reseñar ya no es válido",
+    "w_link_old_text": "Todavía puedes dejar una reseña en la página del producto.",
+    "w_already": "Gracias, ya has valorado [product]",
+    "carousel_pause": "Pausar",
+    "carousel_play": "Reproducir"
   }
 }

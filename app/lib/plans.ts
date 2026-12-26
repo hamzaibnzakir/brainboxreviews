@@ -54,7 +54,7 @@ export const PLAN_FEATURES: Record<PlanName, { label: string; price: string; fea
       ...(MARKETPLACE_IMPORTS_ENABLED ? [`Supplier review imports, ${FREE_IMPORT_LIMIT} reviews per product`] : []),
       "Google rich snippets (stars in search results)",
       "Verified buyer badges, auto-publish rules, spam filter, merchant replies",
-      "Small \"Powered by BrainBox Reviews\" watermark",
+      "Small BrainBox mark on widgets, \"Powered by BrainBox Reviews\" in emails",
     ],
   },
   pro: {

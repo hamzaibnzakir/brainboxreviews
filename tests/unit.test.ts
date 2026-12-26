@@ -7,7 +7,11 @@ import { parseCsv, toCsv } from "../app/lib/csv";
 import { parseReviewsCsv, detectFormat } from "../app/lib/importers/csv-formats";
 import { applyFilters, detectSource, parseDate } from "../app/lib/importers/types";
 import { clean, containsProfanity, isEmail, looksLikeSpam } from "../app/lib/moderation";
+import { entryAt, packHistory } from "../app/lib/history";
 import { parseAmazonReviews, parseJsonLdReviews, aliexpressProductId } from "../app/lib/importers/marketplaces.server";
+import { readFileSync } from "node:fs";
+import { croppedImage, requestEmail, type RequestEmailInput } from "../app/lib/email-html";
+import { writeNotice, writePage, type WritePageInput } from "../app/lib/write-page";
 
 process.env.SHOPIFY_API_SECRET ||= "unit-test-secret";
 
@@ -165,4 +169,95 @@ test("handleWebhook answers 200, or 500 when the handler fails so Shopify retrie
     throw new Error("expected in this test");
   });
   assert.equal(failed.status, 500);
+});
+
+// ------------------------------------------------------------ emails and the review page
+const NASTY = `<script>alert("x")</script>'{{ shop.email }}{% layout none %}`;
+const mail = (over: Partial<RequestEmailInput> = {}) =>
+  requestEmail({
+    shopName: "Tea & Co", orderName: "#1001", heading: "We'd love your feedback", body: "Hi there", star: "#FFB400",
+    products: [{ title: "Mug", image: "https://cdn.shopify.com/s/files/1/mug.jpg?v=12&width=240", url: "https://x.myshopify.com/apps/brainbox/write?token=abc.def" }],
+    unsubscribe: "https://app.example/unsubscribe?token=u", isReminder: false, watermark: true,
+    brand: { url: "https://reviews.example", mark: "https://app.example/email-mark.png" },
+    ...over,
+  });
+
+test("review request email: five equal star links carry the token and rating", () => {
+  const html = mail();
+  for (const n of [1, 2, 3, 4, 5]) assert.ok(html.includes(`href="https://x.myshopify.com/apps/brainbox/write?token=abc.def&amp;rating=${n}"`), `star ${n}`);
+  const tiles = [...html.matchAll(/<td width="20%"[\s\S]*?<\/td>/g)].map((m) => m[0].replace(/rating=\d|aria-label="[^"]*"|>\d</g, ""));
+  assert.equal(tiles.length, 5);
+  assert.equal(new Set(tiles).size, 1, "every rating looks the same");
+  assert.ok(html.includes('href="https://app.example/unsubscribe?token=u"'));
+  assert.ok(html.includes("Tea &amp; Co"));
+  assert.match(html, /mug\.jpg\?v=12&amp;width=1120&amp;height=680&amp;crop=center/);
+});
+
+test("review request email: shopper and merchant text is escaped", () => {
+  const html = mail({ shopName: NASTY, orderName: NASTY, heading: NASTY, body: `${NASTY}\nsecond line`, products: [{ title: NASTY, image: `https://cdn.shopify.com/"><script>`, url: "https://x/write?token=t" }], star: `red" onclick="x` });
+  assert.ok(!/<script/i.test(html));
+  assert.ok(!html.includes('onclick="x'));
+  assert.ok(html.includes("<br>second line"));
+  assert.ok(html.includes("#FFB400"), "an unusable star colour falls back to gold");
+});
+
+test("email signature: Free plan only, and readable with images blocked", () => {
+  const free = mail();
+  assert.match(free, /Powered by<br><strong[^>]*>BrainBox Reviews<\/strong>/);
+  assert.match(free, /bgcolor="#4634B8"[\s\S]*?alt="&#9733;"/);
+  assert.ok(free.indexOf("Powered by") > free.indexOf("Unsubscribe"), "after everything of the merchant's");
+  assert.ok(!mail({ watermark: false }).includes("BrainBox"));
+  assert.ok(mail({ isReminder: true }).includes("Reminder, order #1001"));
+});
+
+test("emails only crop images on Shopify's own CDN", () => {
+  assert.equal(croppedImage("https://example.com/a.jpg", 10, 10), "https://example.com/a.jpg");
+  assert.equal(croppedImage("not a url", 10, 10), "not a url");
+});
+
+const ASSETS = "extensions/brainbox-reviews/assets/bb-write";
+const pageAssets = { css: readFileSync(`${ASSETS}.css`, "utf8"), js: readFileSync(`${ASSETS}.js`, "utf8"), strings: { en: { w_order: "Order [order]." }, de: { w_order: "Bestellung [order]." } } };
+const input: WritePageInput = { token: "abc.def", productTitle: "Mug", orderName: "#1001", customerName: "Ada", customerEmail: "ada@example.com", preset: 4, star: "#FFB400", accent: "#111111", watermark: true };
+
+test("review page: user text can't become HTML or Liquid", () => {
+  const html = writePage({ ...input, token: NASTY, productTitle: NASTY, orderName: NASTY, customerName: NASTY, customerEmail: NASTY, productImage: NASTY, more: [{ title: NASTY, url: NASTY }], questions: [{ id: "q", label: NASTY, type: "choice", options: [NASTY, "b"] }], star: NASTY, accent: NASTY }, pageAssets)
+    + writeNotice({ kind: "already", productTitle: NASTY, more: [{ title: NASTY, url: NASTY }] }, pageAssets.strings);
+  assert.ok(!html.includes('alert("x")'));
+  assert.ok(!html.includes("shop.email }}") && !html.includes("{% layout"));
+  // Liquid left in the page is only our own: raw blocks and the choice of language.
+  const liquid = html.replace(/\{% raw %\}[\s\S]*?\{% endraw %\}/g, "");
+  const tags = new Set([...liquid.matchAll(/\{[{%][^}]*[}%]\}/g)].map((m) => m[0].replace(/'[^']*'/, "''")));
+  assert.deepEqual([...tags].sort(), ["{% case request.locale.iso_code %}", "{% else %}", "{% endcase %}", "{% when '' %}", "{{ request.locale.iso_code }}"].sort());
+});
+
+test("review page: keeps the emailed rating and token, and our mark only on the Free plan", () => {
+  const html = writePage(input, pageAssets);
+  assert.ok(html.includes('data-preset="4"') && html.includes('data-token="abc.def"'));
+  assert.ok(html.includes("{% when 'de' %}Bestellung #1001.{% else %}Order #1001.{% endcase %}"));
+  assert.match(html, /class="bb-seal"[\s\S]*width="24" height="24"/);
+  assert.ok(!writePage({ ...input, watermark: false }, pageAssets).includes('class="bb-seal"'));
+  assert.ok(!/<\/script|<\/style|\{%/i.test(pageAssets.js + pageAssets.css), "the inlined files can't close their own tag or Liquid block");
+});
+
+test("packHistory lines reviews up from oldest to newest", () => {
+  const day = (n: number) => new Date(Date.UTC(2026, 0, 1 + n, 12));
+  const rows = [5, 3, 4].map((rating, i) => ({ id: `r${i}`, rating, createdAt: day(i) })).reverse();
+  const h = packHistory(rows, 3, [{ id: "r1", url: "a.jpg" }, { id: "gone", url: "b.jpg" }]);
+  assert.equal(h.ratings, "534");
+  assert.equal(h.goal, 5);
+  assert.deepEqual(h.photos, [{ rank: 1, url: "a.jpg" }]);
+  assert.equal(entryAt(h, 1).rating, 3);
+  assert.equal(entryAt(h, 1).date.toISOString().slice(0, 10), "2026-01-02");
+  assert.deepEqual(packHistory([], 0), { count: 0, goal: 5, ratings: "", days: [], photos: [] });
+});
+
+test("packHistory groups neighbours in big stores and copes with rows it was not given", () => {
+  const rows = Array.from({ length: 1000 }, (_, i) => ({ id: `r${i}`, rating: i < 500 ? 5 : 2, createdAt: new Date(Date.UTC(2026, 0, 1) - i * 86_400_000) }));
+  const h = packHistory(rows, 1200);
+  assert.equal(h.count, 1200);
+  assert.equal(h.ratings.length, 600);
+  assert.equal(h.ratings[0], "2");
+  assert.equal(h.ratings[599], "5");
+  assert.equal(entryAt(h, 1199).rating, 5);
+  assert.equal(entryAt(h, 0).several, true);
 });

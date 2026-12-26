@@ -218,6 +218,9 @@ export function Stars({ rating, size = "sm", color = "#F5A524" }: { rating: numb
   );
 }
 
+/** How brightly a rating burns in the star, from five stars to one. */
+export const RATING_LIGHT = ["", "#a0508f", "#d8506c", "#f2714a", "#ff9a3d", "#ffc24d"];
+
 /* ---------------- Building blocks ---------------- */
 
 /** A card that matches Polaris sections, with an optional header row and action. */

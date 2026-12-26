@@ -40,9 +40,13 @@
 {%- if block.settings.floating_tab -%}
   {%- assign bb_label = block.settings.tab_label | default: '' -%}
   {%- if bb_label == blank -%}{%- assign bb_label = 'brainbox.floating_tab' | t -%}{%- endif -%}
+  {%- comment -%} The look: this block's own choice, or the one picked in the BrainBox app. {%- endcomment -%}
+  {%- assign bb_look = block.settings.look | default: 'app' -%}
+  {%- if bb_look == 'app' -%}{%- assign bb_look = app.metafields.brainbox.look.value | default: 'glass' -%}{%- endif -%}
   <div
     class="bb bb-floating bb-floating--{{ block.settings.tab_position }}"
     data-bb-widget="floating"
+    data-look="{{ bb_look | escape }}"
     data-bb-api="{{ routes.root_url | append: '/apps/brainbox' | replace: '//', '/' }}"
     data-root-url="{{ routes.root_url }}"
     data-label="{{ bb_label | escape_once }}"
@@ -52,6 +56,7 @@
   </div>
   <script src="{{ 'brainbox.js' | asset_url }}" defer></script>
   {{ 'brainbox.css' | asset_url | stylesheet_tag }}
+  {{ 'brainbox-tab.css' | asset_url | stylesheet_tag }}
 {%- endif -%}
 
 {% schema %}
@@ -70,6 +75,16 @@
         { "value": "left", "label": "Left edge" },
         { "value": "bottom-right", "label": "Bottom right button" },
         { "value": "bottom-left", "label": "Bottom left button" }
+      ]
+    },
+    {
+      "type": "select", "id": "look", "label": "Look", "default": "app",
+      "options": [
+        { "value": "app", "label": "Same as the BrainBox app" },
+        { "value": "glass", "label": "Liquid glass" },
+        { "value": "paper", "label": "Paper" },
+        { "value": "poster", "label": "Poster" },
+        { "value": "clean", "label": "Clean" }
       ]
     },
     { "type": "color", "id": "tab_color", "label": "Tab color", "default": "#111111" },

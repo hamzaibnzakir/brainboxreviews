@@ -28,6 +28,7 @@ export default function App() {
           Home
         </s-link>
         <s-link href="/app/reviews">Reviews</s-link>
+        <s-link href="/app/widgets">Widgets</s-link>
         <s-link href="/app/questions">Questions</s-link>
         <s-link href="/app/requests">Review requests</s-link>
         <s-link href="/app/import">Import &amp; export</s-link>

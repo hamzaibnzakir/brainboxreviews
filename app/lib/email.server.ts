@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { emailLayout as layout, escapeHtml, fillTemplate, type EmailBrand } from "./email-html";
 
 // Transactional email through Brevo (https://www.brevo.com).
 // Env:
@@ -92,43 +93,18 @@ export async function sendEmail(email: OutgoingEmail) {
   return (await res.json()) as { messageId: string };
 }
 
-export function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+export { escapeHtml, fillTemplate };
 
-export function fillTemplate(template: string, vars: Record<string, string>) {
-  return template.replace(/\{(\w+)\}/g, (match, key) =>
-    key in vars ? vars[key] : match,
-  );
+/** What our own signature at the foot of Free plan emails links to and shows. */
+export function emailBrand(): EmailBrand {
+  const app = (process.env.SHOPIFY_APP_URL || "https://app.reviews.brainboxecomlab.com").replace(/\/$/, "");
+  return {
+    url: process.env.MARKETING_URL || "https://reviews.brainboxecomlab.com",
+    mark: `${app}/email-mark.png`, // public/email-mark.png
+  };
 }
 
 /** Shared wrapper so every email looks consistent. */
-export function emailLayout(opts: {
-  shopName: string;
-  content: string;
-  footer: string;
-  watermark: boolean;
-}) {
-  return `<!doctype html><html><body style="margin:0;background:#f6f6f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#222">
-  <table role="presentation" width="100%" style="padding:24px 12px"><tr><td align="center">
-    <table role="presentation" width="100%" style="max-width:560px;background:#fff;border-radius:12px;padding:28px">
-      <tr><td>
-        <div style="font-size:13px;color:#888;margin-bottom:8px">${escapeHtml(opts.shopName)}</div>
-        ${opts.content}
-      </td></tr>
-      <tr><td style="padding-top:20px;font-size:12px;color:#999">
-        ${opts.footer}
-        ${
-          opts.watermark
-            ? `<br><a href="${process.env.MARKETING_URL || "https://reviews.brainboxecomlab.com"}" style="color:#999">Powered by BrainBox Reviews</a>`
-            : ""
-        }
-      </td></tr>
-    </table>
-  </td></tr></table></body></html>`;
+export function emailLayout(opts: { shopName: string; content: string; footer: string; watermark: boolean }) {
+  return layout({ ...opts, brand: emailBrand() });
 }

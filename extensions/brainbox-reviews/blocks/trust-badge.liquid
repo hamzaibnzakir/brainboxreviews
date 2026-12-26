@@ -2,9 +2,13 @@
   Trust badge: the store's overall rating, review count and share of verified buyers.
   Works on any page (footer, cart, homepage). Hides itself until the store has reviews.
 {%- endcomment -%}
+{%- comment -%} The look: this block's own choice, or the one picked in the BrainBox app. {%- endcomment -%}
+{%- assign bb_look = block.settings.look | default: 'app' -%}
+{%- if bb_look == 'app' -%}{%- assign bb_look = app.metafields.brainbox.look.value | default: 'glass' -%}{%- endif -%}
 <div
   class="bb bb-widget bb-trust-wrap bb-trust-wrap--{{ block.settings.alignment }}"
   data-bb-widget="trust"
+  data-look="{{ bb_look | escape }}"
   data-bb-api="{{ routes.root_url | append: '/apps/brainbox' | replace: '//', '/' }}"
   data-min-rating="{{ block.settings.min_rating }}"
   data-show-verified="{{ block.settings.show_verified }}"
@@ -44,6 +48,16 @@
       ]
     },
     { "type": "header", "content": "Style" },
+    {
+      "type": "select", "id": "look", "label": "Look", "default": "app",
+      "options": [
+        { "value": "app", "label": "Same as the BrainBox app" },
+        { "value": "glass", "label": "Liquid glass" },
+        { "value": "paper", "label": "Paper" },
+        { "value": "poster", "label": "Poster" },
+        { "value": "clean", "label": "Clean" }
+      ]
+    },
     { "type": "color", "id": "star_color", "label": "Stars", "default": "#FFB400" },
     { "type": "color", "id": "accent_color", "label": "Accent", "default": "#111111" },
     { "type": "range", "id": "radius", "label": "Corner radius", "min": 0, "max": 24, "step": 1, "unit": "px", "default": 12 },

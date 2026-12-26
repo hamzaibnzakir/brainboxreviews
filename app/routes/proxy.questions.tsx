@@ -3,6 +3,7 @@ import { authenticate } from "../shopify.server";
 import { askQuestion, listPublicQuestions } from "../models/questions.server";
 import { getSettings } from "../models/shop.server";
 import { clean, isEmail } from "../lib/moderation";
+import { showWatermark } from "../lib/plans";
 import { clientIp, rateLimited } from "../lib/rate-limit.server";
 
 // GET  /apps/brainbox/questions?product_id=123&page=1
@@ -20,7 +21,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     page: Math.max(1, Math.floor(Number(url.searchParams.get("page")) || 1)),
   });
   return Response.json(
-    { enabled: true, ...list },
+    { enabled: true, config: { watermark: showWatermark(settings.plan) }, ...list },
     { headers: { "Cache-Control": "public, max-age=30" } },
   );
 };

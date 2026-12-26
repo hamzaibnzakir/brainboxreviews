@@ -5,28 +5,33 @@
 {%- assign bb_product = block.settings.product | default: product -%}
 {%- assign bb_rating = bb_product.metafields.reviews.rating.value.rating | default: 0 -%}
 {%- assign bb_count = bb_product.metafields.reviews.rating_count.value | default: 0 -%}
+{%- comment -%} The look: this block's own choice, or the one picked in the BrainBox app. {%- endcomment -%}
+{%- assign bb_look = block.settings.look | default: 'app' -%}
+{%- if bb_look == 'app' -%}{%- assign bb_look = app.metafields.brainbox.look.value | default: 'glass' -%}{%- endif -%}
 {%- if bb_count > 0 or block.settings.show_empty -%}
-  <a
-    href="#bb-reviews"
+  <div
     class="bb-badge bb-badge--{{ block.settings.alignment }}"
+    data-look="{{ bb_look | escape }}"
     style="--bb-star: {{ block.settings.star_color }}; --bb-badge-size: {{ block.settings.size }}px;"
     {{ block.shopify_attributes }}
   >
-    {%- capture bb_label -%}{{ 'brainbox.stars_label' | t | replace: '[rating]', bb_rating }}{%- endcapture -%}
-    {% render 'bb-stars', rating: bb_rating, label: bb_label %}
-    {%- if block.settings.show_average and bb_count > 0 -%}
-      <span class="bb-badge__avg">{{ bb_rating | round: 1 }}</span>
-    {%- endif -%}
-    {%- if block.settings.show_count -%}
-      <span class="bb-badge__count">
-        {%- if bb_count == 1 -%}
-          {{ 'brainbox.reviews_one' | t | replace: '[count]', bb_count }}
-        {%- else -%}
-          {{ 'brainbox.reviews_other' | t | replace: '[count]', bb_count }}
-        {%- endif -%}
-      </span>
-    {%- endif -%}
-  </a>
+    <a class="bb-badge__in" href="#bb-reviews">
+      {%- capture bb_label -%}{{ 'brainbox.stars_label' | t | replace: '[rating]', bb_rating }}{%- endcapture -%}
+      {% render 'bb-stars', rating: bb_rating, label: bb_label %}
+      {%- if block.settings.show_average and bb_count > 0 -%}
+        <span class="bb-badge__avg">{{ bb_rating | round: 1 }}</span>
+      {%- endif -%}
+      {%- if block.settings.show_count -%}
+        <span class="bb-badge__count">
+          {%- if bb_count == 1 -%}
+            {{ 'brainbox.reviews_one' | t | replace: '[count]', bb_count }}
+          {%- else -%}
+            {{ 'brainbox.reviews_other' | t | replace: '[count]', bb_count }}
+          {%- endif -%}
+        </span>
+      {%- endif -%}
+    </a>
+  </div>
 {%- endif -%}
 
 {% schema %}
@@ -37,6 +42,16 @@
   "enabled_on": { "templates": ["product"] },
   "settings": [
     { "type": "product", "id": "product", "label": "Product", "autofill": true },
+    {
+      "type": "select", "id": "look", "label": "Look", "default": "app",
+      "options": [
+        { "value": "app", "label": "Same as the BrainBox app" },
+        { "value": "glass", "label": "Liquid glass" },
+        { "value": "paper", "label": "Paper" },
+        { "value": "poster", "label": "Poster" },
+        { "value": "clean", "label": "Clean" }
+      ]
+    },
     { "type": "color", "id": "star_color", "label": "Star color", "default": "#FFB400" },
     { "type": "range", "id": "size", "label": "Size", "min": 12, "max": 28, "step": 1, "unit": "px", "default": 16 },
     { "type": "checkbox", "id": "show_average", "label": "Show average (e.g. 4.8)", "default": false },

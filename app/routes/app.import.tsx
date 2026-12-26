@@ -236,6 +236,7 @@ function CsvImport({ busy, done, exporting, onSample }: { busy: boolean; done: b
       <input type="hidden" name="intent" value="csv" />
       <Stage
         scene="vortex"
+        floor
         className={`bb-import${over ? " is-over" : ""}${parsed ? " is-read" : ""}`}
         reviews={printed}
         level={parsed ? keep.length / parsed.rows.length : 1}

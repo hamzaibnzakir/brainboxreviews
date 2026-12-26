@@ -1,11 +1,11 @@
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import type { SceneName, StageHandle, StageReview } from "../lib/stage/engine";
+import type { SceneName, StageHandle, StageHistory, StagePick, StageReview } from "../lib/stage/engine";
 
-export type { StageReview };
+export type { StageHistory, StagePick, StageReview };
 
 /** What a page can ask its stage to do. Safe to call before the renderer has loaded. */
-export type StageControls = Pick<StageHandle, "addReview" | "burst" | "closeCard">;
+export type StageControls = Pick<StageHandle, "addReview" | "burst" | "closeCard" | "show">;
 
 interface StageProps {
   scene: SceneName;
@@ -14,7 +14,14 @@ interface StageProps {
   flow?: number;
   gather?: boolean;
   spin?: boolean;
-  onPick?: (review: StageReview | null) => void;
+  history?: StageHistory;
+  waiting?: StageReview[];
+  /** Lights only the reviews with this rating. 0 lights them all. */
+  only?: number;
+  /** Stands the objects on a glossy floor. */
+  floor?: boolean;
+  onPick?: (pick: StagePick | null) => void;
+  onPoint?: (rank: number | null) => void;
   handle?: Ref<StageControls | null>;
   className?: string;
   style?: CSSProperties;
@@ -29,30 +36,34 @@ const NONE: StageReview[] = [];
  * straight away; the renderer loads afterwards. Without WebGL the card keeps a plain
  * violet background and CSS glass.
  */
-export function Stage({ scene, reviews = NONE, level = 1, flow, gather, spin, onPick, handle, className = "", style, label, children }: StageProps) {
+export function Stage({ scene, reviews = NONE, level = 1, flow, gather, spin, history, waiting = NONE, only = 0, floor, onPick, onPoint, handle, className = "", style, label, children }: StageProps) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const stage = useRef<StageHandle | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "flat">("loading");
-  const latest = useRef({ reviews, level, flow, gather, spin, onPick });
+  const latest = useRef({ reviews, level, flow, gather, spin, history, waiting, only, onPick, onPoint });
 
   useEffect(() => {
-    latest.current = { reviews, level, flow, gather, spin, onPick };
+    latest.current = { reviews, level, flow, gather, spin, history, waiting, only, onPick, onPoint };
     const s = stage.current;
     if (!s) return;
     s.setReviews(reviews);
+    s.setHistory(history);
+    s.setWaiting(waiting);
     s.setLevel(level);
+    s.setOnly(only);
     if (flow !== undefined) s.setFlow(flow);
     if (gather !== undefined) s.setGather(gather);
     s.setSpin(Boolean(spin));
-  }, [reviews, level, flow, gather, spin, onPick]);
+  }, [reviews, level, flow, gather, spin, history, waiting, only, onPick, onPoint]);
 
   useImperativeHandle(
     handle,
     () => ({
-      addReview: (from) => stage.current?.addReview(from),
+      addReview: (from, review) => stage.current?.addReview(from, review),
       burst: () => stage.current?.burst(),
-      closeCard: () => stage.current?.closeCard(),
+      closeCard: (joins) => stage.current?.closeCard(joins),
+      show: (review) => stage.current?.show(review),
     }),
     [],
   );
@@ -74,11 +85,15 @@ export function Stage({ scene, reviews = NONE, level = 1, flow, gather, spin, on
           level: now.level,
           flow: now.flow,
           gather: now.gather,
+          history: now.history,
+          waiting: now.waiting,
           onPick: now.onPick ? (r) => latest.current.onPick?.(r) : undefined,
+          onPoint: now.onPoint ? (r) => latest.current.onPoint?.(r) : undefined,
           onReady: () => !gone && setState("ready"),
           onFail: () => !gone && setState("flat"),
         });
         if (now.spin) stage.current.setSpin(true);
+        if (now.only) stage.current.setOnly(now.only);
       } catch {
         if (!gone) setState("flat");
       }
@@ -96,7 +111,7 @@ export function Stage({ scene, reviews = NONE, level = 1, flow, gather, spin, on
   }, [scene]);
 
   return (
-    <section ref={root} className={`bb-stage bb-stage--${scene} is-${state} ${className}`.trim()} style={style} aria-label={label}>
+    <section ref={root} className={`bb-stage bb-stage--${scene} is-${state} ${className}`.trim()} style={{ ["--level" as string]: level, ...style }} data-floor={floor ? "" : undefined} aria-label={label}>
       <div className="bb-stage__canvas" ref={canvas} aria-hidden="true" />
       {children}
     </section>

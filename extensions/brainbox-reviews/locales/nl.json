@@ -64,6 +64,21 @@
     "q_middle": "Precies goed",
     "customers_say": "Klanten zeggen",
     "ai_note": "Door AI gegenereerd uit de tekst van klantreviews",
-    "trust_verified": "[percent]% geverifieerde kopers"
+    "trust_verified": "[percent]% geverifieerde kopers",
+    "w_hint": "Hoe was het in gebruik? Wat moeten anderen weten?",
+    "w_remove": "[name] verwijderen",
+    "w_max": "Je kunt maximaal 5 bestanden toevoegen. De eerste 5 staan op je kaart.",
+    "w_type": "[name] kan niet worden toegevoegd. Gebruik een foto in JPG, PNG, WebP, GIF of HEIC, of een video in MP4, MOV of WebM.",
+    "w_size": "[name] is te groot. Foto's mogen maximaal 10 MB zijn en video's maximaal 100 MB.",
+    "w_total": "Samen zijn deze bestanden te groot. Blijf in totaal onder 110 MB.",
+    "w_rejected": "Je beoordeling is opgeslagen, maar niet al je bestanden. Niet opgeslagen: [count].",
+    "w_more": "Ook in deze bestelling",
+    "w_review_product": "Beoordeel [product]",
+    "w_order": "Bestelling [order]. Bij je beoordeling staat het label Geverifieerde koper.",
+    "w_link_old": "Deze beoordelingslink is niet meer geldig",
+    "w_link_old_text": "Je kunt nog steeds een beoordeling achterlaten op de productpagina.",
+    "w_already": "Bedankt, je hebt [product] al beoordeeld",
+    "carousel_pause": "Pauzeren",
+    "carousel_play": "Afspelen"
   }
 }

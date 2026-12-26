@@ -64,6 +64,21 @@
     "q_middle": "Parfait",
     "customers_say": "Les clients disent",
     "ai_note": "Généré par IA à partir des avis clients",
-    "trust_verified": "[percent]% d'acheteurs vérifiés"
+    "trust_verified": "[percent]% d'acheteurs vérifiés",
+    "w_hint": "Comment était-ce à l'usage ? Que devraient savoir les autres ?",
+    "w_remove": "Retirer [name]",
+    "w_max": "Vous pouvez ajouter 5 fichiers au maximum. Les 5 premiers sont sur votre carte.",
+    "w_type": "[name] ne peut pas être ajouté. Utilisez une photo JPG, PNG, WebP, GIF ou HEIC, ou une vidéo MP4, MOV ou WebM.",
+    "w_size": "[name] est trop volumineux. Les photos peuvent faire jusqu'à 10 Mo et les vidéos jusqu'à 100 Mo.",
+    "w_total": "Ensemble, ces fichiers sont trop volumineux. Restez sous 110 Mo au total.",
+    "w_rejected": "Votre avis a été enregistré, mais pas tous vos fichiers. Non enregistrés : [count].",
+    "w_more": "Également dans cette commande",
+    "w_review_product": "Donner un avis sur [product]",
+    "w_order": "Commande [order]. Votre avis affichera le badge Acheteur vérifié.",
+    "w_link_old": "Ce lien d'avis n'est plus valide",
+    "w_link_old_text": "Vous pouvez toujours laisser un avis sur la page du produit.",
+    "w_already": "Merci, vous avez déjà donné votre avis sur [product]",
+    "carousel_pause": "Mettre en pause",
+    "carousel_play": "Lecture"
   }
 }

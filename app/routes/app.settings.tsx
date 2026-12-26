@@ -9,7 +9,7 @@ import db from "../db.server";
 import { getSettings } from "../models/shop.server";
 import { clean, isEmail } from "../lib/moderation";
 import { FREE_DAILY_EMAILS, isPro } from "../lib/plans";
-import { Annotated } from "../components/brand";
+import { AlertRule, EmailPreview, EmailTimeline, PublishRule, QuestionRule, SettingsIndex, SettingsRow, WidgetPreview, useLiveSettings } from "../components/settings-preview";
 import { ProChip, ProUpsell } from "../components/pro";
 import { QuestionsEditor } from "../components/questions-editor";
 import { parseQuestions } from "../lib/review-questions";
@@ -107,18 +107,58 @@ export default function SettingsPage() {
     if (result?.message) shopify.toast.show(result.message, { isError: !result.ok });
   }, [result, shopify]);
 
+  const { form, live } = useLiveSettings({
+    requestsEnabled: s.requestsEnabled,
+    requestDelayDays: s.requestDelayDays,
+    reminderEnabled: s.reminderEnabled,
+    reminderDelayDays: s.reminderDelayDays,
+    emailSenderName: s.emailSenderName ?? "",
+    emailSubject: s.emailSubject,
+    emailHeading: s.emailHeading,
+    emailBody: s.emailBody,
+    autoPublish: s.autoPublish,
+    autoPublishMinRating: s.autoPublishMinRating,
+    profanityFilter: s.profanityFilter,
+    alertsEnabled: s.alertsEnabled,
+    alertEmail: s.alertEmail ?? "",
+    alertMaxRating: s.alertMaxRating,
+    alertOnQuestion: s.alertOnQuestion,
+    qaEnabled: s.qaEnabled,
+    qaAutoPublish: s.qaAutoPublish,
+    starColor: s.starColor,
+    accentColor: s.accentColor,
+    widgetHeading: s.widgetHeading,
+    reviewsPerPage: s.reviewsPerPage,
+  });
+
   return (
     <s-page heading="Settings" inlineSize="large">
-      <Form method="post" data-save-bar>
+      <Form method="post" data-save-bar ref={form}>
         <div className="bb-page">
+          <SettingsIndex
+            items={[
+              ["emails", "Review emails"],
+              ["moderation", "Moderation"],
+              ["alerts", "Notifications"],
+              ["widgets", "Widget appearance"],
+              ["qa", "Questions"],
+              ["form", "Review form"],
+            ]}
+          />
           <div>
-            <Annotated
+            <SettingsRow
               id="emails"
               title="Review request emails"
               sub={
                 pro
                   ? "Sent automatically after each order is fulfilled, with one reminder. No daily limit on Pro."
                   : `Sent automatically after each order is fulfilled, with one reminder. Free plan: ${FREE_DAILY_EMAILS} emails a day, extra ones go out the next day.`
+              }
+              preview={
+                <>
+                  <EmailTimeline live={live} />
+                  <EmailPreview live={live} shop={s.shopName ?? "Your store"} />
+                </>
               }
             >
               <s-section>
@@ -148,10 +188,10 @@ export default function SettingsPage() {
                   />
                 </s-stack>
               </s-section>
-            </Annotated>
+            </SettingsRow>
 
             {promptLive && (
-            <Annotated
+            <SettingsRow
               title="Checkout review prompt"
               sub="Ask for a review on the thank-you and order status pages, so customers can review the moment their order arrives."
             >
@@ -163,11 +203,11 @@ export default function SettingsPage() {
                   </s-text>
                 </s-stack>
               </s-section>
-            </Annotated>
+            </SettingsRow>
             )}
 
             {REWARDS_ENABLED && (
-            <Annotated id="rewards" title="Review rewards" sub="A one-time discount code as a thank-you. Rewarding photos and videos gets you the reviews that sell best.">
+            <SettingsRow id="rewards" title="Review rewards" sub="A one-time discount code as a thank-you. Rewarding photos and videos gets you the reviews that sell best.">
               <s-section>
                 <s-stack direction="block" gap="base">
                   <s-switch name="rewardEnabled" label="Send a discount code after a review" defaultChecked={s.rewardEnabled} />
@@ -187,19 +227,10 @@ export default function SettingsPage() {
                   <s-text color="subdued">Codes are single-use, created in Shopify Discounts, and given once per customer email.</s-text>
                 </s-stack>
               </s-section>
-            </Annotated>
+            </SettingsRow>
             )}
 
-            <Annotated title="Custom review questions" badge={<ProChip />} sub="Ask about fit, size, quality and more. Answers show on each review and as a summary above your reviews.">
-              <s-section>
-                <s-stack direction="block" gap="base">
-                  {!pro && <ProUpsell feature="reviewQuestions" />}
-                  <QuestionsEditor initial={questions} disabled={!pro} />
-                </s-stack>
-              </s-section>
-            </Annotated>
-
-            <Annotated title="Moderation" sub="Decide what goes live on its own and what waits for you in Pending.">
+            <SettingsRow id="moderation" title="Moderation" sub="Decide what goes live on its own and what waits for you in Pending." preview={<PublishRule live={live} />}>
               <s-section>
                 <s-stack direction="block" gap="base">
                   <s-switch name="autoPublish" label="Publish new reviews automatically" defaultChecked={s.autoPublish} />
@@ -218,9 +249,9 @@ export default function SettingsPage() {
                   <s-checkbox name="profanityFilter" label="Hold reviews with profanity or spam links for approval" defaultChecked={s.profanityFilter} />
                 </s-stack>
               </s-section>
-            </Annotated>
+            </SettingsRow>
 
-            <Annotated title="Notifications" sub="Get an email when a review needs your attention.">
+            <SettingsRow id="alerts" title="Notifications" sub="Get an email when a review needs your attention." preview={<AlertRule live={live} fallback={s.shopEmail ?? ""} />}>
               <s-section>
                 <s-stack direction="block" gap="base">
                   <s-switch name="alertsEnabled" label="Email me about new reviews and questions" defaultChecked={s.alertsEnabled} />
@@ -236,9 +267,14 @@ export default function SettingsPage() {
                   <s-checkbox name="alertOnQuestion" label="Also tell me about new questions" defaultChecked={s.alertOnQuestion} />
                 </s-stack>
               </s-section>
-            </Annotated>
+            </SettingsRow>
 
-            <Annotated title="Widget appearance" sub="Defaults for every BrainBox widget. Each block can still be styled in your theme editor. Widget text follows your store's language in 7 languages.">
+            <SettingsRow
+              id="widgets"
+              title="Widget appearance"
+              sub="Defaults for every BrainBox widget. Each block can still be styled in your theme editor. Widget text follows your store's language in 7 languages."
+              preview={<WidgetPreview live={live} />}
+            >
               <s-section>
                 <s-grid gridTemplateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap="base">
                   <s-color-field label="Star color" name="starColor" defaultValue={s.starColor} />
@@ -247,9 +283,9 @@ export default function SettingsPage() {
                   <s-number-field label="Reviews per page" name="reviewsPerPage" defaultValue={String(s.reviewsPerPage)} min={3} max={30} />
                 </s-grid>
               </s-section>
-            </Annotated>
+            </SettingsRow>
 
-            <Annotated title="Questions & answers" sub="Let shoppers ask about a product on its page. You answer once and everyone sees it.">
+            <SettingsRow id="qa" title="Questions & answers" sub="Let shoppers ask about a product on its page. You answer once and everyone sees it." preview={<QuestionRule live={live} />}>
               <s-section>
                 <s-stack direction="block" gap="base">
                   <s-switch name="qaEnabled" label="Let shoppers ask questions" defaultChecked={s.qaEnabled} />
@@ -261,10 +297,19 @@ export default function SettingsPage() {
                   />
                 </s-stack>
               </s-section>
-            </Annotated>
+            </SettingsRow>
+
+            <SettingsRow id="form" title="Custom review questions" badge={<ProChip />} sub="Ask about fit, size, quality and more. Answers show on each review and as a summary above your reviews.">
+              <s-section>
+                <s-stack direction="block" gap="base">
+                  {!pro && <ProUpsell feature="reviewQuestions" />}
+                  <QuestionsEditor initial={questions} disabled={!pro} />
+                </s-stack>
+              </s-section>
+            </SettingsRow>
 
             {aiReady && (
-              <Annotated
+              <SettingsRow
                 title="AI review summaries"
                 badge={<ProChip />}
                 sub={'A short "Customers say" summary above the reviews of products with 3 or more reviews, refreshed as new reviews arrive.'}
@@ -276,7 +321,7 @@ export default function SettingsPage() {
                     <ProUpsell feature="ai" />
                   )}
                 </s-section>
-              </Annotated>
+              </SettingsRow>
             )}
           </div>
 
