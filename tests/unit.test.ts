@@ -303,3 +303,31 @@ test("the website's demo runs exactly what stores get", async () => {
   for (const f of FILES) assert.ok(read(`landing/widget/${f}`) === read(`extensions/brainbox-reviews/assets/${f}`), `${f} is out of date: run node scripts/site-widget.mjs`);
   assert.ok(read("landing/widget/i18n.json") === texts(), "texts are out of date: run node scripts/site-widget.mjs");
 });
+
+test("a request we refuse early doesn't take the next visitor's request down with it", async () => {
+  await import("../app/lib/connections.server");
+  const http = await import("node:http");
+  const server = http.createServer((req, res) => {
+    if (Number(req.headers["content-length"]) > 1000) return void res.writeHead(413).end(); // answers without reading
+    req.resume().on("end", () => res.end("ok"));
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  assert.ok(server.keepAliveTimeout > 120_000 && server.headersTimeout > server.keepAliveTimeout, "we don't hang up before the proxy does");
+  const { port } = server.address() as { port: number };
+  // Like the proxy: one connection for everybody.
+  const agent = new http.Agent({ keepAlive: true, maxSockets: 1 });
+  const post = (size: number) =>
+    new Promise<{ status?: number; connection?: string }>((ok, no) => {
+      const req = http.request({ port, host: "127.0.0.1", agent, method: "POST", headers: { "content-length": size } }, (res) => {
+        res.resume().on("end", () => ok({ status: res.statusCode, connection: res.headers.connection }));
+      });
+      req.on("error", no);
+      req.end(Buffer.alloc(size));
+    });
+  for (let i = 0; i < 5; i++) {
+    assert.deepEqual(await post(300_000), { status: 413, connection: "close" });
+    assert.deepEqual(await post(10), { status: 200, connection: "keep-alive" });
+  }
+  agent.destroy();
+  server.close();
+});
