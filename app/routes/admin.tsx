@@ -276,7 +276,7 @@ function Chart({ chart }: { chart: Dashboard["chart"] }) {
           <p className="nm-tip" style={{ left: `clamp(70px, ${((on + 0.5) / chart.bars.length) * 100}%, calc(100% - 70px))` }}><b>{name(b.at)}</b>{some(b.visitors, "visitor")}<br />{n(b.install)} clicked Install</p>
         )}
       </div>
-      <div className="nm-chart__days" aria-hidden="true">{chart.bars.map((x, i) => <span key={x.at}>{i % every === 0 ? name(x.at) : ""}</span>)}</div>
+      <div className="nm-chart__days" aria-hidden="true">{chart.bars.map((x, i) => <span key={x.at} className={(i / every) % 2 ? "is-second" : undefined}>{i % every === 0 ? name(x.at) : ""}</span>)}</div>
       <figcaption><span><i />Visitors</span><span className="is-goal"><i />Clicked Install</span></figcaption>
     </figure>
   );

@@ -231,10 +231,13 @@ html:not(.js) .rate, .still .rate { display: none; }
 .tune .looks { margin-right: auto; }
 .tune .dark { padding: 9px 14px; border: 1px solid var(--line-d); border-radius: 10px; background: none; color: inherit; font: inherit; cursor: pointer; } .tune .dark[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
 .shop { transition: background 0.3s, color 0.3s; } .shop.is-dark { background: #101114; color: #ececec; } .shop.is-dark :is(.pdp, .widget) { --ink: #ececec; --ink-2: #b9b9bf; --line: rgb(255 255 255 / 0.12); } .shop.is-dark .sample { background: #24262c; color: #ececec; } .shop.is-dark .btn-ink { background: #fff; color: #101114; } .shop.is-dark .told { background: #24262c; }
-.widget { min-height: 560px; } .widget .bb-title { font-size: clamp(26px, 2.6vw, 36px); }
-.night { background: #101114; color: #ececec; padding: clamp(72px, 9vw, 130px) 0 clamp(56px, 7vw, 100px); overflow: clip; } .night .head { justify-items: center; text-align: center; margin-bottom: 0; } .night .head p { color: #b9b9bf; } #turn { min-height: 560px; } #turn .bb-title { margin-top: clamp(36px, 5vw, 64px); }
+/* Room for the demo before it is there, so the page doesn't grow under a visitor. */
+.js .widget:has(#demo):not(:has(.bb-review)) { min-height: 1950px; } .js #turn:not(:has(.bb-card)) { min-height: 840px; }
+.night { background: #101114; color: #ececec; padding: clamp(72px, 9vw, 130px) 0 clamp(56px, 7vw, 100px); overflow: clip; } .night .head { justify-items: center; text-align: center; margin-bottom: 0; } .night .head p { color: #b9b9bf; } #turn .bb-title { margin-top: clamp(36px, 5vw, 64px); }
 .rooms { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(26px, 3vw, 44px) clamp(18px, 2.4vw, 34px); } .rooms figure { margin: 0; } .rooms .wide { grid-column: 1 / -1; }
 .rooms img { display: block; width: 100%; height: auto; border-radius: clamp(14px, 1.8vw, 26px); box-shadow: 0 50px 80px -56px rgb(26 15 61 / 0.7); } .rooms figcaption { margin-top: 16px; color: var(--ink-2); font-size: 17px; } .rooms b { display: block; color: var(--ink); font: 700 22px/1.2 var(--display); letter-spacing: -0.02em; }
 .news { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 30px clamp(30px, 6vw, 90px); } .news ol { list-style: none; margin: 0; padding: 0; } .news li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 4px 20px; padding: 22px 0; border-top: 1px solid var(--line); } .news time { color: var(--ink-2); font-size: 15.5px; line-height: 28px; } .news h3 { font: 700 23px/1.2 var(--display); letter-spacing: -0.02em; } .news li p { margin-top: 6px; color: var(--ink-2); max-width: 34em; }
+@media (max-width: 860px) { .js .widget:has(#demo):not(:has(.bb-review)) { min-height: 2430px; } }
+@media (max-width: 520px) { .js .widget:has(#demo):not(:has(.bb-review)) { min-height: 3530px; } }
 @media (max-width: 860px) { .news, .rooms { grid-template-columns: minmax(0, 1fr); } .news li { grid-template-columns: 1fr; } .looks { width: 100%; } .looks button { flex: 1 1 40%; min-height: 44px; } .night .looks { max-width: 440px; } }
 .news .head { align-content: start; margin: 0; }

@@ -27,6 +27,18 @@
     rate.forEach(function (b, i) { b.addEventListener("click", function () { scrollTo({ top: story.offsetTop + ((story.offsetHeight - innerHeight) * i) / 4, behavior: "smooth" }); }); });
   }
 
+  // The demo loads while a menu link is still scrolling past it. Until the visitor scrolls themselves,
+  // the part they asked for is kept in place.
+  var goal = null, goalUntil = 0;
+  function letGo() { goal = null; }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"], a[href^="/#"]'), id = a && a.getAttribute("href").split("#")[1];
+    goal = id ? document.getElementById(id) : null; goalUntil = Date.now() + 9000;
+  });
+  ["wheel", "touchmove", "keydown"].forEach(function (t) { addEventListener(t, letGo, { passive: true }); });
+  if (location.hash.length > 1) { goal = document.getElementById(location.hash.slice(1)); goalUntil = Date.now() + 9000; }
+  if ("ResizeObserver" in window) new ResizeObserver(function () { if (goal && Date.now() < goalUntil) goal.scrollIntoView({ behavior: "auto" }); }).observe(document.body);
+
   // -------------------------------------------------------- in-page backend
   var CONFIG = { watermark: true, questions: [], starColor: "#FFB400", accentColor: "#111111", heading: null, qaEnabled: true, reward: null };
   function store(reviews, perPage) { return { reviews: reviews, perPage: perPage || 6 }; }

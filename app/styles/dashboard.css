@@ -72,7 +72,7 @@ body:has(.nm) { margin: 0; background: #100a26; }
 .nm.nm-door button, .nm-login a { padding: 13px; border-radius: 12px; background: var(--goal); color: #1a0f3d; font-weight: 650; text-align: center; text-decoration: none; } .nm-login button:disabled { opacity: 0.6; cursor: default; }
 
 @media (max-width: 860px) {
-  .nm-funnel, .nm-grid, .nm-two { grid-template-columns: minmax(0, 1fr); } .nm-funnel { gap: 30px; padding-top: 20px; }
+  .nm-funnel, .nm-grid, .nm-two { grid-template-columns: minmax(0, 1fr); } .nm-funnel { gap: 30px; padding-top: 20px; } .nm-two { gap: 26px; } .nm-chart__days .is-second { visibility: hidden; }
   .nm-top nav { margin: 0; width: 100%; } .nm-top nav a { flex: 1; text-align: center; padding: 8px 4px; } .nm-top .nm-live { margin-left: auto; }
   .nm-panel { padding: 16px 14px; } .nm-pills { width: 100%; } .nm-pills a { flex: 1; padding: 8px 4px; text-align: center; font-size: 12.5px; }
   .nm summary { grid-template-columns: 26px minmax(0, 1fr) auto; padding: 11px 0; } .nm-tags { grid-column: 2 / -1; grid-row: 2; } .nm-more { padding-left: 38px; } .nm-chart__plot { height: 160px; } .nm-out a { margin-left: 0; width: 100%; }
