@@ -1,4 +1,4 @@
-import type { LoaderFunctionArgs } from "react-router";
+import type { ClientLoaderFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 
@@ -34,4 +34,14 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       createdAt: r.createdAt.toISOString(),
     },
   };
+};
+
+/** These questions are extras. When the connection drops, the page stays as it is and asks again later. */
+export const clientLoader = async ({ serverLoader }: ClientLoaderFunctionArgs) => {
+  try {
+    return await serverLoader<typeof loader>();
+  } catch (error) {
+    if (error instanceof Response) throw error;
+    return { total: undefined, review: null };
+  }
 };

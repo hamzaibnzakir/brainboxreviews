@@ -1,6 +1,7 @@
 import type { HeadersFunction, LinksFunction, LoaderFunctionArgs } from "react-router";
 import adminStyles from "../styles/admin.css?url";
-import { Outlet, useLoaderData, useRouteError } from "react-router";
+import { useEffect } from "react";
+import { isRouteErrorResponse, Outlet, useLoaderData, useRevalidator, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 
@@ -44,7 +45,33 @@ export default function App() {
 
 // Shopify needs React Router to catch some thrown responses, so that their headers are included in the response.
 export function ErrorBoundary() {
-  return boundary.error(useRouteError());
+  const error = useRouteError();
+  return isRouteErrorResponse(error) ? boundary.error(error) : <Trouble error={error} />;
+}
+
+/** A page that couldn't load, usually because the connection dropped for a moment. It keeps trying by itself. */
+function Trouble({ error }: { error: unknown }) {
+  const { revalidate, state } = useRevalidator();
+  const offline = error instanceof TypeError && /fetch|network|load failed/i.test(error.message);
+  useEffect(() => {
+    if (!offline) return;
+    const again = () => void revalidate();
+    const t = setInterval(again, 5_000);
+    window.addEventListener("online", again);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("online", again);
+    };
+  }, [offline, revalidate]);
+  return (
+    <main className="bb-trouble" role="alert">
+      <h1>{offline ? "Your connection dropped" : "This page didn\u2019t load"}</h1>
+      <p>{offline ? "Your reviews are safe. We\u2019re trying again every few seconds." : "Something went wrong on our side. Your reviews are safe."}</p>
+      <button type="button" disabled={state !== "idle"} onClick={() => void revalidate()}>
+        {state === "idle" ? "Try again" : "Trying\u2026"}
+      </button>
+    </main>
+  );
 }
 
 export const headers: HeadersFunction = (headersArgs) => {

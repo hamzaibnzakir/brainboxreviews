@@ -1004,3 +1004,10 @@ a.bb-glass, button.bb-glass { cursor: pointer; }
   .bb-port * { animation: none !important; }
   .bb-sample__lift, .bb-sample__label::before { transition: none; }
 }
+
+/* A page that couldn't load */
+.bb-trouble { max-width: 26rem; margin: 18vh auto 0; padding: 0 1rem; text-align: center; font-family: Inter, sans-serif; color: #1a1a1a; }
+.bb-trouble h1 { margin: 0 0 0.5rem; font-size: 1.375rem; }
+.bb-trouble p { margin: 0 0 1.25rem; line-height: 1.5; color: #5c5c5c; }
+.bb-trouble button { padding: 0.6rem 1.1rem; border: 0; border-radius: 0.6rem; background: #1a1a1a; color: #fff; font: 600 0.875rem Inter, sans-serif; cursor: pointer; }
+.bb-trouble button:disabled { opacity: 0.6; cursor: default; }
