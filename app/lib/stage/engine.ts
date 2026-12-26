@@ -316,7 +316,7 @@ export function createStage(root: HTMLElement, canvas: HTMLCanvasElement, option
   const VP = new Float32Array(16);
   const LVP = new Float32Array(16);
   function resize() {
-    const r = canvas.getBoundingClientRect();
+    const r = root.getBoundingClientRect();
     cssW = Math.max(1, r.width);
     cssH = Math.max(1, r.height);
     const w = Math.round(cssW * dpr);

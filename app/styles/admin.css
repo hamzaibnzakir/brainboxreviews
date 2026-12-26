@@ -334,7 +334,6 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 .bb-stage__canvas { position: absolute; inset: 0; z-index: -1; }
 .bb-stage__canvas canvas { width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.7s; }
 .bb-stage.is-ready .bb-stage__canvas canvas { opacity: 1; }
-.bb-stage.is-flat .bb-stage__canvas { display: none; }
 .bb-stage h2 { margin: 0; font-size: 26px; line-height: 1.12; font-weight: 700; letter-spacing: -0.025em; text-wrap: balance; }
 .bb-stage p { margin: 0; color: rgba(255, 255, 255, 0.8); font-size: 14px; line-height: 20px; }
 .bb-stage :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
@@ -576,15 +575,18 @@ a.bb-glass, button.bb-glass { cursor: pointer; }
 .bb-tip { position: absolute; z-index: 3; left: var(--px); top: var(--py); translate: -50% calc(-100% - 20px); padding: 5px 10px; border-radius: 9px; font-size: 12.5px; line-height: 16px; font-weight: 600; color: #17103a; background: #fffaf0; white-space: nowrap; pointer-events: none; box-shadow: 0 10px 22px -10px rgba(5, 2, 24, 0.9); }
 .bb-hero.is-picked .bb-tip { display: none; }
 
-/* The same star without WebGL: ten folded faces, rows of cards, filled to the real level. */
-.bb-stage.is-flat [data-anchor]::before { content: ""; position: absolute; inset: 0; z-index: -1; clip-path: polygon(50% 0, 64.7% 29.8%, 97.6% 34.5%, 73.8% 57.7%, 79.4% 90.5%, 50% 75%, 20.6% 90.5%, 26.2% 57.7%, 2.4% 34.5%, 35.3% 29.8%);
+/* The same star without WebGL: ten folded faces, rows of cards, filled to the real level.
+   It also stands in, without any script, when the 3D takes more than a moment to arrive. */
+.bb-stage.is-loading [data-anchor]::before { opacity: 0; animation: bb-stand-in 0.6s 2s forwards; }
+@keyframes bb-stand-in { to { opacity: 1; } }
+.bb-stage:not(.is-ready) [data-anchor]::before { content: ""; position: absolute; inset: 0; z-index: -1; clip-path: polygon(50% 0, 64.7% 29.8%, 97.6% 34.5%, 73.8% 57.7%, 79.4% 90.5%, 50% 75%, 20.6% 90.5%, 26.2% 57.7%, 2.4% 34.5%, 35.3% 29.8%);
   background: conic-gradient(from 0deg, #0000 36deg, #0004 0 72deg, #0001 0 108deg, #0005 0 144deg, #0002 0 180deg, #0004 0 216deg, #0000 0 252deg, #0003 0 288deg, #fff2 0 324deg, #0001 0),
     repeating-linear-gradient(90deg, #0000 0 34px, #1b0f4a55 34px 36px), repeating-linear-gradient(#0000 0 21px, #1b0f4a66 21px 23px),
     linear-gradient(0deg, #ffb52e, #ffc95c calc(var(--level, 1) * 91% + 9%), #6a58c9 calc(var(--level, 1) * 91% + 11%), #5443b0); }
-.bb-stage--flow.is-flat [data-anchor="0"]::before, .bb-stage--flow.is-flat [data-anchor="1"]::before { inset: 16% 6%; border-radius: 10px; clip-path: none;
+.bb-stage--flow:not(.is-ready) [data-anchor="0"]::before, .bb-stage--flow:not(.is-ready) [data-anchor="1"]::before { inset: 16% 6%; border-radius: 10px; clip-path: none;
   background: linear-gradient(90deg, #0000 44%, #6c5cf6 0 56%, #0000 0), repeating-linear-gradient(90deg, #0000 0 34px, #8a765a33 34px 36px), repeating-linear-gradient(#0000 0 21px, #8a765a33 21px 23px), #e9dcc4; }
-.bb-stage--flow.is-flat [data-anchor="1"]::before { inset: 24% 2%; background: conic-gradient(from -54deg at 50% 62%, #6c5cf6 108deg, #e9dcc4 0); }
-.bb-stage--vortex.is-flat { --level: 1; }
+.bb-stage--flow:not(.is-ready) [data-anchor="1"]::before { inset: 24% 2%; background: conic-gradient(from -54deg at 50% 62%, #6c5cf6 108deg, #e9dcc4 0); }
+.bb-stage--vortex:not(.is-ready) { --level: 1; }
 .bb-stage--flow [data-anchor], .bb-stage--star [data-anchor], .bb-stage--vortex [data-anchor] { isolation: isolate; }
 .bb-stage--flow [data-anchor] { position: relative; }
 .bb-stage.is-flat .bb-tide:not(.bb-tide--first) { top: calc((1 - var(--level, 1)) * 91%); }
